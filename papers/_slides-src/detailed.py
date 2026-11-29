@@ -2,16 +2,17 @@
 """
 TOOL:    detailed.py
 FAMILY:  papers-presentations
-VERSION: 1.2.0
-DATE:    2026-11-28
+VERSION: 1.2.1
+DATE:    2026-11-29
 CHAT:    Technical papers - crisp and detailed teaching presentations
-CHANGES: 1.2.0 - references always included; long code listings split over slides; equations grouped only when readable; wide figures above bullets
+CHANGES: 1.2.1 - divider subtitle taken only from its own section (no borrowing from the next one)
+         1.2.0 - references always included; long code listings split over slides; equations grouped only when readable; wide figures above bullets
          1.1.0 - bullets beside the figure when they fit (Text and Figure); an equation's lead-in and follow-on text go on its slide
          1.0.0 - builds the detailed teaching deck of a paper from blocks.json: section dividers, salient-point
                  slides, every figure, equation (with its "where" text), table (split if long), worked example
                  and reference; full paper text for each slide in the speaker notes
 """
-__version__ = "1.2.0"
+__version__ = "1.2.1"
 import json, math, re, sys
 from pathlib import Path
 from vadeck import Deck, table_chunks, pick_size, norm, best_table_size, eq_group_ok
@@ -144,7 +145,10 @@ def build(slug, meta):
             h2, h3 = b['text'], ''
             if not in_skip:
                 secno += 1
-                first = next((x['text'] for x in B[k + 1:] if x['t'] == 'p'), '')
+                first = ''
+                for x in B[k + 1:]:
+                    if x['t'] == 'h2': break
+                    if x['t'] == 'p': first = x['text']; break
                 subs = []
                 for x in B[k + 1:]:
                     if x['t'] == 'h2': break

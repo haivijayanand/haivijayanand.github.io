@@ -244,7 +244,7 @@
 
 ### 4.1 Data sources
 
-<p>Long price series come mainly from J. C. McCallum’s compilation of advertised disk and memory prices from 1956 to 2024, now carried forward with retail tracking by the Stanford memory-price dataset [2] and Our World in Data [7]. Backblaze, which buys hard disks in bulk for its cloud, publishes its fleet purchase cost per gigabyte since 2009 [8]. These are <em>cheapest advertised</em> or <em>bulk purchase</em> prices, not averages; they are nominal; and pre-1980 values for whole systems are not strictly comparable with modern single drives. Fig. 1 plots the indicative series on a logarithmic scale.</p>
+<p>Long price series come mainly from a compilation by John McCallum of advertised disk and memory prices from 1956 to 2024, now carried forward with retail tracking by the Stanford memory-price dataset [2] and Our World in Data [7]. Backblaze, which buys hard disks in bulk for its cloud, publishes its fleet purchase cost per gigabyte since 2009 [8]. These are <em>cheapest advertised</em> or <em>bulk purchase</em> prices, not averages; they are nominal; and pre-1980 values for whole systems are not strictly comparable with modern single drives. Fig. 1 plots the indicative series on a logarithmic scale.</p>
 
 <div class="figrow one"><figure id="fig-1"><a class="zoom" href="img/computer-storage-evolution-cost/fig1_cost_per_gb.png" target="_blank" rel="noopener"><img src="img/computer-storage-evolution-cost/fig1_cost_per_gb.png" alt="Cheapest available price per gigabyte, 1956–2026 (nominal US$, log scale; indicative). DRAM from the McCallum/Stanford series [2]; hard disk from McCa" loading="lazy" style="background:#fff;width:100%;max-width:720px"></a><figcaption><b>Figure 1.</b> Cheapest available price per gigabyte, 1956–2026 (nominal US$, log scale; indicative). DRAM from the McCallum/Stanford series [2]; hard disk from McCallum, Computer History Museum and Backblaze points [1], [8], with the 2026 value a retail nearline median [9]; NAND SSD from Stanford anchors and retail tracking [2], [9], [10].<span class="credit">Chart by the author</span></figcaption></figure></div>
 
@@ -260,7 +260,7 @@
 
 <p>Table 3 gives compound annual rates computed from the end points above, </p>
 
-<p class="eqn"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi><mo>=</mo><msup><mrow><mo form="prefix" stretchy="true">(</mo><msub><mi>P</mi><mn>2</mn></msub><mi>/</mi><msub><mi>P</mi><mn>1</mn></msub><mo form="postfix" stretchy="true">)</mo></mrow><mrow><mn>1</mn><mi>/</mi><mrow><mo form="prefix" stretchy="true">(</mo><msub><mi>t</mi><mn>2</mn></msub><mo>−</mo><msub><mi>t</mi><mn>1</mn></msub><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msup><mo>−</mo><mn>1</mn><mo>,</mo></mrow><annotation encoding="application/x-tex">r = \left(P_2/P_1\right)^{1/(t_2-t_1)} - 1,</annotation></semantics></math> &nbsp;&nbsp;&nbsp;(1)</p>
+<p class="eqn"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi><mo>=</mo><msup><mrow><mo form="prefix" stretchy="true">(</mo><msub><mi>P</mi><mn>2</mn></msub><mi>/</mi><msub><mi>P</mi><mn>1</mn></msub><mo form="postfix" stretchy="true">)</mo></mrow><mrow><mn>1</mn><mi>/</mi><mrow><mo form="prefix" stretchy="true">(</mo><msub><mi>t</mi><mn>2</mn></msub><mo>−</mo><msub><mi>t</mi><mn>1</mn></msub><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msup><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">r = \left(P_2/P_1\right)^{1/(t_2-t_1)} - 1</annotation></semantics></math> &nbsp;&nbsp;&nbsp;(1)</p>
 
 <p> where <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>P</mi><annotation encoding="application/x-tex">P</annotation></semantics></math> is price per gigabyte and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math> the year. Over the whole history, disk cost fell about 26% per year. The rate was highest, about 39% per year, between 1980 and 2009—the era of MR and GMR heads and perpendicular recording, consistent with the 41% per year often quoted [11]. After 2009 it slowed to about 15% per year, as areal-density growth stalled near the superparamagnetic limit of conventional media until HAMR arrived. This slowing of “Kryder’s law” (the storage analogue of Moore’s law) is the most important long-term fact about storage cost: the industry was already delivering cheaper gigabytes more slowly when the AI shock hit.</p>
 
@@ -279,32 +279,32 @@
 <tr class="odd">
 <td style="text-align: left;">Hard disk</td>
 <td style="text-align: left;">1956–2025: <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>9.2</mn><mo>×</mo><msup><mn>10</mn><mn>6</mn></msup></mrow><annotation encoding="application/x-tex">9.2\times10^{6}</annotation></semantics></math> <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>→</mo><annotation encoding="application/x-tex">\rightarrow</annotation></semantics></math> 0.013</td>
-<td style="text-align: right;"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>−</mo><mn>25.6</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">-25.6\%</annotation></semantics></math></td>
+<td style="text-align: right;"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>−</mo><annotation encoding="application/x-tex">-</annotation></semantics></math>25.6%</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Hard disk</td>
 <td style="text-align: left;">1980–2009: <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1.93</mn><mo>×</mo><msup><mn>10</mn><mn>5</mn></msup></mrow><annotation encoding="application/x-tex">1.93\times10^{5}</annotation></semantics></math> <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>→</mo><annotation encoding="application/x-tex">\rightarrow</annotation></semantics></math> 0.11</td>
-<td style="text-align: right;"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>−</mo><mn>39.1</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">-39.1\%</annotation></semantics></math></td>
+<td style="text-align: right;"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>−</mo><annotation encoding="application/x-tex">-</annotation></semantics></math>39.1%</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Hard disk</td>
 <td style="text-align: left;">2009–2022: 0.11 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>→</mo><annotation encoding="application/x-tex">\rightarrow</annotation></semantics></math> 0.014 (Backblaze)</td>
-<td style="text-align: right;"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>−</mo><mn>14.7</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">-14.7\%</annotation></semantics></math></td>
+<td style="text-align: right;"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>−</mo><annotation encoding="application/x-tex">-</annotation></semantics></math>14.7%</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">DRAM</td>
 <td style="text-align: left;">1970–2023: <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>7.34</mn><mo>×</mo><msup><mn>10</mn><mn>8</mn></msup></mrow><annotation encoding="application/x-tex">7.34\times10^{8}</annotation></semantics></math> <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>→</mo><annotation encoding="application/x-tex">\rightarrow</annotation></semantics></math> 1.28</td>
-<td style="text-align: right;"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>−</mo><mn>31.6</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">-31.6\%</annotation></semantics></math></td>
+<td style="text-align: right;"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>−</mo><annotation encoding="application/x-tex">-</annotation></semantics></math>31.6%</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">NAND flash</td>
 <td style="text-align: left;">2010–2023: 2.5 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>→</mo><annotation encoding="application/x-tex">\rightarrow</annotation></semantics></math> 0.045</td>
-<td style="text-align: right;"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>−</mo><mn>26.6</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">-26.6\%</annotation></semantics></math></td>
+<td style="text-align: right;"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>−</mo><annotation encoding="application/x-tex">-</annotation></semantics></math>26.6%</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">NAND flash</td>
 <td style="text-align: left;">2016–2023: 0.30 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>→</mo><annotation encoding="application/x-tex">\rightarrow</annotation></semantics></math> 0.045</td>
-<td style="text-align: right;"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>−</mo><mn>23.7</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">-23.7\%</annotation></semantics></math></td>
+<td style="text-align: right;"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>−</mo><annotation encoding="application/x-tex">-</annotation></semantics></math>23.7%</td>
 </tr>
 </tbody>
 </table>
@@ -422,7 +422,7 @@
 
 ### 6.4 How many years were erased?
 
-<p>The retail price of the cheapest NVMe gigabyte rose from about US$ 0.055 in early 2025 to about US$ 0.105 in August 2026, a factor of 1.91. At the 2016–2023 flash trend of <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>−</mo><mn>23.7</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">-23.7\%</annotation></semantics></math> a year, undoing a factor of 1.91 takes </p>
+<p>The retail price of the cheapest NVMe gigabyte rose from about US$ 0.055 in early 2025 to about US$ 0.105 in August 2026, a factor of 1.91. At the 2016–2023 flash trend of <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>−</mo><annotation encoding="application/x-tex">-</annotation></semantics></math>23.7% a year, undoing a factor of 1.91 takes </p>
 
 <p class="eqn"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>=</mo><mfrac><mrow><mo>ln</mo><mn>1.91</mn></mrow><mrow><mo>−</mo><mo>ln</mo><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>−</mo><mn>0.237</mn><mo form="postfix" stretchy="true">)</mo></mrow></mrow></mfrac><mo>=</mo><mfrac><mn>0.647</mn><mn>0.271</mn></mfrac><mo>≈</mo><mn>2.4</mn><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> years</mtext></mrow><mi>.</mi></mrow><annotation encoding="application/x-tex">n = \frac{\ln 1.91}{-\ln(1-0.237)} = \frac{0.647}{0.271} \approx 2.4 \text{ years}.</annotation></semantics></math> &nbsp;&nbsp;&nbsp;(2)</p>
 

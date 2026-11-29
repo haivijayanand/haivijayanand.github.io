@@ -2,20 +2,21 @@
 """
 TOOL:    crisp.py
 FAMILY:  papers-presentations
-VERSION: 1.0.0
-DATE:    2026-11-28
+VERSION: 1.0.1
+DATE:    2026-11-29
 CHAT:    Technical papers - crisp and detailed teaching presentations
-CHANGES: 1.0.0 - builds the 20-slide, 15-minute talk deck of a paper from specs/<slug>.txt (a small slide script)
+CHANGES: 1.0.1 - specs read from the specs/ folder beside this script (no fixed /home/claude/decksrc path)
+         1.0.0 - builds the 20-slide, 15-minute talk deck of a paper from specs/<slug>.txt (a small slide script)
                  using the paper's own figures, equations and tables from blocks.json
 """
-__version__ = "1.0.0"
+__version__ = "1.0.1"
 import json, re, sys
 from pathlib import Path
 from vadeck import Deck, best_table_size
 
 PAPERS = Path('/home/claude/haivijayanand.github.io/papers')
 WORK = Path('/home/claude/work')
-SPECS = Path('/home/claude/decksrc/specs')
+SPECS = Path(__file__).resolve().parent / 'specs'
 OUTDIR = PAPERS / 'ppt'
 KINDS = ('B', 'F', 'E', 'T', 'K', '2', 'C', 'REF', 'V')
 

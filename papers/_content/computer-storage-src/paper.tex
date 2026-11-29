@@ -1,0 +1,634 @@
+% TOOL:    paper.tex
+% FAMILY:  technical-papers / computer-storage-evolution-cost
+% VERSION: 1.1.0
+% DATE:    2026-11-29
+% CHAT:    Technical paper - evolution of computer storage, cost per GB, AI-driven SSD price surge
+% CHANGES: 1.1.0 - published version (draft label removed); 1.0.0 first full draft (IEEE-style two-column A4)
+% STATUS:  published
+\documentclass[10pt,twocolumn,a4paper]{article}
+\usepackage[a4paper,top=19mm,bottom=22mm,left=16mm,right=16mm,columnsep=6mm]{geometry}
+\usepackage{mathptmx}\usepackage[T1]{fontenc}
+\usepackage{graphicx,booktabs,array,caption,titlesec,microtype,url}
+\usepackage[hidelinks]{hyperref}
+\usepackage{balance,amsmath}
+\urlstyle{same}
+\captionsetup{font=footnotesize,labelfont=bf,labelsep=period}
+\captionsetup[table]{justification=centering,labelformat=simple,labelsep=newline,font={footnotesize,sc}}
+\renewcommand{\thetable}{\Roman{table}}
+\titleformat{\section}{\normalfont\normalsize\scshape\centering}{\Roman{section}.}{0.5em}{}
+\titleformat{\subsection}{\normalfont\normalsize\itshape}{\Alph{subsection}.}{0.5em}{}
+\titlespacing*{\section}{0pt}{8pt}{4pt}
+\titlespacing*{\subsection}{0pt}{6pt}{3pt}
+\renewcommand{\thesection}{\Roman{section}}
+\renewcommand{\thesubsection}{\thesection-\Alph{subsection}}
+\setlength{\parskip}{0pt}
+\newcommand{\usd}{US\$}
+
+\begin{document}
+
+\twocolumn[{%
+\begin{center}
+{\LARGE Computer Storage: Evolution, Cost per Byte and the AI Price Shock}\\[3mm]
+{\large K Vijay Anand}\\[1mm]
+{\small Technical Paper Series \quad\textbullet\quad November 2026}\\[5mm]
+\end{center}
+\begin{minipage}{\textwidth}\small
+\textbf{\textit{Abstract}}---For seventy years the price of storing one gigabyte fell faster than the price of almost
+anything else humans make: from about \usd 9.2 million per gigabyte on the 1956 IBM 350 disk to roughly one cent on a
+2025 nearline hard drive, a reduction of nearly nine orders of magnitude. This paper traces that evolution across
+magnetic drums and cores, tape, hard disks, semiconductor DRAM and NAND flash, and optical media; quantifies the cost of
+storing unit data across the decades and the slowing of the decline after 2010; reviews the state of the art in 2026
+(44~TB heat-assisted hard disks, 245--256~TB QLC solid-state drives, 40~TB LTO-10 tape, high-bandwidth memory); and
+examines the reversal that began in late 2025, when demand from artificial-intelligence (AI) data centres absorbed
+NAND, DRAM and hard-disk supply. Contract prices for a benchmark 256~GB TLC SSD rose about 303\% in a year, consumer
+NVMe drives doubled or tripled at retail, and nearline hard disks went on allocation into 2027--2028. Using worked
+calculations, the paper estimates that the 2026 shock erased roughly four years of expected flash cost decline, compares
+the five-year cost of keeping 100~TB on tape, disk, flash and cloud, and outlines the technologies---HAMR to 100~TB,
+300-plus-layer NAND, glass and DNA archives---that will set the cost of storage in the next decade.
+\\[2mm]
+\textbf{\textit{Index Terms}}---Data storage, hard disk drive, NAND flash, SSD, DRAM, HBM, magnetic tape, cost per gigabyte,
+Kryder's law, memory supercycle, AI infrastructure, archival storage.
+\end{minipage}
+\vspace{5mm}
+}]
+
+\section{Introduction}
+Every computer needs a place to keep data, and every generation of computing has been shaped by what that place costs.
+The punched-card tabulators of the 1890s, the delay lines and cathode-ray tubes of the first electronic computers, the
+spinning disks of the mainframe era and the flash chips in today's phones are all answers to one question: how can
+more bits be stored, more cheaply, and retrieved fast enough to be useful?
+
+The answer improved so steadily for so long that cheap storage came to be treated as a law of nature. Between 1956 and
+2025 the price of hard-disk capacity fell at an average of about 26\% per year, compounded over 69 years; DRAM and
+NAND flash followed similar curves. Software, business models and even personal habits---keep every photograph,
+never delete an e-mail, log every sensor at full rate---were built on the assumption that next year's gigabyte would be
+cheaper than this year's.
+
+That assumption broke in late 2025. The build-out of AI data centres created demand for high-bandwidth memory (HBM),
+server DRAM, enterprise solid-state drives (SSDs) and high-capacity hard disks that the three-to-five companies making
+these components had not planned for. Prices that had fallen for decades rose by 50\% to 300\% within a year.
+
+This paper has four aims:
+(i) to trace the technical evolution of computer storage from the 1940s to 2026 (Section~\ref{sec:evo});
+(ii) to quantify the cost of storing unit data across the years and explain why the rate of decline slowed
+(Section~\ref{sec:cost});
+(iii) to describe the current state of the art and the 2025--26 AI-driven price shock (Sections~\ref{sec:trends}
+and~\ref{sec:shock}); and
+(iv) to assess what comes next, with practical implications for engineers who generate and keep large volumes of data
+(Sections~\ref{sec:future} and~\ref{sec:impl}).
+Prices are in nominal US dollars unless stated otherwise; figures marked ``indicative'' are compiled from several sources
+of differing basis and should be read for their order of magnitude and trend.
+
+\section{Terminology and the Storage Hierarchy}
+\subsection{Memory versus storage}
+In everyday speech ``memory'' and ``storage'' are used interchangeably, but engineers distinguish them.
+\emph{Memory} (registers, SRAM caches, DRAM, HBM) is byte-addressable, directly accessed by the processor, and
+usually volatile: it loses its contents when power is removed. \emph{Storage} (SSDs, hard disks, tape, optical
+discs) is block-addressable, reached through an input/output interface, and non-volatile. Flash memory blurs the line:
+it is a semiconductor memory technology used almost entirely as storage.
+
+\subsection{Figures of merit}
+Five quantities describe any storage technology: \emph{cost per bit} (here \usd/GB), \emph{access latency},
+\emph{bandwidth}, \emph{retention} (how long data survives unpowered) and \emph{endurance} (how many writes the medium
+tolerates). For magnetic and optical media a sixth, \emph{areal density} (bits per square inch), drives cost per bit:
+the more bits on a given platter or tape area, the cheaper each bit becomes~\cite{chm}.
+
+No single technology wins on all counts, so computers use a hierarchy (Table~\ref{tab:hier}): small amounts of fast,
+expensive memory near the processor and large amounts of slow, cheap storage further away. Each level is roughly ten
+to a thousand times slower and cheaper than the one above it.
+
+\begin{table}[t]
+\caption{The storage hierarchy in 2026 (indicative)}\label{tab:hier}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}l l l l@{}}
+\toprule
+Level & Technology & Latency & \usd/GB \\
+\midrule
+Registers, cache & SRAM on die & 0.3--10 ns & -- \\
+Main memory & DDR5 DRAM & 80--120 ns & 4--10 \\
+Accelerator mem. & HBM3E/HBM4 & $\sim$100 ns & $\sim$12 \\
+Expanded mem. & CXL DRAM & 170--250 ns & 4--10 \\
+Fast storage & NVMe TLC SSD & 50--100 $\mu$s & 0.10--0.20 \\
+Capacity storage & QLC SSD / HDD & 0.1--10 ms & 0.03--0.15 \\
+Archive & LTO tape & 10--100 s & $\sim$0.005 \\
+Deep archive & Glass, DNA & min--hours & n/a \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Evolution of Computer Storage}\label{sec:evo}
+\subsection{Before electronics and the first electronic stores (1890--1955)}
+Hollerith's punched cards, used in the 1890 US census, were the first machine-readable data medium and remained the
+dominant input and archival medium until the 1970s. The first electronic computers needed working memory that could
+keep pace with vacuum-tube logic. Mercury delay lines (EDSAC, UNIVAC~I) stored bits as acoustic pulses circulating in
+a tube of mercury; the Williams--Kilburn cathode-ray tube (1947) stored bits as charged spots on a screen; magnetic
+drums (from the late 1940s) offered larger, slower, non-volatile storage. All were bulky, fragile and expensive.
+
+\subsection{Magnetic-core memory (1951--1975)}
+Core memory, developed for MIT's Whirlwind in the early 1950s, stored each bit as the direction of magnetisation in a
+tiny ferrite ring threaded with wires. It was non-volatile, reliable and fast for its time, and it was the main
+memory of almost every computer for two decades. It was also hand-woven, which kept its cost per bit high: DRAM-class
+memory cost the equivalent of about \usd 734 million per gigabyte in 1970~\cite{stanford}.
+
+\subsection{Magnetic tape (1951--present)}
+The UNISERVO drive of the UNIVAC~I (1951) and IBM's 726 (1952) introduced magnetic tape as bulk sequential storage.
+Tape has never left the data centre. Its modern form, Linear Tape-Open (LTO), reached 18~TB native capacity with
+LTO-9; LTO-10 launched at 30~TB in 2025 and a 40~TB cartridge followed, made possible by a thinner aramid base film
+that fits more tape on the same spool~\cite{lto10}. The LTO roadmap now runs to a 913~TB LTO-14 cartridge~\cite{ltoroad}.
+Tape's advantages---lowest cost per byte, no power when idle, and an air gap against ransomware---are why it survives.
+
+\subsection{The hard disk drive (1956--present)}
+IBM's 350 disk storage unit, shipped with the RAMAC 305 in 1956, held 3.75~MB on fifty 24-inch platters and leased or
+sold for prices equivalent to about \usd 34,500 for the unit---about \usd 9.2 million per gigabyte~\cite{chm}.
+The milestones that followed are listed in Table~\ref{tab:miles}. Four innovations dominate the story:
+\begin{enumerate}\setlength{\itemsep}{0pt}
+\item \emph{The Winchester architecture} (IBM 3340, 1973): sealed head--disk assembly with low-mass heads flying on an
+air bearing, the basis of every later drive.
+\item \emph{Small form factors}: Shugart's ST-506 (1980, 5~MB, 5.25-inch) brought disks to personal computers;
+3.5-inch and 2.5-inch drives followed.
+\item \emph{Read-head physics}: thin-film inductive heads gave way to magnetoresistive (1991) and giant-magnetoresistive
+(GMR, 1997) heads, then tunnelling-MR heads, each allowing smaller bits to be read.
+\item \emph{Recording physics}: longitudinal recording gave way to perpendicular magnetic recording (PMR, mass
+production from 2005--06); helium-filled enclosures (2013) allowed more, thinner platters; shingled recording (SMR)
+overlapped tracks; and energy-assisted recording---heat-assisted (HAMR) and microwave-assisted (MAMR)---is now
+taking density past 4~TB per platter.
+\end{enumerate}
+From 1956 to 2014 areal density rose from about two thousand bits to one trillion bits per square inch, a compound
+growth above 40\% a year~\cite{chm}.
+
+\begin{table}[t]
+\caption{Selected milestones in storage technology}\label{tab:miles}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}l p{6.5cm}@{}}
+\toprule
+Year & Milestone \\
+\midrule
+1890 & Hollerith punched cards (US census) \\
+1947--49 & Williams--Kilburn tube; mercury delay lines; magnetic drums \\
+1951 & UNISERVO tape on UNIVAC I; core memory under development (Whirlwind) \\
+1956 & IBM 350 RAMAC: first disk drive, 3.75 MB \\
+1970 & Intel 1103: first commercial DRAM chip (1 kbit) \\
+1971 & 8-inch floppy disk (IBM); Intel EPROM \\
+1973 & IBM 3340 ``Winchester'' sealed disk \\
+1980 & Seagate ST-506, 5 MB, 5.25-inch; flash cell concept (Masuoka, Toshiba) \\
+1982--85 & 3.5-inch floppy; CD-ROM \\
+1987 & NAND flash presented by Toshiba \\
+1991 & First 3.5-inch 1 GB disk; magnetoresistive heads \\
+1997 & GMR read heads \\
+2000 & USB flash drive \\
+2005--06 & Perpendicular recording in volume; Blu-ray \\
+2007 & First 1 TB hard disk \\
+2011 & NVMe specification \\
+2013 & 3D (vertical) NAND (Samsung, 24 layers); helium-filled HDD \\
+2016--18 & 15.36 TB and 30.72 TB SSDs \\
+2022 & Intel winds down Optane (3D XPoint) \\
+2024 & HAMR hard disks ship (Seagate Mozaic 3+, 30 TB+) \\
+2025 & 245.76 TB QLC SSD (Kioxia LC9); LTO-10 \\
+2026 & 44 TB HAMR HDD in volume; 256 TB SSD; glass storage in \emph{Nature} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Semiconductor memory: DRAM and SRAM (1970--present)}
+Intel's 1103 (1970) was the first commercially successful dynamic RAM chip; within a few years DRAM displaced core.
+A DRAM cell stores a bit as charge on a capacitor that leaks and must be refreshed every few milliseconds, which makes
+the cell tiny and cheap but volatile. Static RAM (SRAM) uses six transistors per bit, needs no refresh and is much
+faster, but is too large for bulk memory; it lives on the processor die as cache. DRAM followed Moore's law for four
+decades, falling from about \usd 734 million per gigabyte in 1970 to about \usd 1.3 per gigabyte in 2023~\cite{stanford}.
+Since about 2015 DRAM scaling has slowed sharply, and the latest growth area, HBM, stacks eight to sixteen DRAM dies
+on a logic base die beside the processor to supply the bandwidth that AI accelerators need.
+
+\subsection{Flash memory and the solid-state drive (1980--present)}
+Fujio Masuoka at Toshiba invented flash memory in 1980 and the NAND architecture was presented in 1987. A flash cell
+traps charge in a floating gate (or a charge-trap layer) above a transistor channel; the trapped charge shifts the
+transistor's threshold voltage, which is read as data. Flash is non-volatile, has no moving parts and reads in tens of
+microseconds instead of milliseconds.
+
+Flash density has grown along three axes. \emph{Bits per cell}: single-level (SLC, 1 bit), multi-level (MLC, 2), triple
+(TLC, 3) and quad-level (QLC, 4) cells, each step trading endurance and speed for density; penta-level (PLC, 5) is in
+development. \emph{Lithography}: planar NAND shrank to about 15~nm by the mid-2010s, where cells began to interfere
+with their neighbours. \emph{Layers}: from 2013, 3D NAND stacked cells vertically. Kioxia/Sandisk's eighth-generation
+BiCS uses 218 layers, SK hynix has a 321-layer QLC device, and Kioxia's tenth generation has 332 layers with a 59\%
+gain in areal density over the 218-layer part~\cite{kioxia10}. A fourth axis, \emph{packaging}, now matters as much: the
+245.76~TB Kioxia LC9 SSD stacks 32 two-terabit QLC dies into one 8~TB package~\cite{lc9}.
+
+SSDs first replaced hard disks as the boot drive of laptops and desktops, then as the performance tier in data
+centres. The NVMe interface (2011) removed the SATA bottleneck, and PCIe Gen5 drives now read at more than
+14~GB/s.
+
+\subsection{Optical and removable media}
+The floppy disk (8-inch 1971, 5.25-inch 1976, 3.5-inch 1982), the CD-ROM (1985, 650~MB), DVD (4.7~GB) and Blu-ray
+(25--128~GB) carried software and data for three decades. Optical discs were cheap to replicate but never competed
+with hard disks on cost per writable gigabyte, and USB flash drives and the network have largely replaced them. Optical
+recording is, however, returning in a new form for archives (Section~\ref{sec:future}).
+
+\section{The Cost of Storing Unit Data Across the Years}\label{sec:cost}
+\subsection{Data sources}
+Long price series come mainly from J.~C.~McCallum's compilation of advertised disk and memory prices from 1956 to
+2024, now carried forward with retail tracking by the Stanford memory-price dataset~\cite{stanford} and Our World in
+Data~\cite{owid}. Backblaze, which buys hard disks in bulk for its cloud, publishes its fleet purchase cost per
+gigabyte since 2009~\cite{bbcost}. These are \emph{cheapest advertised} or \emph{bulk purchase} prices, not averages;
+they are nominal; and pre-1980 values for whole systems are not strictly comparable with modern single drives.
+Fig.~\ref{fig:cost} plots the indicative series on a logarithmic scale.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig/fig1_cost_per_gb.png}
+\caption{Cheapest available price per gigabyte, 1956--2026 (nominal \usd, log scale; indicative). DRAM from the
+McCallum/Stanford series~\cite{stanford}; hard disk from McCallum, Computer History Museum and Backblaze
+points~\cite{chm,bbcost}, with the 2026 value a retail nearline median~\cite{cc}; NAND SSD from Stanford anchors and
+retail tracking~\cite{stanford,cc,ri}.}
+\label{fig:cost}
+\end{figure}
+
+\subsection{Hard disk}
+A gigabyte of disk cost about \usd 9.2 million in 1956, about \usd 193,000 in 1980 (a 26~MB drive for \usd 5,000), about
+\usd 1,000 by the mid-1990s, about \usd 10 in 2000 and under a dollar by 2005. When Computerworld was founded
+in 1967 a megabyte of disk cost about \usd 1 million; fifty years later it cost two cents per gigabyte~\cite{cw}.
+Backblaze paid an average \usd 0.11/GB in 2009, just under \usd 0.03/GB in 2017 and \usd 0.014/GB in 2022 when
+buying 16~TB drives~\cite{bbcost}.
+
+\subsection{DRAM and NAND}
+DRAM fell from about \usd 734 million/GB (1970) to \usd 700/GB (2000), \usd 12/GB (2010) and \usd 1.3/GB
+(2023)~\cite{stanford}. NAND entered the series later: about \usd 2.5/GB in 2010, \usd 1.0 in 2012, \usd 0.55 in 2014
+and \usd 0.30 in 2016~\cite{stanford}, reaching roughly \usd 0.04--0.05/GB for consumer NVMe drives at the 2023 low.
+
+\subsection{Rate of decline and its slowing}
+Table~\ref{tab:cagr} gives compound annual rates computed from the end points above,
+\begin{equation}
+r = \left(P_2/P_1\right)^{1/(t_2-t_1)} - 1,
+\end{equation}
+where $P$ is price per gigabyte and $t$ the year. Over the whole history, disk cost fell about 26\% per year. The rate
+was highest, about 39\% per year, between 1980 and 2009---the era of MR and GMR heads and perpendicular recording,
+consistent with the 41\% per year often quoted~\cite{cw}. After 2009 it slowed to about 15\% per year, as
+areal-density growth stalled near the superparamagnetic limit of conventional media until HAMR arrived. This slowing
+of ``Kryder's law'' (the storage analogue of Moore's law) is the most important long-term fact about storage cost:
+the industry was already delivering cheaper gigabytes more slowly when the AI shock hit.
+
+\begin{table}[t]
+\caption{Compound annual change in cheapest price per GB (computed)}\label{tab:cagr}
+\centering\footnotesize
+\begin{tabular}{@{}l l r@{}}
+\toprule
+Medium & Period, end-point prices (\usd/GB) & Rate / yr \\
+\midrule
+Hard disk & 1956--2025: $9.2\times10^{6}$ $\rightarrow$ 0.013 & $-25.6\%$ \\
+Hard disk & 1980--2009: $1.93\times10^{5}$ $\rightarrow$ 0.11 & $-39.1\%$ \\
+Hard disk & 2009--2022: 0.11 $\rightarrow$ 0.014 (Backblaze) & $-14.7\%$ \\
+DRAM & 1970--2023: $7.34\times10^{8}$ $\rightarrow$ 1.28 & $-31.6\%$ \\
+NAND flash & 2010--2023: 2.5 $\rightarrow$ 0.045 & $-26.6\%$ \\
+NAND flash & 2016--2023: 0.30 $\rightarrow$ 0.045 & $-23.7\%$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Inflation and the gap between technologies}
+Adjusted for inflation the declines are steeper still: US consumer prices rose roughly twelve-fold between 1956 and
+2025, so in constant dollars the 1956 gigabyte cost over \usd 100 million. The gap between technologies has been
+remarkably stable. Flash has stayed about five to ten times dearer per gigabyte than hard disk since 2010, and DRAM
+about 30 to 100 times dearer than flash. Predictions that flash would undercut disk for bulk storage have repeatedly
+been pushed back, because disk kept improving too.
+
+\subsection{Cost of media versus cost of keeping data}
+The price of a drive is only part of what it costs to keep data. A realistic total cost of ownership (TCO) includes
+redundancy (RAID or erasure coding adds 20--50\% raw capacity), at least one additional copy off site, enclosures and
+servers, electricity and cooling, floor space, administration, and replacement of the media every five to seven years
+(three to five for consumer drives). Cloud object storage folds all of these into a monthly fee: Backblaze B2, for
+example, lists \usd 6.95 per terabyte per month and Amazon S3 Standard about \usd 23~\cite{b2}. Section~\ref{sec:impl}
+works through an example.
+
+\section{Current State of the Art (2024--2026)}\label{sec:trends}
+\subsection{Hard disks}
+Energy-assisted recording has finally reached volume. Seagate's Mozaic 4+ HAMR platform ships to hyperscale cloud
+providers at up to 44~TB per drive; Western Digital is qualifying a 40~TB drive that uses conventional
+energy-assisted PMR with UltraSMR, with HAMR to follow in 2027 and a 100~TB target by 2029~\cite{horizon}. Nearline
+(always-on, high-capacity) drives now make up most hard-disk revenue, while client hard disks continue to fade.
+Fig.~\ref{fig:cap} shows how the largest available drive has grown.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig/fig2_capacity.png}
+\caption{Capacity of the largest available drive (indicative, log scale). The SSD overtook the hard disk in maximum
+capacity around 2016; by 2025--26 the largest SSDs hold five to six times more than the largest HDD, but at three to
+four times the price per terabyte.}
+\label{fig:cap}
+\end{figure}
+
+\subsection{Solid-state drives}
+Enterprise SSD capacity has doubled roughly every eighteen months since 2023: Solidigm's 61.44~TB QLC drive (2023)
+and 122~TB drive (late 2024)~\cite{solidigm}, Kioxia's 245.76~TB LC9 (2025)~\cite{lc9} and Sandisk's 256~TB UltraQLC
+SN670 (2026), with 512~TB promised for 2027 and a petabyte drive after that~\cite{sn670}. These drives use 2~Tb QLC dies
+bonded directly to their CMOS logic (CBA), PCIe Gen5 interfaces and the E3.L ``ruler'' form factor. At these
+densities a single rack holds hundreds of petabytes, and QLC flash begins to compete with hard disks for
+read-intensive capacity tiers.
+
+\subsection{Memory}
+AI accelerators carry HBM stacks of growing number and height, server DDR5 has moved to 64--128~GB modules, and the
+Compute Express Link (CXL) standard allows memory to be pooled and attached beyond the processor socket. Intel's
+Optane (3D XPoint), the most prominent ``storage-class memory'', was discontinued in 2022, leaving a latency gap
+between DRAM and flash that low-latency SLC flash and CXL memory now try to fill.
+
+\subsection{Tape}
+LTO-10 offers 30~TB and, from early 2026, 40~TB cartridges (100~TB compressed at 2.5:1) in the same drives~\cite{lto10}.
+Hyperscale clouds remain the largest tape buyers for cold archives.
+
+\subsection{How much data, and how much storage?}
+IDC estimates that the world will create or replicate more than 274~ZB of data in 2026, rising to about 719~ZB in
+2030 (27\% a year), while the installed base of storage roughly doubles from about 13~ZB to 26~ZB over the same
+period~\cite{idc} (Fig.~\ref{fig:ds}). Only a few per cent of the data created each year is ever kept: most is streamed,
+cached or overwritten. What decides how much is kept is, in large part, the cost of storage. When that cost rises,
+less is kept.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig/fig4_datasphere.png}
+\caption{Data created or replicated per year versus the installed base of storage capacity (IDC; 2018--2025 created
+values from earlier IDC forecasts, 2030 forecast)~\cite{idc,idc18}.}
+\label{fig:ds}
+\end{figure}
+
+\section{The AI-Driven Price Shock of 2025--2026}\label{sec:shock}
+\subsection{What happened}
+Memory is a cyclical commodity: shortages (2017--18, 2021) have alternated with gluts (2019, 2022--23) as
+manufacturers over- and under-invest. The 2025--26 upturn began as an ordinary cyclical recovery from the 2023 trough
+and turned, within two quarters, into the sharpest price rise in the industry's history. Table~\ref{tab:timeline}
+summarises the sequence.
+
+\begin{table}[t]
+\caption{Timeline of the 2025--2026 storage price shock}\label{tab:timeline}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}l p{6.3cm}@{}}
+\toprule
+Date & Event \\
+\midrule
+Sep 2025 & Nearline HDD lead times stretch from a few weeks to over 52 weeks~\cite{hddlead}; TrendForce forecasts NAND
+contract prices +5--10\% for 4Q25~\cite{tf4q25} \\
+4Q 2025 & Enterprise SSD contract prices rise about 25\% on average, nearly 40\% for some smaller capacities~\cite{tfessd} \\
+3 Dec 2025 & Micron announces exit from its Crucial consumer memory and SSD business to supply data-centre customers~\cite{crucial} \\
+Dec 2025 & Reports of PC makers cutting default SSD capacity to manage shortages~\cite{dry} \\
+Jan 2026 & TrendForce raises 1Q26 forecasts: NAND contract +55--60\% (from 33--38\%), conventional DRAM +90--95\%~\cite{tf1q26} \\
+1Q 2026 & Enterprise SSD contract prices rise about 80\% in the quarter~\cite{astute} \\
+Feb 2026 & Seagate and Western Digital report 2026 nearline output fully allocated~\cite{soldout} \\
+Q3 2026 & 256 GB TLC SSD contract price about \usd 134.20, against \usd 33.30 a year earlier (+303\%)~\cite{nbc} \\
+4Q 2026 & Forecast NAND contract +15--20\%, enterprise SSD +23--28\% QoQ; consumer NAND spot prices start to soften~\cite{g3d,hdp} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Why it happened}
+Six mechanisms reinforced one another.
+\begin{enumerate}\setlength{\itemsep}{0pt}
+\item \emph{Wafer reallocation to HBM.} An HBM die is 35--45\% larger than a DRAM die of comparable capacity and
+needs extra stacking steps~\cite{lpddr}. Every wafer turned to HBM removes more conventional DRAM bits than it adds.
+NAND is not made on the same lines, but the same three Korean, US and Japanese suppliers dominate both, and capital
+followed the highest margins.
+\item \emph{Capex restraint after the 2022--23 downturn.} NAND makers lost heavily in 2023 and were slow to restore
+investment; TrendForce attributed tight supply to cautious suppliers still hesitant to expand~\cite{dry}.
+\item \emph{AI inference needs storage, not only memory.} Retrieval-augmented generation, vector databases, model
+checkpoints and caches of key--value state push data from HBM to SSD. Enterprise SSD bit demand was projected to grow
+more than 80\% in 2026, and SSD capacity per GPU was reported to be more than doubling year on year~\cite{nbc,kioxiacapex}.
+\item \emph{Hard-disk shortage spilling into flash.} With nearline drives on year-long lead times, cloud buyers
+switched capacity tiers to QLC SSDs, adding demand for exactly the high-density NAND that was in shortest
+supply~\cite{tf4q25,hddlead}.
+\item \emph{Long-term agreements.} Hyperscalers signed multi-year supply contracts, sometimes with prepayment, which
+locked up output ahead of the spot and retail channels~\cite{kioxiacapex}.
+\item \emph{Retreat from the consumer channel.} Micron's exit from Crucial and Solidigm's exit from consumer SSDs
+removed large suppliers from retail; makers prioritised enterprise customers who buy direct at higher
+margins~\cite{crucial,solidigm}.
+\end{enumerate}
+
+\subsection{Effect on prices}
+Fig.~\ref{fig:shock} shows representative before-and-after prices. In the US retail market a Samsung 990 Pro 1~TB
+went from \usd 109.99 in November 2025 to \usd 199.99 in January 2026, and a WD SN700 1~TB from \usd 129.99 to
+\usd 299.99~\cite{th1}; a Samsung 990 Evo Plus 2~TB rose from \usd 113 to \usd 363.49 over twelve months~\cite{th2};
+and a WD Black SN850X 2~TB bought for \usd 173 in 2024 was listed at \usd 649 in April 2026~\cite{verge}. Kingston
+reported its NAND costs rose 246\% during 2025~\cite{wpn}. Hard disks also rose, though less: by August 2026 the
+median 14~TB-class nearline drive sold at about \usd 28 per terabyte, still about 3.4 times cheaper than the cheapest
+NVMe terabyte at about \usd 105~\cite{cc}.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig/fig3_price_shock.png}
+\caption{Representative prices before and after the shock (\usd; contract price for the first item, US retail for
+the rest)~\cite{nbc,th1,th2,verge}.}
+\label{fig:shock}
+\end{figure}
+
+The effects reached finished products. PC makers trimmed default SSD capacities from 1~TB to 512~GB in some models,
+consoles and smartphones were repriced, and in India---a highly price-sensitive market---consumer SSD shipments fell
+72\% year on year in the first quarter of 2026 according to CyberMedia Research~\cite{cmr}.
+
+\subsection{How many years were erased?}
+The retail price of the cheapest NVMe gigabyte rose from about \usd 0.055 in early 2025 to about \usd 0.105 in August
+2026, a factor of 1.91. At the 2016--2023 flash trend of $-23.7\%$ a year, undoing a factor of 1.91 takes
+\begin{equation}
+n = \frac{\ln 1.91}{-\ln(1-0.237)} = \frac{0.647}{0.271} \approx 2.4 \text{ years}.
+\end{equation}
+Had the trend continued over the same 1.6~years, the price would have fallen to about \usd 0.036/GB instead of rising.
+The gap between \usd 0.105 and \usd 0.036 is a factor of 2.9, equivalent to about four years of normal progress.
+In plain terms, a buyer in late 2026 paid roughly the price per gigabyte of 2020.
+
+\subsection{Outlook}
+New supply is coming but slowly. Kioxia and Sandisk raised capital expenditure about 40\% year on year and began
+sampling 332-layer BiCS10 parts in mid-2026~\cite{kioxiacapex}; Kioxia plans a new fab building costing over
+JPY~1 trillion, with operation targeted for 2029 or later~\cite{kioxiafab}. Analysts broadly place meaningful consumer
+relief no earlier than 2027~\cite{newegg}. By November 2026 consumer SSD price rises had nearly stopped and NAND spot
+prices were falling, while enterprise prices were still rising~\cite{hdp}---the usual first sign that a memory cycle
+is turning. Two features may make this cycle different from earlier ones: long-term contracts with hyperscalers smooth
+demand and reduce the chance of a glut, and suppliers have learned that the consumer channel is the one they can
+starve with the least cost to themselves. Consumers should expect prices to ease, but not to return quickly to the
+2023 lows.
+
+\section{Future Technologies}\label{sec:future}
+\subsection{Magnetic recording}
+HAMR heats a nanometre-scale spot of a high-coercivity medium with a laser so that it can be written, then lets it
+cool to lock the bit in place. Seagate shipped more than one million Mozaic HAMR drives in a single quarter of 2025~\cite{hamr},
+and both Seagate and Western Digital target 100~TB drives by about 2029. Beyond
+that, heated-dot (bit-patterned) media could store each bit on a lithographically defined magnetic island. If those
+roadmaps hold, the hard disk will keep a three-to-five-fold cost advantage over flash for bulk storage well into the
+2030s.
+
+\subsection{Flash}
+Layer counts will pass 400 and head toward 1,000 over the decade, using string stacking and wafer bonding of the
+memory array to separately made CMOS logic. PLC (5 bits per cell) would add 25\% density at a further cost in
+endurance, which suits write-once, read-many AI datasets. Per-drive capacity of 512~TB to 1~PB is on vendor roadmaps.
+The cost per bit of each new layer is falling more slowly than the bit density rises, because etching ever-deeper
+holes is expensive; flash cost decline is therefore likely to resume at 15--20\% a year rather than the 25--30\% of
+the 2010s.
+
+\subsection{Memory}
+HBM4 and its successors, CXL memory pooling, and processing-in-memory aim at the ``memory wall''. Emerging
+non-volatile memories---magnetoresistive (MRAM), resistive (ReRAM), ferroelectric (FeRAM) and phase-change---have
+found niches as embedded memory but none has yet matched DRAM or NAND on cost per bit.
+
+\subsection{Archival media: glass and DNA}
+Microsoft's Project Silica writes data with femtosecond laser pulses as three-dimensional voxels inside glass, which
+survives heat, water and electromagnetic fields. A 2026 \emph{Nature} paper showed the method working in cheap
+borosilicate glass with faster writing, at some cost in capacity, and estimated data lifetimes of over 10,000
+years~\cite{silica}. Start-ups such as Cerabyte write onto ceramic-coated glass~\cite{optical}. DNA storage offers the
+highest theoretical density of any medium, but synthesis remains millions of times too slow and costly for general use;
+it is a 2030s technology at best. Table~\ref{tab:future} summarises readiness.
+
+\begin{table}[t]
+\caption{Future storage technologies: status and expected role}\label{tab:future}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}p{2.2cm} p{2.3cm} p{3.2cm}@{}}
+\toprule
+Technology & Status (2026) & Expected role \\
+\midrule
+HAMR HDD & Volume, 44 TB & Bulk cloud storage, 100 TB by $\sim$2029 \\
+3D NAND 300+ layers & Sampling/early volume & Performance and capacity tiers \\
+PLC NAND & Development & Read-mostly AI data \\
+HBM4 & Ramping & AI accelerator memory \\
+CXL memory & Early deployment & Memory pooling \\
+MRAM/ReRAM & Embedded niches & On-chip non-volatile memory \\
+LTO-10/11+ & Shipping & Archive, air-gapped backup \\
+Glass (Silica, Cerabyte) & Research complete / pilots & Century-scale archive \\
+DNA & Laboratory & Ultra-dense cold archive, 2030s+ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Implications and Worked Examples}\label{sec:impl}
+\subsection{Five-year cost of keeping 100 TB}
+Consider an organisation that must keep 100~TB of data for five years at late-2026 prices. Assumptions (indicative):
+disk and flash systems hold 2.5 times the raw capacity (erasure coding plus one off-site copy); nearline HDD at
+\usd 28/TB~\cite{cc}; NVMe SSD at \usd 105/TB in 2026 and about \usd 55/TB in early 2025; tape as two copies on LTO-9
+media at about \usd 5/TB plus one \usd 5,000 drive; cloud at \usd 6.95/TB-month~\cite{b2}; electricity at
+\usd 0.10/kWh with about 180~W for the disk system and 150~W for the flash system. Enclosures, servers and labour
+are excluded because they vary widely. The results are in Fig.~\ref{fig:tco} and Table~\ref{tab:tco}.
+
+\begin{table}[t]
+\caption{Worked example: keeping 100 TB for five years}\label{tab:tco}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}l r r r@{}}
+\toprule
+Option & Media/service & Energy & Total \\
+\midrule
+LTO-9 tape, 2 copies & \usd 6,000 & -- & \usd 6,000 \\
+Nearline HDD, 250 TB raw & \usd 7,000 & \usd 788 & \usd 7,788 \\
+NVMe SSD (2025 price) & \usd 13,750 & \usd 657 & \usd 14,407 \\
+NVMe SSD (2026 price) & \usd 26,250 & \usd 657 & \usd 26,907 \\
+Cloud object storage & \usd 41,700 & incl. & \usd 41,700 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig/fig5_tco.png}
+\caption{Five-year cost of keeping 100 TB under the assumptions of Section~\ref{sec:impl} (indicative; hardware
+other than media and all labour excluded).}
+\label{fig:tco}
+\end{figure}
+
+Three lessons follow. First, the price shock almost doubled the cost of an all-flash archive, adding about
+\usd 12,500 for 100~TB. Second, hard disk and tape remain three to four times cheaper than flash for data that is
+read rarely; the shock widened, not narrowed, that gap. Third, cloud storage is the dearest option over five years
+for data that is merely kept, but it includes redundancy, power, space and administration, and it needs no capital
+outlay---so the comparison changes if those costs are counted or if the data is needed only briefly.
+
+\subsection{Engineering test data}
+Long-duration rig tests generate large raw data sets. A 16-channel vibration acquisition at 25.6~kS/s per channel,
+stored as 32-bit floating-point values, produces
+\begin{equation}
+16 \times 25{,}600 \times 4 = 1.64~\text{MB/s} \approx 5.9~\text{GB/h}.
+\end{equation}
+A 1,000-hour endurance test therefore yields about 5.9~TB of raw vibration data, or about 17.7~TB with a working copy
+and two backups. On nearline disk at \usd 28/TB this costs about \usd 495 in media; on NVMe flash at 2026 prices about
+\usd 1,860, up from about \usd 975 a year earlier. The practical guidance is: acquire to SSD, move completed runs to
+hard disk (or a NAS built on hard disks) within days, keep an offline copy on disk or tape, store derived features
+(RMS, spectra, order tracks) separately in compact form, and apply lossless compression, which typically gains 1.5 to
+3 times on real sensor data. Under such a policy the price shock changes little, because only the working set sits
+on flash.
+
+\subsection{Purchasing guidance}
+For individuals and small organisations: buy flash for what must be fast (operating system, active projects) and hard
+disk for what must be large; avoid panic purchases at the top of a cycle; watch spot prices, which turn before retail;
+and treat backups as non-negotiable whatever the price, because the cost of losing data has not fallen with the cost
+of storing it.
+
+\section{Conclusion}
+Over seventy years the cost of storing a gigabyte fell by a factor of roughly 700 million on hard disk, and similar
+factors on DRAM and flash. That decline was driven by physics---smaller magnetic grains, better read heads, more bits
+per cell, more layers---and by scale. It slowed after 2010, from nearly 40\% to about 15\% a year for disk, as each
+gain became harder to win. The 2025--26 AI boom then reversed the curve for the first time in a generation: NAND and
+DRAM contract prices rose several-fold, consumer SSDs doubled or tripled, and hard disks went on allocation for two
+years ahead. The shock is cyclical in form but structural in cause, because AI workloads now consume storage as well
+as memory and buy it on long contracts. New fabs, HAMR disks and 300-plus-layer NAND will restore the decline, probably
+from 2027, but at a slower rate than the industry's history suggests. For engineers the lesson is old and newly
+urgent: match each kind of data to the cheapest tier that meets its access needs, and do not assume that the next
+gigabyte will always be cheaper than this one.
+
+\section*{Acknowledgement}
+The author acknowledges the assistance of Claude (Anthropic), a large language model, in literature search, data
+compilation, drafting, and the preparation of figures for this paper. All interpretations and any errors remain the
+author's.
+
+\balance
+\footnotesize
+\begin{thebibliography}{99}\setlength{\itemsep}{0pt}
+\bibitem{chm} Computer History Museum, ``The Storage Engine: A timeline of milestones in storage technology.''
+[Online]. Available: \url{https://computerhistory.org/?p=3784}
+\bibitem{stanford} Stanford DAM, ``Memory prices: price per gigabyte over time (DRAM, NAND, HDD, HBM),'' dataset based on
+J.~C.~McCallum's compilation and Keepa retail tracking. [Online]. Available: \url{https://dam.stanford.edu/memory-prices.html}
+\bibitem{lto10} Tom's Hardware, ``LTO-10 40TB native spec announced,'' Nov. 2025; Fujifilm shipping from Jan. 2026.
+\bibitem{ltoroad} StorageReview, ``LTO Program unveils LTO-10 40TB Ultrium cartridge, updates roadmap toward 913TB archival tape,'' Nov. 2025.
+\bibitem{kioxia10} TrendForce News, ``Kioxia targets JPY 470B yearly capex in FY26--28 \ldots,'' Jun. 3, 2026.
+\bibitem{lc9} Blocks \& Files, ``Kioxia unveils highest capacity SSD at 245.76 TB,'' Jul. 23, 2025.
+\bibitem{owid} Our World in Data, ``Historical cost of computer memory and storage.'' [Online]. Available:
+\url{https://ourworldindata.org/grapher/historical-cost-of-computer-memory-and-storage}
+\bibitem{bbcost} A. Klein, ``Hard drive cost per gigabyte,'' Backblaze Blog, Nov. 2022 (updated Dec. 2025). [Online].
+Available: \url{https://www.backblaze.com/blog/hard-drive-cost-per-gigabyte/}
+\bibitem{cc} Capital and Compute, ``Why SSDs are so expensive in 2026: the NAND squeeze,'' Aug. 2026.
+\bibitem{ri} Tech Insider, ``SSD prices and the NAND shortage in 2026,'' 2026 (citing RamPriceHistory Q1 2026 tracker).
+\bibitem{cw} L. Mearian, ``CW@50: Data storage goes from \$1M to 2 cents per gigabyte,'' \emph{Computerworld}, Mar. 2017.
+\bibitem{b2} Tech Insider, ``Backblaze B2 vs Wasabi vs S3 (2026),'' 2026. [Online]. Available: \url{https://tech-insider.org/backblaze-b2-vs-wasabi-vs-s3-2026/}
+\bibitem{horizon} Horizon Technology, ``The hard drive capacity race to 100TB,'' 2026. [Online]. Available:
+\url{https://horizontechnology.com/news/hard-drive-capacity-race-to-100tb/}
+\bibitem{solidigm} Blocks \& Files, ``Solidigm sheds light on SSD roadmap,'' Oct. 9, 2025; TechRadar Pro, ``Solidigm confirms 245+ TB SSDs set to launch before end of 2026,'' 2025.
+\bibitem{sn670} Blocks \& Files, ``Sandisk unveils 256 TB SSD for AI workloads, shipping in 2026,'' Aug. 5, 2025.
+\bibitem{idc} IDC, ``Beyond the prompt: The hidden data and storage implications of generative AI,'' Nov. 9, 2026.
+\bibitem{idc18} D. Reinsel, J. Gantz and J. Rydning, ``Data Age 2025: The digitization of the world,'' IDC/Seagate
+white paper, 2018; IDC Global DataSphere Forecast 2021--2025.
+\bibitem{hddlead} TechRadar Pro, ``Surging AI demand for HDD means you may have to wait up to a year for 32TB hard disk
+drives,'' Sep. 2025 (citing TrendForce).
+\bibitem{tf4q25} TrendForce, ``NAND flash prices to rise 5--10\% in 4Q25, driven by spillover demand for QLC
+products,'' press release, Sep. 25, 2025.
+\bibitem{tfessd} TrendForce, ``Enterprise SSD contract price 4Q25,'' research report, Oct. 2025.
+\bibitem{crucial} The Register, ``Micron ditches consumer memory brand Crucial to chase AI riches,'' Dec. 3, 2025.
+\bibitem{dry} TrendForce News, ``NAND flash `dry year' looms as stock-out risk reportedly forces PC OEMs to cut SSD
+specs,'' Dec. 10, 2025.
+\bibitem{tf1q26} iConnect007/TrendForce, ``1Q26 memory price outlook sharply upgraded as QoQ increases hit record
+highs,'' Jan. 2026.
+\bibitem{astute} Astute Group, ``AI memory shortage drives enterprise SSD prices up 80\%,'' 2026 (citing TrendForce and
+Gartner).
+\bibitem{soldout} The Register, ``Hard drives already sold out for this year -- AI to blame,'' Feb. 20, 2026.
+\bibitem{nbc} Notebookcheck, ``SSD prices explode by 303\% in a year as AI fuels NAND flash shortage,'' Oct. 2026
+(citing TrendForce).
+\bibitem{g3d} Guru3D, ``DRAM and NAND contract prices forecast to rise as much as 20\% in Q4 2026,'' Sep. 2026 (citing
+TrendForce).
+\bibitem{hdp} HardDiskPrices, ``SSD prices going up in 2026: why, and when they'll drop,'' Nov. 2026.
+\bibitem{lpddr} Wccftech, ``You can blame LPDDR5X for smartphone price increases in 2026,'' 2025.
+\bibitem{kioxiacapex} TrendForce News, ``Japan--U.S. NAND alliance steps up investment as Kioxia--SanDisk capex
+reportedly rises 40\% YoY,'' Jun. 1, 2026.
+\bibitem{th1} Tom's Hardware, ``Kioxia exec says the AI boom means the era of the cheap 1TB SSD is over,'' 2026.
+\bibitem{th2} Tom's Hardware, ``State of play: SSD pricing one year into the AI component crisis,'' 2026.
+\bibitem{verge} The Verge via Slashdot, ``The AI RAM shortage is also driving up SSD prices,'' Apr. 11, 2026.
+\bibitem{wpn} WebProNews, ``The \$400 SSD that once cost \$80: why PC gaming hardware feels out of reach in 2026,'' Jul. 2026.
+\bibitem{cmr} CyberMedia Research, ``India's consumer SSD shipments decline 72\% YoY amid sharp NAND price increases,''
+Jun. 29, 2026.
+\bibitem{kioxiafab} TrendForce News, ``Kioxia reportedly plans JPY 1T+ NAND fab in Japan, operations eyed for 2029 or
+later,'' Aug. 27, 2026.
+\bibitem{newegg} Newegg Insider, ``The 2026 SSD price surge, explained: when (and what) to buy,'' Oct. 2026.
+\bibitem{hamr} Blocks \& Files, ``Seagate revenues boosted by AI inferencing as HAMR tech becomes mainstream,'' Oct. 30, 2025.
+\bibitem{silica} Microsoft Research, ``Project Silica's advances in glass storage technology,'' Feb. 2026; paper in
+\emph{Nature}, Feb. 18, 2026.
+\bibitem{optical} Blocks \& Files, ``Optical upstarts chase century-long archive storage,'' Dec. 15, 2025.
+\end{thebibliography}
+\end{document}

@@ -2,11 +2,11 @@
 <!--
 TOOL: Chess Studio (haivijayanand.github.io/chess/)
 FAMILY: chess
-VERSION: 1.2.0
+VERSION: 1.3.0
 DATE: 2026-12-03
 CHAT: Chess section for GitHub – board, analyser, play vs computer
-CHANGES: 1.2.0 – Phase 2: Openings trainer (18 openings, annotated lines, Learn and Drill modes); 1.1.0 – joins the site: site-wide theme (site-theme.js), sign-in and activity log (site-progress.js), meta description; 1.0.0 – Initial – Phase 1: analysis board with Stockfish 19, game review, PGN/FEN load and export, play vs computer; roadmap for openings, endgame mates, puzzles, legends
-STATUS: Phase 2 of 4
+CHANGES: 1.3.0 – Phase 3: Endgame mates trainer (exact distance to mate) and Puzzles (mate in 1, mate in 2, best move); 1.2.0 – Phase 2: Openings trainer (18 openings, annotated lines, Learn and Drill modes); 1.1.0 – joins the site: site-wide theme (site-theme.js), sign-in and activity log (site-progress.js), meta description; 1.0.0 – Initial – Phase 1: analysis board with Stockfish 19, game review, PGN/FEN load and export, play vs computer; roadmap for openings, endgame mates, puzzles, legends
+STATUS: Phase 3 of 4
 -->
 <html lang="en" data-theme="light">
 <head>
@@ -31,8 +31,8 @@ STATUS: Phase 2 of 4
     <a href="#analyse" data-v="analyse">Analyse</a>
     <a href="#play" data-v="play">Play</a>
     <a href="#openings" data-v="openings">Openings</a>
-    <a href="#endgames" data-v="endgames">Endgame mates <span class="soon">soon</span></a>
-    <a href="#puzzles" data-v="puzzles">Puzzles <span class="soon">soon</span></a>
+    <a href="#endgames" data-v="endgames">Endgame mates</a>
+    <a href="#puzzles" data-v="puzzles">Puzzles</a>
     <a href="#legends" data-v="legends">Legends <span class="soon">soon</span></a>
   </nav>
   <div class="tools">
@@ -229,6 +229,91 @@ STATUS: Phase 2 of 4
   </div>
 </section>
 
+<!-- ================= ENDGAMES ================= -->
+<section class="view" id="v-endgames" hidden>
+  <div class="stage three">
+    <aside class="card oplist" aria-label="Endgame exercises">
+      <header><h2>Mates to master</h2></header>
+      <div id="eList"></div>
+      <div class="pad custom">
+        <div class="small muted" style="margin-bottom:6px">Build your own: White (with king) against Black (with king)</div>
+        <div class="grid2"><label>White piece<select class="sm" id="eW1"><option value="">–</option><option value="Q" selected>Queen</option><option value="R">Rook</option><option value="B">Bishop</option><option value="N">Knight</option></select></label><label>White piece<select class="sm" id="eW2"><option value="">–</option><option value="Q">Queen</option><option value="R">Rook</option><option value="B">Bishop</option><option value="N">Knight</option></select></label>
+        <label>Black piece<select class="sm" id="eB1"><option value="">–</option><option value="Q">Queen</option><option value="R">Rook</option><option value="B">Bishop</option><option value="N">Knight</option></select></label><label>&nbsp;<button class="ib pri" id="eBuild" type="button">Train it</button></label></div>
+      </div>
+    </aside>
+    <div class="boardcol">
+      <div id="eBoard"></div>
+      <div class="ctrl" style="width:var(--bs)">
+        <button class="ib pri" id="eNew" title="New position (N)">New position</button>
+        <button class="ib" id="eRetry" title="Same position again (R)">Retry</button>
+        <button class="ib" id="eUndo" title="Take back (U)">Take back</button>
+        <button class="ib" id="eFlip" title="Flip (F)">⇅</button>
+        <span class="grow"></span>
+        <button class="ib" id="eHint" title="Show a fastest move (H)">Hint</button>
+        <button class="ib" id="eDemo" title="Watch the perfect line">Perfect line</button>
+      </div>
+    </div>
+    <div class="panel">
+      <select class="sm oppick" id="ePick" aria-label="Choose an exercise"></select>
+      <div class="card">
+        <header><h2 id="eTitle"></h2><span class="status" id="eMax"></span></header>
+        <div class="pad">
+          <div class="small muted" style="margin-bottom:4px">Starting distance</div>
+          <div class="seg" id="eDiff"><button data-d="easy">Short</button><button data-d="medium" class="on">Medium</button><button data-d="hard">Longest</button></div>
+          <details class="ideas" style="margin-top:10px"><summary>Technique</summary><ul id="eTech"></ul></details>
+        </div>
+      </div>
+      <div class="card">
+        <div class="pad notebox">
+          <div class="eload" id="eLoad" hidden><span id="eLoadTxt">Preparing…</span><div class="prog" style="margin:6px 0 0"><i id="eLoadBar"></i></div></div>
+          <div class="estatus" id="eStatus"></div>
+          <div class="small muted" id="eScore"></div>
+          <div class="msg" id="eMsg"></div>
+        </div>
+        <div class="pad elogs" id="eLog"></div>
+        <div id="eResult" class="pad" style="padding-top:0"></div>
+      </div>
+      <p class="small muted" style="margin:0 4px">Distances are exact: every position of each ending is worked out in advance (retrograde analysis), so “mate in N” is the true minimum against perfect defence.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PUZZLES ================= -->
+<section class="view" id="v-puzzles" hidden>
+  <div class="stage">
+    <div class="boardcol">
+      <div id="zBoard"></div>
+      <div class="ctrl" style="width:var(--bs)">
+        <button class="ib" id="zHint" title="Hint (H)">Hint</button>
+        <button class="ib" id="zSol" title="Show the solution">Solution</button>
+        <button class="ib" id="zRetry" title="Try again (R)">Retry</button>
+        <button class="ib" id="zFlip" title="Flip (F)">⇅</button>
+        <span class="grow"></span>
+        <button class="ib" id="zAnalyse">Analyse</button>
+        <button class="ib pri" id="zNext" title="Next puzzle (N)">Next puzzle</button>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="card">
+        <div class="pad" style="display:grid;gap:10px">
+          <div class="seg" id="zSet"><button data-s="m1" class="on">Mate in 1</button><button data-s="m2">Mate in 2</button><button data-s="best">Best move</button></div>
+          <div class="seg" id="zDiff"><button data-d="all" class="on">All</button><button data-d="e">Easy</button><button data-d="m">Medium</button><button data-d="h">Hard</button></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="pad">
+          <div class="zprompt" id="zPrompt"></div>
+          <div class="small muted" id="zMeta"></div>
+          <div class="msg zmsg" id="zMsg"></div>
+          <div class="small" id="zLine"></div>
+        </div>
+        <div class="pad zstats" id="zStats"></div>
+      </div>
+      <p class="small muted" style="margin:0 4px">Puzzles come from games played by Stockfish at different strengths, and every solution was checked at depth 16–18. In mate puzzles any mating move counts; in mate in 2 the computer answers with its best defence.</p>
+    </div>
+  </div>
+</section>
+
 <!-- ================= ROADMAP ================= -->
 <section class="view" id="v-road" hidden>
   <div class="road">
@@ -243,7 +328,7 @@ STATUS: Phase 2 of 4
   Engine: <a href="https://stockfishchess.org/">Stockfish 19</a> (GPL-3.0, WebAssembly build by Nathan Rugg — licence in <a href="engine/STOCKFISH_LICENSE_GPL3.txt">engine/</a>) ·
   Rules: <a href="https://github.com/jhlywa/chess.js">chess.js</a> (BSD-2) ·
   Pieces: Colin M. L. Burnett (CC BY-SA 3.0) ·
-  Keys: <span class="kbd">←</span> <span class="kbd">→</span> moves, <span class="kbd">Home</span>/<span class="kbd">End</span>, <span class="kbd">F</span> flip, <span class="kbd">E</span> engine, <span class="kbd">D</span> drill, <span class="kbd">H</span> hint, right-drag to draw arrows
+  Keys: <span class="kbd">←</span> <span class="kbd">→</span> moves, <span class="kbd">Home</span>/<span class="kbd">End</span>, <span class="kbd">F</span> flip, <span class="kbd">E</span> engine, <span class="kbd">D</span> drill, <span class="kbd">H</span> hint, <span class="kbd">N</span> next, right-drag to draw arrows
 </footer>
 
 <script type="module" src="js/app.js"></script>

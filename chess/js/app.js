@@ -1,30 +1,20 @@
 /*
 TOOL: Chess Studio – app shell (router, theme, full screen, keys)
 FAMILY: chess
-VERSION: 1.1.0
+VERSION: 1.2.0
 DATE: 2026-12-03
 CHAT: Chess section for GitHub – board, analyser, play vs computer
-CHANGES: 1.1.0 – theme follows the site-wide choice (SiteTheme) when the page runs on the site; 1.0.0 – Initial – hash routes #analyse #play and roadmap views; theme and full-screen toggles; shared keyboard handling
+CHANGES: 1.2.0 – Openings view (#openings) and chess:load hand-off to the analyser; 1.1.0 – theme follows the site-wide choice (SiteTheme) when the page runs on the site; 1.0.0 – Initial – hash routes #analyse #play and roadmap views; theme and full-screen toggles; shared keyboard handling
 */
 import { Analyser } from './analyse.js';
 import { Player } from './play.js';
+import { Openings } from './openings.js';
 
 const $ = id => document.getElementById(id);
-const views = { analyse: $('v-analyse'), play: $('v-play'), road: $('v-road') };
-let analyser = null, player = null, current = null;
+const views = { analyse: $('v-analyse'), play: $('v-play'), openings: $('v-openings'), road: $('v-road') };
+let analyser = null, player = null, openings = null, current = null;
 
 const ROAD = {
-  openings: {
-    title: 'Openings to study', phase: 'Phase 2',
-    lead: 'A compact repertoire for adult players. Each opening gets its main line on the board, the ideas behind every move, typical plans and traps, a drill mode where you play the line from memory, and a model game from the Legends gallery.',
-    cards: [
-      ['With White, 1.e4', ['Italian Game (Giuoco Piano) – fast development, central break d4', 'Ruy Lopez – the classical test of 1…e5', 'Scotch Game – open centre, simple plans']],
-      ['With White, 1.d4', ['Queen’s Gambit – the main road to central control', 'London System – one setup against almost everything', 'English Opening (1.c4) – flexible, positional']],
-      ['With Black against 1.e4', ['Open Games 1…e5 – Petroff and Berlin ideas', 'Sicilian Defence – imbalance and counter-attack', 'French and Caro-Kann – solid structures with clear plans']],
-      ['With Black against 1.d4', ['Queen’s Gambit Declined – solid classical defence', 'Slav Defence – keeps the light bishop active', 'King’s Indian and Nimzo-Indian – dynamic counterplay']],
-      ['Gambits worth knowing', ['King’s Gambit and Evans Gambit – the romantic era of Morphy', 'Queen’s Gambit Accepted – when taking is fine', 'Common opening traps and how to avoid them']]
-    ]
-  },
   endgames: {
     title: 'Endgame mates – in the fewest moves', phase: 'Phase 3',
     lead: 'Pick a set of pieces against a set of pieces and deliver mate against a perfect defender. The trainer knows the exact distance to mate from every position, so after each move it tells you whether you kept to the shortest route or lost time – and by how many moves.',
@@ -59,12 +49,14 @@ const ROAD = {
 
 function route() {
   let v = (location.hash || '#analyse').slice(1);
-  if (!['analyse', 'play', ...Object.keys(ROAD)].includes(v)) v = 'analyse';
+  if (!['analyse', 'play', 'openings', ...Object.keys(ROAD)].includes(v)) v = 'analyse';
   document.querySelectorAll('nav.tabs a').forEach(a => a.classList.toggle('on', a.dataset.v === v));
   Object.values(views).forEach(el => (el.hidden = true));
-  if (v === 'analyse') { views.analyse.hidden = false; analyser ||= new Analyser(); analyser.show(); player && player.hide(); }
-  else if (v === 'play') { views.play.hidden = false; player ||= new Player(); player.show(); analyser && analyser.hide(); }
-  else { views.road.hidden = false; renderRoad(ROAD[v]); analyser && analyser.hide(); player && player.hide(); }
+  [analyser, player, openings].forEach(x => x && x.hide());
+  if (v === 'analyse') { views.analyse.hidden = false; analyser ||= new Analyser(); analyser.show(); }
+  else if (v === 'play') { views.play.hidden = false; player ||= new Player(); player.show(); }
+  else if (v === 'openings') { views.openings.hidden = false; openings ||= new Openings(); openings.show(); }
+  else { views.road.hidden = false; renderRoad(ROAD[v]); }
   current = v;
 }
 
@@ -92,11 +84,12 @@ $('fsBtn').onclick = async () => {
 /* keyboard */
 document.addEventListener('keydown', e => {
   if (e.target.closest('input,textarea,select') || e.ctrlKey || e.metaKey || e.altKey) return;
-  const target = current === 'analyse' ? analyser : current === 'play' ? player : null;
+  const target = { analyse: analyser, play: player, openings }[current] || null;
   if (target && target.key(e)) e.preventDefault();
 });
 
 /* cross-view hand-offs */
+window.addEventListener('chess:load', ev => { location.hash = '#analyse'; route(); analyser.loadText(ev.detail.pgn); });
 window.addEventListener('chess:review', ev => { location.hash = '#analyse'; route(); analyser.loadText(ev.detail.pgn, { review: true }); });
 window.addEventListener('chess:playfrom', ev => {
   location.hash = '#play';

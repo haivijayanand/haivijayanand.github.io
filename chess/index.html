@@ -2,11 +2,11 @@
 <!--
 TOOL: Chess Studio (haivijayanand.github.io/chess/)
 FAMILY: chess
-VERSION: 1.1.0
+VERSION: 1.2.0
 DATE: 2026-12-03
 CHAT: Chess section for GitHub – board, analyser, play vs computer
-CHANGES: 1.1.0 – joins the site: site-wide theme (site-theme.js), sign-in and activity log (site-progress.js), meta description; 1.0.0 – Initial – Phase 1: analysis board with Stockfish 19, game review, PGN/FEN load and export, play vs computer; roadmap for openings, endgame mates, puzzles, legends
-STATUS: Phase 1 of 4
+CHANGES: 1.2.0 – Phase 2: Openings trainer (18 openings, annotated lines, Learn and Drill modes); 1.1.0 – joins the site: site-wide theme (site-theme.js), sign-in and activity log (site-progress.js), meta description; 1.0.0 – Initial – Phase 1: analysis board with Stockfish 19, game review, PGN/FEN load and export, play vs computer; roadmap for openings, endgame mates, puzzles, legends
+STATUS: Phase 2 of 4
 -->
 <html lang="en" data-theme="light">
 <head>
@@ -30,7 +30,7 @@ STATUS: Phase 1 of 4
   <nav class="tabs" aria-label="Sections">
     <a href="#analyse" data-v="analyse">Analyse</a>
     <a href="#play" data-v="play">Play</a>
-    <a href="#openings" data-v="openings">Openings <span class="soon">soon</span></a>
+    <a href="#openings" data-v="openings">Openings</a>
     <a href="#endgames" data-v="endgames">Endgame mates <span class="soon">soon</span></a>
     <a href="#puzzles" data-v="puzzles">Puzzles <span class="soon">soon</span></a>
     <a href="#legends" data-v="legends">Legends <span class="soon">soon</span></a>
@@ -171,6 +171,64 @@ STATUS: Phase 1 of 4
   </div>
 </section>
 
+<!-- ================= OPENINGS ================= -->
+<section class="view" id="v-openings" hidden>
+  <div class="stage three">
+    <aside class="card oplist" aria-label="Openings">
+      <header><h2>Repertoire</h2></header>
+      <div id="oList"></div>
+    </aside>
+    <div class="boardcol">
+      <div id="oBoard"></div>
+      <div class="ctrl" style="width:var(--bs)">
+        <span class="learnonly" style="display:contents">
+          <button class="ib" id="oFirst" title="Start (Home)" aria-label="Go to start">⏮</button>
+          <button class="ib" id="oPrev" title="Back (←)" aria-label="Previous move">◀</button>
+          <button class="ib" id="oNext" title="Forward (→)" aria-label="Next move">▶</button>
+          <button class="ib" id="oLast" title="End (End)" aria-label="Go to end">⏭</button>
+        </span>
+        <button class="ib" id="oFlip" title="Flip board (F)">⇅ Flip</button>
+        <span class="grow"></span>
+        <button class="ib" id="oHint" title="Show the next move (H)">Hint</button>
+        <button class="ib" id="oRestart" title="Start the line again (R)">Restart</button>
+      </div>
+    </div>
+    <div class="panel">
+      <select class="sm oppick" id="oPick" aria-label="Choose an opening"></select>
+      <div class="card">
+        <header><h2 id="oName"></h2><span class="status" id="oEco"></span></header>
+        <div class="pad">
+          <p id="oSummary" style="margin:0 0 8px"></p>
+          <details class="ideas"><summary>Key ideas, plans and a famous game</summary>
+            <ul id="oIdeas"></ul>
+            <p class="small"><b>Plans.</b> <span id="oPlans"></span></p>
+            <p class="small muted"><b>History.</b> <span id="oFamous"></span></p>
+          </details>
+        </div>
+      </div>
+      <div class="card">
+        <header><h2>Lines</h2>
+          <div class="seg" id="oMode" style="margin-left:auto"><button data-m="learn" class="on" title="Step through with notes">Learn</button><button data-m="drill" title="Play your side from memory (D)">Drill</button></div>
+        </header>
+        <div class="linetabs" id="oLines"></div>
+        <div class="pad notebox">
+          <div class="notehead"><b id="oNoteMove">Start</b><span class="status" id="oStep"></span></div>
+          <p id="oNote" class="note"></p>
+          <div class="msg" id="oMsg"></div>
+          <div class="drillonly small muted" id="oScore" hidden></div>
+          <label class="switch learnonly"><input type="checkbox" id="oShowNext" checked> Show the next move as an arrow</label>
+        </div>
+        <div class="pad opmoves" id="oMoves"></div>
+        <div id="oResult" class="pad" style="padding-top:0"></div>
+        <div class="pad row" style="margin-top:0;padding-top:0">
+          <button class="ib" id="oAnalyse" type="button">Open in analyser</button>
+          <button class="ib" id="oPlay" type="button">Play from here</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <!-- ================= ROADMAP ================= -->
 <section class="view" id="v-road" hidden>
   <div class="road">
@@ -185,7 +243,7 @@ STATUS: Phase 1 of 4
   Engine: <a href="https://stockfishchess.org/">Stockfish 19</a> (GPL-3.0, WebAssembly build by Nathan Rugg — licence in <a href="engine/STOCKFISH_LICENSE_GPL3.txt">engine/</a>) ·
   Rules: <a href="https://github.com/jhlywa/chess.js">chess.js</a> (BSD-2) ·
   Pieces: Colin M. L. Burnett (CC BY-SA 3.0) ·
-  Keys: <span class="kbd">←</span> <span class="kbd">→</span> moves, <span class="kbd">Home</span>/<span class="kbd">End</span>, <span class="kbd">F</span> flip, <span class="kbd">E</span> engine, right-drag to draw arrows
+  Keys: <span class="kbd">←</span> <span class="kbd">→</span> moves, <span class="kbd">Home</span>/<span class="kbd">End</span>, <span class="kbd">F</span> flip, <span class="kbd">E</span> engine, <span class="kbd">D</span> drill, <span class="kbd">H</span> hint, right-drag to draw arrows
 </footer>
 
 <script type="module" src="js/app.js"></script>

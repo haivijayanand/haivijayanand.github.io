@@ -1,10 +1,11 @@
 /*
 TOOL:    assets/js/site-theme.js — one light / dark theme for the whole of haivijayanand.github.io
 FAMILY:  SITE
-VERSION: 1.0.0
-DATE:    2026-11-21
+VERSION: 1.1.0
+DATE:    2026-12-03
 CHAT:    Make light theme by default in home page also; give option to change light / dark theme in every individual page
-CHANGES: 1.0.0 - first release: light by default everywhere; one choice remembered for the whole site (localStorage "theme",
+CHANGES: 1.1.0 - also loads assets/js/contrast-guard.js, so text keeps at least 7 : 1 contrast with its background in dark and light themes
+         1.0.0 - first release: light by default everywhere; one choice remembered for the whole site (localStorage "theme",
                  the same key Chirpy uses); keeps every section's own theme key in step; floating ☀/☾ button on pages that
                  have no theme button of their own; pages with no dark styles are shown dark (or light) by colour inversion,
                  with photos and video kept true; page start-up code cannot switch the theme, only the reader can
@@ -141,6 +142,13 @@ Other scripts can use window.SiteTheme.get() -> "light" | "dark", SiteTheme.set(
     set: set,
     toggle: function () { set(cur === "dark" ? "light" : "dark"); }
   };
+
+  /* text-contrast guard (assets/js/contrast-guard.js) for every page that loads this script */
+  if (!document.querySelector('script[src*="contrast-guard.js"]')) {
+    var cg = document.createElement("script");
+    cg.src = "/assets/js/contrast-guard.js"; cg.defer = true;
+    (document.head || root).appendChild(cg);
+  }
 
   stamp(cur);
   store(cur);                                         // so each page's own early script reads the same choice

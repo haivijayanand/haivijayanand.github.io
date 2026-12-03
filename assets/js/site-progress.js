@@ -1,10 +1,11 @@
 /*
 TOOL: site-progress.js — Google sign-in, reading progress, resume, completed ticks and certificates for haivijayanand.github.io
 FAMILY: site-progress
-VERSION: 1.8.0
-DATE: 2026-11-29
+VERSION: 1.9.0
+DATE: 2026-12-03
 CHAT: Login, progress & certificates on GitHub Pages with Firebase
-CHANGES: 1.8.0 — on Chirpy pages the account button sits inside the top bar (#topbar) instead of floating over it, so the phone search button is visible again; it hides while the phone search box is open
+CHANGES: 1.9.0 — loads assets/js/contrast-guard.js (text kept at 7 : 1 contrast or better in dark and light themes) on pages that do not load site-theme.js
+         1.8.0 — on Chirpy pages the account button sits inside the top bar (#topbar) instead of floating over it, so the phone search button is visible again; it hides while the phone search box is open
          1.7.0 — 30-Day TallyPrime Course (/tally/) added to the tracked series
          1.6.0 — Law Study Explorers (/llb/ hub and /tools/llb-*.html course pages) added to the tracked series
          1.5.0 — Differential Equations Part II added to the tracked series
@@ -17,7 +18,7 @@ CHANGES: 1.8.0 — on Chirpy pages the account button sits inside the top bar (#
          1.0.0 — first release: Google sign-in, per-page resume, Mark-as-completed, index badges and counts, continue widget, certificate store + PDF reprint, local fallback when signed out
 STATUS: configured for Firebase project haivijayanand-site
 */
-export const SP_VERSION = '1.8.0';
+export const SP_VERSION = '1.9.0';
 
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
@@ -27,6 +28,13 @@ import {
   getFirestore, doc, getDoc, setDoc, getDocs, deleteDoc, collection, serverTimestamp, writeBatch,
   updateDoc, increment, query, orderBy, limit
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+/* text-contrast guard for pages (such as the class kits) that do not load site-theme.js */
+if (!document.querySelector('script[src*="contrast-guard.js"]')) {
+  const cg = document.createElement('script');
+  cg.src = '/assets/js/contrast-guard.js'; cg.defer = true;
+  document.head.appendChild(cg);
+}
 
 /* ───────────── 1. YOUR SETTINGS ───────────── */
 

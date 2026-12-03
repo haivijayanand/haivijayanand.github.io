@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<!--
+TOOL: Chess Studio (haivijayanand.github.io/chess/)
+FAMILY: chess
+VERSION: 1.1.0
+DATE: 2026-12-03
+CHAT: Chess section for GitHub – board, analyser, play vs computer
+CHANGES: 1.1.0 – joins the site: site-wide theme (site-theme.js), sign-in and activity log (site-progress.js), meta description; 1.0.0 – Initial – Phase 1: analysis board with Stockfish 19, game review, PGN/FEN load and export, play vs computer; roadmap for openings, endgame mates, puzzles, legends
+STATUS: Phase 1 of 4
+-->
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chess Studio — K Vijay Anand</title>
+<meta name="description" content="Free chess analysis board with Stockfish 19 in the browser: load PGN or FEN, review games for accuracy and blunders, and play the computer at 8 levels.">
+<script src="/assets/js/site-theme.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/chess.css">
+<script type="module" src="/assets/js/site-progress.js"></script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#analyse" aria-label="Chess Studio home">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#1f5fd6"/><path d="M8 8h8v8H8zM16 16h8v8h-8z" fill="#fff"/><path d="M16 8h8v8h-8zM8 16h8v8H8z" fill="#9db8ee"/></svg>
+    <div><h1>Chess Studio</h1><small>Analyse · Play · Learn</small></div>
+  </a>
+  <nav class="tabs" aria-label="Sections">
+    <a href="#analyse" data-v="analyse">Analyse</a>
+    <a href="#play" data-v="play">Play</a>
+    <a href="#openings" data-v="openings">Openings <span class="soon">soon</span></a>
+    <a href="#endgames" data-v="endgames">Endgame mates <span class="soon">soon</span></a>
+    <a href="#puzzles" data-v="puzzles">Puzzles <span class="soon">soon</span></a>
+    <a href="#legends" data-v="legends">Legends <span class="soon">soon</span></a>
+  </nav>
+  <div class="tools">
+    <a class="ib" href="../" title="Back to the main site">Home</a>
+    <button class="ib" id="themeBtn" type="button" title="Light / dark theme" aria-label="Toggle light or dark theme"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span id="themeTxt">Dark</span></button>
+    <button class="ib" id="fsBtn" type="button" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  </div>
+</header>
+
+<main>
+<!-- ================= ANALYSE ================= -->
+<section class="view" id="v-analyse" hidden>
+  <div class="stage">
+    <div class="boardcol">
+      <div class="boardrow">
+        <div class="evalbar" id="aEval" title="Evaluation (White's share)"><span class="n topn" id="aEvalTop"></span><div class="w" id="aEvalW"></div><span class="n bot" id="aEvalBot"></span></div>
+        <div id="aBoard"></div>
+      </div>
+      <div class="ctrl">
+        <button class="ib" id="aFirst" title="Start (Home)" aria-label="Go to start">⏮</button>
+        <button class="ib" id="aPrev" title="Back (←)" aria-label="Previous move">◀</button>
+        <button class="ib" id="aNext" title="Forward (→)" aria-label="Next move">▶</button>
+        <button class="ib" id="aLast" title="End (End)" aria-label="Go to end">⏭</button>
+        <button class="ib" id="aFlip" title="Flip board (F)">⇅ Flip</button>
+        <span class="grow"></span>
+        <button class="ib" id="aPlayHere" title="Play the computer from this position">Play from here</button>
+        <button class="ib pri" id="aReview" title="Review the main line with Stockfish">Review game</button>
+      </div>
+      <div class="graph" id="aGraph" hidden title="Evaluation graph – click to jump"></div>
+    </div>
+
+    <div class="panel">
+      <div class="card">
+        <div class="players" id="aPlayers"></div>
+      </div>
+
+      <div class="card eng">
+        <header>
+          <h2>Stockfish 19</h2>
+          <label class="switch"><input type="checkbox" id="aEngOn" checked> On <span class="kbd">E</span></label>
+          <select class="sm" id="aLines" aria-label="Number of lines"><option value="1">1 line</option><option value="2">2 lines</option><option value="3" selected>3 lines</option></select>
+          <select class="sm" id="aDepth" aria-label="Search depth"><option value="16">Depth 16</option><option value="20" selected>Depth 20</option><option value="24">Depth 24</option><option value="30">Depth 30</option></select>
+          <label class="switch"><input type="checkbox" id="aArrows" checked> Arrows</label>
+        </header>
+        <div id="aEngLines"><div class="ln muted">Loading engine…</div></div>
+      </div>
+
+      <div class="card" id="aRevCard" hidden>
+        <header><h2>Game review</h2><span class="status" id="aRevStatus"></span></header>
+        <div class="prog" id="aRevProg"><i></i></div>
+        <div class="rev" id="aRevSum"></div>
+        <div class="pad row" style="margin-top:0;padding-top:0">
+          <button class="ib" id="aRevWrite" title="Write the review marks and best moves into the PGN as comments">Add review to PGN</button>
+        </div>
+      </div>
+
+      <div class="card" >
+        <header><h2>Scoresheet</h2>
+          <button class="ib" id="aPromote" title="Make this variation the main line">Promote</button>
+          <button class="ib" id="aDelete" title="Delete this move and everything after it">Delete</button>
+        </header>
+        <div class="sheetwrap" id="aSheetWrap"><div class="sheet" id="aSheet"></div></div>
+        <div class="pad ed">
+          <label class="small muted" for="aComment" id="aCommentLbl">Comment on the current move</label>
+          <textarea id="aComment" placeholder="Write a note for this move…"></textarea>
+          <div class="nags" id="aNags"></div>
+        </div>
+      </div>
+
+      <details class="card io" id="aIO">
+        <summary>Load / export game</summary>
+        <div class="pad">
+          <textarea id="aIn" spellcheck="false" placeholder="Paste a PGN (one or many games) or a FEN position here"></textarea>
+          <div class="row">
+            <button class="ib pri" id="aLoad">Load</button>
+            <label class="ib" for="aFile" style="cursor:pointer">Open .pgn file</label>
+            <input type="file" id="aFile" accept=".pgn,.txt" hidden>
+            <button class="ib" id="aNew">New board</button>
+            <select class="sm" id="aPick" hidden aria-label="Choose a game from the file"></select>
+          </div>
+          <div class="msg" id="aMsg"></div>
+          <div class="row">
+            <button class="ib" id="aCopyPgn">Copy PGN</button>
+            <button class="ib" id="aSavePgn">Download PGN</button>
+            <button class="ib" id="aCopyFen">Copy FEN</button>
+          </div>
+          <h3 style="font-size:14px;margin:14px 0 6px">Game details</h3>
+          <div class="grid2" id="aHdr"></div>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PLAY ================= -->
+<section class="view" id="v-play" hidden>
+  <div class="stage">
+    <div class="boardcol">
+      <div class="boardrow">
+        <div class="evalbar" style="visibility:hidden"></div>
+        <div id="pBoard"></div>
+      </div>
+      <div class="ctrl">
+        <button class="ib" id="pHint" title="Show Stockfish's best move">Hint</button>
+        <button class="ib" id="pBack" title="Take back your last move">Take back</button>
+        <button class="ib" id="pFlip" title="Flip board (F)">⇅ Flip</button>
+        <span class="grow"></span>
+        <span class="think" id="pThink" hidden><i></i> Stockfish is thinking</span>
+        <button class="ib" id="pDraw">Offer draw</button>
+        <button class="ib" id="pResign">Resign</button>
+      </div>
+    </div>
+    <div class="panel">
+      <div id="pBanner"></div>
+      <div class="card">
+        <header><h2>New game</h2></header>
+        <div class="setup">
+          <div><div class="small muted" style="margin-bottom:4px">You play</div>
+            <div class="seg" id="pColor"><button data-c="w" class="on">White</button><button data-c="r">Random</button><button data-c="b">Black</button></div></div>
+          <div><div class="small muted" style="margin-bottom:4px">Computer strength</div>
+            <div class="lv" id="pLevel"></div>
+            <div class="lvname" id="pLevelName"></div></div>
+          <div><div class="small muted" style="margin-bottom:4px">Clock</div>
+            <div class="seg" id="pTime"><button data-t="0" class="on">None</button><button data-t="300+0">5 min</button><button data-t="600+5">10+5</button><button data-t="900+10">15+10</button></div></div>
+          <button class="ib pri" id="pStart" style="height:44px">Start game</button>
+        </div>
+      </div>
+      <div class="card" id="pClockCard" hidden>
+        <div class="clocks"><div class="clock" id="pClkW"><span>White</span><b>–</b></div><div class="clock" id="pClkB"><span>Black</span><b>–</b></div></div>
+      </div>
+      <div class="card" >
+        <header><h2>Scoresheet</h2><span class="status" id="pStatus"></span></header>
+        <div class="sheetwrap" id="pSheetWrap"><div class="sheet" id="pSheet"></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= ROADMAP ================= -->
+<section class="view" id="v-road" hidden>
+  <div class="road">
+    <h2 id="rTitle">Coming next</h2>
+    <p class="lead muted" id="rLead"></p>
+    <div class="grid" id="rGrid"></div>
+  </div>
+</section>
+</main>
+
+<footer>
+  Engine: <a href="https://stockfishchess.org/">Stockfish 19</a> (GPL-3.0, WebAssembly build by Nathan Rugg — licence in <a href="engine/STOCKFISH_LICENSE_GPL3.txt">engine/</a>) ·
+  Rules: <a href="https://github.com/jhlywa/chess.js">chess.js</a> (BSD-2) ·
+  Pieces: Colin M. L. Burnett (CC BY-SA 3.0) ·
+  Keys: <span class="kbd">←</span> <span class="kbd">→</span> moves, <span class="kbd">Home</span>/<span class="kbd">End</span>, <span class="kbd">F</span> flip, <span class="kbd">E</span> engine, right-drag to draw arrows
+</footer>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -2,10 +2,11 @@
 <!--
 TOOL:    frame-modes-explorer.html — Frame Modes Explorer: natural frequencies and mode shapes of frames, from the basics
 FAMILY:  vibration-learning
-VERSION: 1.2.0
+VERSION: 1.3.0
 DATE:    2026-12-07
 CHAT:    Interactive HTML to understand natural frequency and modes of frames from the basics
-CHANGES: 1.2.0 — three new chapters: Hand checks (Rayleigh and Dunkerley against FE), Measuring damping (log decrement, half-power bandwidth, noise and FFT resolution), Axial load (geometric stiffness, f² falls in a straight line to buckling); solver gains geometric stiffness and a static solve
+CHANGES: 1.3.0 — three new chapters: 3D table frame (6-DOF frame solver, sway X/Y, twist, bracing, drag to rotate), Vibration absorber (tuned mass damper, Den Hartog tuning), Test against model (MAC matrix, mode pairing, automatic model updating)
+         1.2.0 — three new chapters: Hand checks (Rayleigh and Dunkerley against FE), Measuring damping (log decrement, half-power bandwidth, noise and FFT resolution), Axial load (geometric stiffness, f² falls in a straight line to buckling); solver gains geometric stiffness and a static solve
          1.1.0 — four new chapters: Base stiffness (rotational springs, isolation mounts), Heavy equipment (rigid body with CG height and inertia), Bump test (hammer, sensor, tip, spectrum), Forced response (unbalance sweep, operating deflection shape); solver gains spring supports, rotary inertia and massless rigid links
          1.0.3 — desktop: figure stays pinned at the top while controls and notes scroll beside it; magnitude scale and title on the y axis of the time traces and the response curve
          1.0.2 — phone layout: one-row header, shorter figures, storey frame and force label kept inside narrow screens
@@ -20,7 +21,7 @@ STATUS:  public
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Frame Modes Explorer</title>
-<meta name="description" content="Natural frequencies and mode shapes of frames from the basics: spring-mass, resonance, two masses, beams, portal frames, multi-storey frames, a 2D frame finite-element lab, base stiffness and isolation mounts, heavy equipment on frames, a bump test simulator, forced response to unbalance, Rayleigh and Dunkerley hand checks, damping measurement, axial load effects and a Campbell diagram.">
+<meta name="description" content="Natural frequencies and mode shapes of frames from the basics: spring-mass, resonance, two masses, beams, portal frames, multi-storey frames, a 2D frame finite-element lab, base stiffness and isolation mounts, heavy equipment on frames, a bump test simulator, forced response to unbalance, Rayleigh and Dunkerley hand checks, damping measurement, axial load effects, a 3D table frame, a tuned vibration absorber, test-versus-model correlation with MAC and a Campbell diagram.">
 <meta name="claude:search" content="An interactive engineering explainer on natural frequencies and mode shapes of structural frames, built up in eight chapters from a single spring and mass to a full 2D frame finite-element modal solver. Readers move sliders and watch animated springs, beams, portal frames and multi-storey frames vibrate in each mode, compare hand formulas with computed results, and check frame modes against machine speeds on a Campbell diagram. Similar to a structural dynamics textbook with a built-in modal analysis lab.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -334,6 +335,56 @@ tr.pick{cursor:pointer}tr.pick:hover td{background:var(--bg)}tr.sel td{backgroun
   </div>
 </section>
 
+<section class="ch" id="table-3d">
+  <h2>In 3D a table frame also twists</h2>
+  <p class="lead">A machine table or bed frame has four legs and sways two ways, and it can also twist about its vertical axis. Drag the picture to turn it. Add stretchers, side bracing or a stiff top and watch which modes each one moves.</p>
+  <div class="stage"><div class="fig"><canvas id="cv-table-3d" style="touch-action:none;cursor:grab"></canvas></div>
+    <div class="ctl"><div class="out" id="r-table-3d" style="border:0;padding:0 0 10px"></div><div id="c-table-3d"></div></div></div>
+  <div class="notes">
+    <div><h3>Three rigid-top modes</h3>
+      <p>With a stiff top, the first three modes are almost always sway along the length, sway across the width and twist. Twist depends on the legs' bending stiffness and on how far they stand from the centre; it is often the mode a 2D model misses, and the one that rocks a gearbox or motor on the table.</p></div>
+    <div><h3>What each change does</h3>
+      <ul><li><b>Side bracing</b> lifts sway in its own plane strongly and twist partly; bracing all four sides lifts all three.</li>
+      <li><b>Stretchers</b> near the floor shorten the legs' free length.</li>
+      <li><b>Top diagonals</b> (a plate or cross members) stop the top frame from racking, which matters for twist.</li>
+      <li><b>Closed sections</b> (SHS, RHS, tube) resist torsion far better than open I or channel sections, which is why this chapter uses SHS only.</li></ul></div>
+    <div><h3>Reading the table</h3>
+      <p>X %, Y % and Z % are the mass that moves with the mode in each direction; Twist % is the share of rotary inertia about the vertical axis. A mode with no large share in any column is a local mode of one member.</p></div>
+  </div>
+</section>
+
+<section class="ch" id="absorber">
+  <h2>A small tuned mass can cancel a resonance</h2>
+  <p class="lead">Hang a small mass on a spring from the vibrating structure and tune it to the same frequency. It swings against the structure and soaks up the motion. The single peak splits into two smaller ones.</p>
+  <div class="stage"><div class="fig"><canvas id="cv-absorber"></canvas></div>
+    <div class="ctl"><div class="btns"><button class="btn pri" id="denH">Use Den Hartog's optimum</button></div><div class="out" id="r-absorber" style="border:0;padding:0 0 10px"></div><div id="c-absorber"></div></div></div>
+  <div class="notes">
+    <div><h3>How it works</h3>
+      <p>At the tuned frequency the absorber moves opposite to the structure and its spring force cancels the excitation, so the structure barely moves there. Without absorber damping the cancellation is perfect at one frequency, but two sharp new peaks appear either side. Damping in the absorber trades the notch for two lower, rounder peaks.</p></div>
+    <div><h3>Den Hartog's optimum (for a lightly damped structure)</h3>
+      <div class="eq">f<sub>a</sub> / f<sub>s</sub> = 1 / (1 + μ), &nbsp; ζ<sub>a</sub> = √(3μ / (8(1 + μ)³))</div>
+      <p>μ is the absorber mass over the structure's modal mass. With μ = 5 % the peak falls from 25× to about 6.5× at 2 % structural damping. A bigger μ works better and over a wider band, but adds weight.</p></div>
+    <div><h3>When to use one</h3>
+      <p>It suits one troublesome mode excited at a fairly steady frequency: a slender stand, a pipe support, a floor or a footbridge. It does nothing for other modes, it needs room for the absorber to move (watch its stroke in the readout), and a mistuned absorber can make things worse.</p></div>
+  </div>
+</section>
+
+<section class="ch" id="test-vs-model">
+  <h2>Test against model: pair the modes, then update the model</h2>
+  <p class="lead">A bump test gives frequencies and shapes at a few points. Before trusting a model, check that each measured mode matches a model mode in shape as well as frequency. Here the “real” frame differs from the Frame lab model in base fixity and beam stiffness; find out by how much.</p>
+  <div class="stage"><div class="fig"><canvas id="cv-test-vs-model"></canvas></div>
+    <div class="ctl"><div class="btns"><button class="btn pri" id="tvUpd">Update the model automatically</button><button class="btn" id="tvReset">Reset model</button></div><div class="out" id="r-test-vs-model" style="border:0;padding:0 0 10px"></div><div id="c-test-vs-model"></div></div></div>
+  <div class="notes">
+    <div><h3>Modal assurance criterion (MAC)</h3>
+      <div class="eq">MAC = |φ<sub>a</sub>ᵀ φ<sub>b</sub>|² / ((φ<sub>a</sub>ᵀ φ<sub>a</sub>)(φ<sub>b</sub>ᵀ φ<sub>b</sub>))</div>
+      <p>It compares two shapes at the measured points: 1 means identical shape, 0 means unrelated. Above about 0.9 the pair is usually accepted as the same mode; a clean MAC matrix is bright on the diagonal and dark elsewhere. With only a few sensors, different modes can look alike (bright cells off the diagonal): switch the sensors to “along every member” and watch them fade. Click a row to see that pair overlaid.</p></div>
+    <div><h3>Why pair by shape</h3>
+      <p>Closely spaced modes often swap order between test and model. Comparing the third test frequency with the third model frequency would then compare two different modes. Pairing by MAC first avoids that, and an unpaired test mode shows what the model is missing.</p></div>
+    <div><h3>Model updating</h3>
+      <p>Adjust the uncertain inputs, here base fixity and beam stiffness, until the paired frequencies agree. Change only parameters you have a physical reason to doubt, and check that the shapes still pair. The automatic button searches both parameters to minimise the frequency error.</p></div>
+  </div>
+</section>
+
 <section class="ch" id="design">
   <h2>Keep every natural frequency out of the excitation band</h2>
   <p class="lead">A Campbell diagram plots excitation frequencies against running speed. Where an order line crosses a natural frequency inside the operating range, the frame will resonate. This chart uses the frame currently set up in the Frame lab.</p>
@@ -358,6 +409,7 @@ tr.pick{cursor:pointer}tr.pick:hover td{background:var(--bg)}tr.sel td{backgroun
 <script>
 {
 // SOLVER-START
+const TAU=2*Math.PI;
 const mat=n=>{const A=[];for(let i=0;i<n;i++)A.push(new Float64Array(n));return A;};
 function jacobi(A,n){
   const V=mat(n);for(let i=0;i<n;i++)V[i][i]=1;
@@ -439,9 +491,41 @@ function solveSPD(A,b,n){const L=mat(n);for(let j=0;j<n;j++){let s=A[j][j];for(l
     for(let i=j+1;i<n;i++){let t=A[i][j];for(let k=0;k<j;k++)t-=L[i][k]*L[j][k];L[i][j]=t/L[j][j];}}
   const y=new Float64Array(n),x=new Float64Array(n);for(let i=0;i<n;i++){let s=b[i];for(let k=0;k<i;k++)s-=L[i][k]*y[k];y[i]=s/L[i][i];}
   for(let i=n-1;i>=0;i--){let s=y[i];for(let k=i+1;k<n;k++)s-=L[k][i]*x[k];x[i]=s/L[i][i];}return x;}
+
+// 3D frame: 6 DOF per node (ux,uy,uz,rx,ry,rz), Z up. md:{nodes:[[x,y,z]],mem:[[a,b,secKey]],secs:{k:{A,I,J}},E,G,rho,sup:{n:'fixed'|'pin'},mass:{n:kg},nsub}
+function solveFrame3D(md){
+  const P=md.nodes.map(p=>p.slice()),els=[],ns=md.nsub||2;
+  for(const [a,b,sk] of md.mem){const s=md.secs[sk],A0=P[a],B0=P[b];let prev=a;
+    for(let k=1;k<=ns;k++){let cur;if(k===ns)cur=b;else{P.push([0,1,2].map(i=>A0[i]+(B0[i]-A0[i])*k/ns));cur=P.length-1;}els.push({a:prev,b:cur,s,sk});prev=cur;}}
+  const N=P.length*6,K=mat(N),M=mat(N),E=md.E,G=md.G,rho=md.rho;
+  for(const e of els){const A=P[e.a],B=P[e.b],d=[B[0]-A[0],B[1]-A[1],B[2]-A[2]],L=Math.hypot(...d),ex=d.map(v=>v/L);
+    const ref=Math.abs(ex[2])>0.99?[1,0,0]:[0,0,1];let ey=[ref[1]*ex[2]-ref[2]*ex[1],ref[2]*ex[0]-ref[0]*ex[2],ref[0]*ex[1]-ref[1]*ex[0]];const ny=Math.hypot(...ey);ey=ey.map(v=>v/ny);
+    const ez=[ex[1]*ey[2]-ex[2]*ey[1],ex[2]*ey[0]-ex[0]*ey[2],ex[0]*ey[1]-ex[1]*ey[0]];e.L=L;e.lam=[ex,ey,ez];
+    const {A:Ar,I,J}=e.s,k=mat(12),m=mat(12),ea=E*Ar/L,gj=G*J/L,b=E*I/L**3,mm=rho*Ar*L,mt=rho*2*I*L;
+    const set=(M2,idx,v)=>{for(let i=0;i<idx.length;i++)for(let j=0;j<idx.length;j++)M2[idx[i]][idx[j]]+=v[i][j];};
+    set(k,[0,6],[[ea,-ea],[-ea,ea]]);set(k,[3,9],[[gj,-gj],[-gj,gj]]);
+    set(k,[1,5,7,11],[[12,6*L,-12,6*L],[6*L,4*L*L,-6*L,2*L*L],[-12,-6*L,12,-6*L],[6*L,2*L*L,-6*L,4*L*L]].map(r=>r.map(v=>v*b)));
+    set(k,[2,4,8,10],[[12,-6*L,-12,-6*L],[-6*L,4*L*L,6*L,2*L*L],[-12,6*L,12,6*L],[-6*L,2*L*L,6*L,4*L*L]].map(r=>r.map(v=>v*b)));
+    set(m,[0,6],[[mm/3,mm/6],[mm/6,mm/3]]);set(m,[3,9],[[mt/3,mt/6],[mt/6,mt/3]]);const c=mm/420;
+    set(m,[1,5,7,11],[[156,22*L,54,-13*L],[22*L,4*L*L,13*L,-3*L*L],[54,13*L,156,-22*L],[-13*L,-3*L*L,-22*L,4*L*L]].map(r=>r.map(v=>v*c)));
+    set(m,[2,4,8,10],[[156,-22*L,54,13*L],[-22*L,4*L*L,-13*L,-3*L*L],[54,-13*L,156,22*L],[13*L,-3*L*L,22*L,4*L*L]].map(r=>r.map(v=>v*c)));
+    const T=mat(12);for(let blk=0;blk<4;blk++)for(let i=0;i<3;i++)for(let j=0;j<3;j++)T[3*blk+i][3*blk+j]=e.lam[i][j];
+    const dof=[];for(let i=0;i<6;i++)dof.push(6*e.a+i);for(let i=0;i<6;i++)dof.push(6*e.b+i);
+    const kt=mat(12),mtt=mat(12);for(let i=0;i<12;i++)for(let j=0;j<12;j++){let s1=0,s2=0;for(let q=0;q<12;q++){if(!T[q][j])continue;s1+=k[i][q]*T[q][j];s2+=m[i][q]*T[q][j];}kt[i][j]=s1;mtt[i][j]=s2;}
+    for(let i=0;i<12;i++)for(let j=0;j<12;j++){let s1=0,s2=0;for(let q=0;q<12;q++){if(!T[q][i])continue;s1+=T[q][i]*kt[q][j];s2+=T[q][i]*mtt[q][j];}K[dof[i]][dof[j]]+=s1;M[dof[i]][dof[j]]+=s2;}}
+  for(const n in (md.mass||{}))for(let d=0;d<3;d++)M[6*n+d][6*n+d]+=md.mass[n];
+  const fixed=new Set();for(const n in md.sup)for(let d=0;d<(md.sup[n]==='fixed'?6:3);d++)fixed.add(6*n+d);
+  const fr=[];for(let i=0;i<N;i++)if(!fixed.has(i))fr.push(i);const nf=fr.length,Kf=mat(nf),Mf=mat(nf);
+  for(let i=0;i<nf;i++)for(let j=0;j<nf;j++){Kf[i][j]=K[fr[i]][fr[j]];Mf[i][j]=M[fr[i]][fr[j]];}
+  const {lam,phi}=geneig(Kf,Mf,nf),cx=md.nodes.reduce((a,p)=>a+p[0],0)/md.nodes.length,cy=md.nodes.reduce((a,p)=>a+p[1],0)/md.nodes.length;
+  const rv=[0,1,2,3].map(dir=>fr.map(gd=>{const n=Math.floor(gd/6),d=gd%6;if(dir<3)return d===dir?1:0;return d===0?-(P[n][1]-cy):d===1?(P[n][0]-cx):d===5?1:0;}));
+  const MR=rv.map(r=>{const v=new Float64Array(nf);for(let i=0;i<nf;i++){let s2=0;for(let j=0;j<nf;j++)s2+=Mf[i][j]*r[j];v[i]=s2;}return v;}),tot=rv.map((r,k)=>r.reduce((a,v,i)=>a+v*MR[k][i],0));
+  const modes=lam.slice(0,Math.min(12,nf)).map((l,k)=>{const f=phi[k],full=new Float64Array(N);for(let i=0;i<nf;i++)full[fr[i]]=f[i];
+    const p=MR.map((v,j)=>{let s2=0;for(let i=0;i<nf;i++)s2+=f[i]*v[i];return tot[j]?s2*s2/tot[j]:0;});return {f:Math.sqrt(Math.max(l,0))/TAU,phi:full,p};});
+  return {P,els,modes,sup:md.sup,mass:md.mass||{},n0:md.nodes.length,mtot:tot[0]};}
 // SOLVER-END
 
-const $=s=>document.querySelector(s),TAU=2*Math.PI;
+const $=s=>document.querySelector(s);
 const SEC={};
 const shs=(b,t)=>({A:b*b-(b-2*t)**2,I:(b**4-(b-2*t)**4)/12});
 [['SHS 40×40×3',.04,.003],['SHS 50×50×4',.05,.004],['SHS 75×75×5',.075,.005],['SHS 100×100×6',.1,.006],['SHS 150×150×8',.15,.008]].forEach(([n,b,t])=>SEC[n]=shs(b,t));
@@ -450,7 +534,7 @@ const SECK=Object.keys(SEC).map(k=>[k,k]);
 const MAT={steel:{E:200e9,rho:7850,n:'Steel (E 200 GPa)'},alu:{E:70e9,rho:2700,n:'Aluminium (E 70 GPa)'}};
 const MATK=Object.entries(MAT).map(([k,v])=>[k,v.n]);
 
-const CHS=[['sdof','One spring, one mass','Natural frequency'],['resonance','Resonance','Forced response'],['two-masses','Two masses','Where modes come from'],['beams','Beams','Continuous members'],['portal','Portal frame','Hand estimate vs model'],['storeys','Storeys','Shear building'],['frame-lab','Frame lab','2D finite elements'],['foundation','Base stiffness','Between pinned and fixed'],['equipment','Heavy equipment','Rigid body on a frame'],['bump-test','Bump test','Hammer, sensor, spectrum'],['forced','Forced response','Unbalance sweep and ODS'],['hand-checks','Hand checks','Rayleigh and Dunkerley'],['damping','Measuring damping','Decay and half-power'],['axial-load','Axial load','Towards buckling'],['design','Design check','Campbell diagram']];
+const CHS=[['sdof','One spring, one mass','Natural frequency'],['resonance','Resonance','Forced response'],['two-masses','Two masses','Where modes come from'],['beams','Beams','Continuous members'],['portal','Portal frame','Hand estimate vs model'],['storeys','Storeys','Shear building'],['frame-lab','Frame lab','2D finite elements'],['foundation','Base stiffness','Between pinned and fixed'],['equipment','Heavy equipment','Rigid body on a frame'],['bump-test','Bump test','Hammer, sensor, spectrum'],['forced','Forced response','Unbalance sweep and ODS'],['hand-checks','Hand checks','Rayleigh and Dunkerley'],['damping','Measuring damping','Decay and half-power'],['axial-load','Axial load','Towards buckling'],['table-3d','3D table frame','Sway, twist, bracing'],['absorber','Vibration absorber','Tuned mass damper'],['test-vs-model','Test against model','MAC and updating'],['design','Design check','Campbell diagram']];
 
 // controls: [key,label,min,max,step,default,unit] | [key,label,'sel',opts,default] | [key,label,'chk',default]
 const CT={
@@ -468,6 +552,9 @@ const CT={
   'hand-checks':[['rbc','Supports','sel',[['ss','Simply supported'],['cant','Cantilever']],'ss'],['rL','Span L',0.5,8,0.05,3,'m'],['rsec','Section','sel',SECK,'ISMB 150'],['rm1','Mass 1',0,2000,10,300,'kg'],['ra1','Mass 1 position, x / L',0.05,1,0.01,0.5,''],['rm2','Mass 2',0,2000,10,150,'kg'],['ra2','Mass 2 position, x / L',0.05,1,0.01,0.25,''],['rm3','Mass 3',0,2000,10,0,'kg'],['ra3','Mass 3 position, x / L',0.05,1,0.01,0.8,'']],
   damping:[['dz','True damping ratio ζ',0.2,10,0.1,2,'%'],['df','Natural frequency',2,100,0.5,12,'Hz'],['dn','Noise level',0,20,0.5,4,'%'],['dcyc','Cycles used for the decrement, n',1,25,1,5,''],['dres','Spectrum resolution Δf',0.02,2,0.02,0.1,'Hz']],
   'axial-load':[['acase','Column','sel',[['pp','Pin–pin'],['ff','Fixed base, free top'],['fx','Fixed both ends']],'pp'],['aP','Axial load P / P_cr (negative = tension)',-3,0.98,0.01,0.5,''],['aL','Length L',1,10,0.1,4,'m'],['asec','Section','sel',SECK,'SHS 75×75×5']],
+  'table-3d':[['tLx','Length (X)',0.5,4,0.05,2,'m'],['tLy','Width (Y)',0.4,3,0.05,1,'m'],['tH','Height (Z)',0.3,2.5,0.05,0.9,'m'],['tleg','Leg section','sel',[['SHS 40×40×3','SHS 40×40×3'],['SHS 50×50×4','SHS 50×50×4'],['SHS 75×75×5','SHS 75×75×5'],['SHS 100×100×6','SHS 100×100×6'],['SHS 150×150×8','SHS 150×150×8']],'SHS 50×50×4'],['ttop','Top frame section','sel',[['SHS 40×40×3','SHS 40×40×3'],['SHS 50×50×4','SHS 50×50×4'],['SHS 75×75×5','SHS 75×75×5'],['SHS 100×100×6','SHS 100×100×6'],['SHS 150×150×8','SHS 150×150×8']],'SHS 50×50×4'],['tbr','Brace and stretcher section','sel',[['SHS 40×40×3','SHS 40×40×3'],['SHS 50×50×4','SHS 50×50×4'],['SHS 75×75×5','SHS 75×75×5'],['SHS 100×100×6','SHS 100×100×6'],['SHS 150×150×8','SHS 150×150×8']],'SHS 40×40×3'],['tstr','Stretchers between legs','sel',[['0','None'],['0.15','Low (15 % of height)'],['0.5','Mid-height']],'0'],['tside','Side bracing','sel',[['none','None'],['long','X-braces on the long sides'],['all','X-braces on all four sides']],'none'],['tdg','Top diagonals (stiff top)','chk',false],['tpay','Payload on top',0,3000,10,400,'kg'],['tbase','Feet','sel',[['fixed','Fixed (welded / grouted)'],['pin','Pinned']],'fixed'],['taz','View: turn',-180,180,1,35,'°'],['tel','View: tilt',5,70,1,22,'°']],
+  absorber:[['tm','Absorber mass ratio μ',1,25,0.5,5,'%'],['tf','Absorber tuning f_a / f_s',0.7,1.3,0.005,0.95,''],['tz','Absorber damping ζ_a',0,30,0.5,13,'%'],['t1z','Structure damping ζ_s',0.5,10,0.5,2,'%'],['tr','Excitation frequency f / f_s',0.5,1.5,0.005,1,''],['tabs','Absorber fitted','chk',true]],
+  'test-vs-model':[['vkr','Real base fixity, log₁₀ kθ (N·m/rad)',3,10,0.05,6,''],['veif','Real beam stiffness factor',0.6,1.3,0.01,0.85,'×'],['vn','Measurement noise',0,20,0.5,3,'%'],['vsen','Sensors','sel',[['joints','At the joints only'],['all','Joints and along every member']],'joints'],['mkr','Model base fixity, log₁₀ kθ',3,12,0.05,12,''],['meif','Model beam stiffness factor',0.5,1.5,0.01,1,'×']],
   design:[['omin','Operating speed, lowest',0,20000,100,1000,'rpm'],['omax','Operating speed, highest',100,30000,100,3000,'rpm'],['ord','Excitation orders','sel',[['1','1×'],['1,2','1× and 2×'],['1,2,3','1×, 2×, 3×'],['1,2,4','1×, 2×, 4×']],'1,2'],['mar','Separation margin',5,30,1,20,'%']]
 };
 const PRE={portal:{H:3,W:4,pay:500},braced:{H:3,W:4,pay:500},twobay:{H:3,W:4,pay:2000},gable:{H:4,W:8,pay:300},stand:{H:1.2,W:1.6,pay:800},tower:{H:3,W:3,pay:500},lbr:{H:2.5,W:1.5,pay:50}};
@@ -898,6 +985,106 @@ CH['axial-load']={calc(){const key=[S.acase,S.aL,S.asec].join('|');
   const fr=R.modes[R.bi].f/AX.f0;g.fillStyle=COL.ac;for(const yv of [fr,fr*fr]){g.beginPath();g.arc(T.X(S.aP),T.Y(yv),6.5,0,TAU);g.fill();}
   txt(g,'f / f₀ (model)',T.X(-2.9),T.Y(AX.cv[0][1])-10,{c:COL.pr,w:600,s:12});txt(g,'(f / f₀)² — a straight line',T.X(-1.5),T.Y(AX.cv[Math.round(AX.cv.length*0.18)][1]**2)-12,{c:COL.pu,w:600,s:12});
   txt(g,'grey dashed: √(1 − P/P_cr)',b.x+b.w-6,b.y+b.h-10,{a:'right',c:COL.mut,s:12});}};
+
+
+// ----- 3D table frame -----
+const SEC3={};
+for(const k of Object.keys(SEC))if(k.startsWith('SHS')){const [bb,,tt]=k.slice(4).split('×').map(Number),b=bb/1000,t=tt/1000;SEC3[k]={...SEC[k],J:(b-t)**3*t};}
+let T3=null;MI.t3=0;
+function t3Model(){const Lx=S.tLx,Ly=S.tLy,H=S.tH,nodes=[[0,0,0],[Lx,0,0],[Lx,Ly,0],[0,Ly,0],[0,0,H],[Lx,0,H],[Lx,Ly,H],[0,Ly,H]],mem=[];const hs=+S.tstr;
+  if(hs>0){for(let i=0;i<4;i++){nodes.push([nodes[i][0],nodes[i][1],hs*H]);mem.push([i,8+i,'leg'],[8+i,i+4,'leg']);}mem.push([8,9,'br'],[9,10,'br'],[10,11,'br'],[11,8,'br']);}
+  else for(let i=0;i<4;i++)mem.push([i,i+4,'leg']);
+  mem.push([4,5,'top'],[5,6,'top'],[6,7,'top'],[7,4,'top']);
+  if(S.tside!=='none')mem.push([0,5,'br'],[1,4,'br'],[3,6,'br'],[2,7,'br']);if(S.tside==='all')mem.push([0,7,'br'],[3,4,'br'],[1,6,'br'],[2,5,'br']);
+  if(S.tdg)mem.push([4,6,'br'],[5,7,'br']);
+  const sup={},mass={};for(let i=0;i<4;i++){sup[i]=S.tbase;mass[4+i]=S.tpay/4;}
+  return {nodes,mem,secs:{leg:SEC3[S.tleg],top:SEC3[S.ttop],br:SEC3[S.tbr]},E:MAT.steel.E,G:MAT.steel.E/2.6,rho:MAT.steel.rho,sup,mass,nsub:2};}
+const kind3=m=>{const [px,py,pz,pr]=m.p,mx=Math.max(px,py,pz,pr);if(mx<0.1)return 'Local';return mx===pr?'Twist':mx===px?'Sway X':mx===py?'Sway Y':'Vertical';};
+CH['table-3d']={calc(){T3=solveFrame3D(t3Model());if(MI.t3>=Math.min(8,T3.modes.length))MI.t3=0;
+  $('#r-table-3d').innerHTML=`<div class="kv"><span>First natural frequency</span><b class="big" style="font-size:28px">${fmt(T3.modes[0].f,'Hz')}</b></div><table id="t3t"><tr><th>Mode</th><th>f</th><th>Shape</th><th>X %</th><th>Y %</th><th>Z %</th><th>Twist %</th></tr>${T3.modes.slice(0,8).map((m,i)=>`<tr class="pick${i===MI.t3?' sel':''}" data-v="${i}" tabindex="0"><td>${i+1}</td><td>${fmt(m.f,'Hz')}</td><td style="text-align:left">${kind3(m)}</td>${m.p.map(v=>`<td>${(v*100).toFixed(0)}</td>`).join('')}</tr>`).join('')}</table><p class="small">Drag the picture to turn it. Click a row to animate that mode.</p>`;
+  document.querySelectorAll('#t3t tr.pick').forEach(r=>{const go=()=>{MI.t3=+r.dataset.v;document.querySelectorAll('#t3t tr.pick').forEach(x=>x.classList.toggle('sel',x===r));};r.onclick=go;r.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}};});},
+ draw(g,W,H){if(!T3)return;const az=S.taz*Math.PI/180,el=S.tel*Math.PI/180,ca=Math.cos(az),sa=Math.sin(az),ce=Math.cos(el),se=Math.sin(el);
+  const cx=S.tLx/2,cy=S.tLy/2,pr=p=>{const x=p[0]-cx,y=p[1]-cy,xr=x*ca-y*sa,yr=x*sa+y*ca;return [xr,p[2]*ce+yr*se];};
+  const md=T3.modes[MI.t3],ph=md.phi;let mx=0;for(let n=0;n<T3.P.length;n++)for(let d=0;d<3;d++)mx=Math.max(mx,Math.abs(ph[6*n+d]));
+  const ref=Math.max(S.tLx,S.tLy,S.tH),a=Math.sin(TAU*td/1.4)*0.12*ref/(mx||1);
+  const pts0=T3.P.map(pr),xs=pts0.map(q=>q[0]),ys=pts0.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+  const pad=Math.min(70,W*0.1),sc=Math.min((W-2*pad)/(x1-x0||1),(H-60-2*pad)/(y1-y0||1)),ox=W/2-(x0+x1)/2*sc,oy=30+(H-30)/2+(y0+y1)/2*sc,S2=q=>[ox+q[0]*sc,oy-q[1]*sc];
+  g.lineCap='round';
+  const base=[[0,0,0],[S.tLx,0,0],[S.tLx,S.tLy,0],[0,S.tLy,0],[0,0,0]].map(p=>S2(pr(p)));g.globalAlpha=0.5;poly(g,base,COL.line,1.5);g.globalAlpha=1;
+  for(const e of T3.els)poly(g,[S2(pr(T3.P[e.a])),S2(pr(T3.P[e.b]))],COL.mut,1,[4,4]);
+  for(const e of T3.els){const A=T3.P[e.a],lam=e.lam,L=e.L,dl=n=>{const u=[0,1,2].map(i=>ph[6*n+i]*a),r=[3,4,5].map(i=>ph[6*n+i]*a);return [lam.map(l=>l[0]*u[0]+l[1]*u[1]+l[2]*u[2]),lam.map(l=>l[0]*r[0]+l[1]*r[1]+l[2]*r[2])];};
+    const [u1,r1]=dl(e.a),[u2,r2]=dl(e.b),pts=[];
+    for(let k=0;k<=8;k++){const q=k/8,N1=1-3*q*q+2*q**3,N2=(q-2*q*q+q**3)*L,N3=3*q*q-2*q**3,N4=(-q*q+q**3)*L,lx=q*L+u1[0]*(1-q)+u2[0]*q,ly=N1*u1[1]+N2*r1[2]+N3*u2[1]+N4*r2[2],lz=N1*u1[2]-N2*r1[1]+N3*u2[2]-N4*r2[1];
+      pts.push(S2(pr([0,1,2].map(i=>A[i]+lam[0][i]*lx+lam[1][i]*ly+lam[2][i]*lz))));}
+    poly(g,pts,e.sk==='br'?COL.pu:COL.pr,e.sk==='leg'?4.5:3.5);}
+  for(let i=0;i<4;i++){const [px,py]=S2(pr(T3.P[i]));g.fillStyle=COL.ink;g.fillRect(px-7,py-2,14,4);}
+  for(const n in T3.mass){if(!T3.mass[n])continue;const p=T3.P[n].map((v,d)=>v+ph[6*n+d]*a),[px,py]=S2(pr(p));g.fillStyle=COL.ac;g.fillRect(px-7,py-7,14,14);}
+  const ax=(v,l)=>{const o=S2(pr([0,0,0])),q=S2(pr(v.map(x=>x*0.25*ref)));g.strokeStyle=COL.mut;g.lineWidth=1.5;g.beginPath();g.moveTo(...o);g.lineTo(...q);g.stroke();txt(g,l,q[0]+4,q[1]-4,{c:COL.mut,w:600,s:12});};
+  ax([1,0,0],'X');ax([0,1,0],'Y');ax([0,0,1],'Z');
+  txt(g,`Mode ${MI.t3+1} · ${fmt(md.f,'Hz')} · ${kind3(md)}`,16,24,{w:600,s:15});}};
+{const cv=$('#cv-table-3d');let drag=null;cv.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY,S.taz,S.tel];cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing';});
+ cv.addEventListener('pointermove',e=>{if(!drag)return;setVal('taz',Math.round(((drag[2]+(e.clientX-drag[0])*0.5+540)%360)-180));setVal('tel',Math.round(Math.max(5,Math.min(70,drag[3]+(e.clientY-drag[1])*0.3))));});
+ const end=()=>{drag=null;cv.style.cursor='grab';};cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);}
+
+// ----- vibration absorber -----
+const cx_=(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]],cdiv=(a,b)=>{const d=b[0]*b[0]+b[1]*b[1];return [(a[0]*b[0]+a[1]*b[1])/d,(a[1]*b[0]-a[0]*b[1])/d];};
+function tmdResp(r,on){const mu=S.tm/100,z1=S.t1z/100,fa=S.tf,za=S.tz/100,w=r;// structure: m=1, w_s=1
+  const k1=1,c1=2*z1,m2=on?mu:0,k2=m2*fa*fa,c2=2*za*m2*fa,Z2=[k2,c2*w];
+  const Z11=[k1-w*w+k2,c1*w+c2*w],Z22=[k2-m2*w*w,c2*w];
+  if(!on||mu===0){const X=cdiv([1,0],[k1-w*w,c1*w]);return {x1:X,x2:X};}
+  const det=[cx_(Z11,Z22)[0]-cx_(Z2,Z2)[0],cx_(Z11,Z22)[1]-cx_(Z2,Z2)[1]],X1=cdiv(Z22,det),X2=cdiv(cx_(Z2,X1),Z22);return {x1:X1,x2:X2};}
+let TM2=null;
+CH.absorber={calc(){const cv=[],cv0=[];let pk=0,pk0=0;for(let i=0;i<=600;i++){const r=0.5+i/600,a=Math.hypot(...tmdResp(r,true).x1),a0=Math.hypot(...tmdResp(r,false).x1);cv.push([r,a]);cv0.push([r,a0]);pk=Math.max(pk,a);pk0=Math.max(pk0,a0);}
+  const cur=tmdResp(S.tr,S.tabs),x1=Math.hypot(...cur.x1),rel=Math.hypot(cur.x2[0]-cur.x1[0],cur.x2[1]-cur.x1[1]);TM2={cv,cv0,pk,pk0,cur};
+  const mu=S.tm/100,fo=1/(1+mu),zo=Math.sqrt(3*mu/(8*(1+mu)**3));
+  $('#r-absorber').innerHTML=`<div class="kv"><span>Peak without absorber</span><b>${fmt(pk0,'×')}</b><span>Peak with this absorber</span><b class="big" style="font-size:28px">${fmt(pk,'×')}</b><span>Peak reduced by</span><b>${((1-pk/pk0)*100).toFixed(0)} %</b><span>At f/f<sub>s</sub> = ${S.tr.toFixed(2)}: structure</span><b>${fmt(x1,'×')}</b><span>Absorber stroke (relative)</span><b>${S.tabs?fmt(rel,'×'):'—'}</b><span>Den Hartog: f<sub>a</sub>/f<sub>s</sub>, ζ<sub>a</sub></span><b>${fo.toFixed(3)}, ${fmt(zo*100,'%')}</b></div><p class="small">Amplitudes are multiples of the structure's static deflection under the same force.</p>`;},
+ draw(g,W,H){if(!TM2)return;const w=TAU*td/1.4,on=S.tabs,c=TM2.cur,yC=H*0.2,wx=30,rest=Math.min(W*0.4,300),sc=Math.min(10,W*0.02),cap=v=>Math.max(-8,Math.min(8,v));
+  const x1=sc*cap(Math.hypot(...c.x1))*Math.sin(w+Math.atan2(c.x1[1],c.x1[0])),x2=sc*cap(Math.hypot(...c.x2))*Math.sin(w+Math.atan2(c.x2[1],c.x2[0]));
+  wall(g,wx,yC-50,yC+60);spring(g,wx,yC,rest+x1,8,11);damper(g,wx,yC+34,rest+x1);block(g,rest+x1,yC-30,110,80,'structure');
+  if(on){const px=rest+x1+10,py=yC-30,rl=Math.max(-40,Math.min(40,(x2-x1)*0.6)),ax=px+62+rl;g.fillStyle=COL.ink;g.fillRect(px,py-46,6,46);spring(g,px+6,py-27,ax,6,6);g.fillStyle=COL.ac;g.fillRect(ax,py-44,34,34);txt(g,'absorber',ax,py-52,{c:COL.ac,w:600,s:12});}
+  const F=Math.sin(w);g.strokeStyle=COL.mut;g.lineWidth=3;g.beginPath();g.moveTo(rest+x1+110,yC+10);g.lineTo(rest+x1+110+30*F,yC+10);g.stroke();
+  const b={x:60,y:H*0.45,w:W-90,h:H*0.45},ymax=Math.max(TM2.pk0,TM2.pk)*1.08,T=plotBox(g,b,[0.5,1.5],[0,ymax],'excitation frequency f / f_s','structure response (× static deflection)');
+  axes(g,b,T,[0.5,0.75,1,1.25,1.5],niceTicks(0,ymax,5),false);
+  poly(g,TM2.cv0.map(q=>[T.X(q[0]),T.Y(q[1])]),COL.mut,2,[6,4]);if(on)poly(g,TM2.cv.map(q=>[T.X(q[0]),T.Y(q[1])]),COL.pr,3.2);
+  poly(g,[[T.X(S.tr),b.y],[T.X(S.tr),b.y+b.h]],COL.ac,2);txt(g,'grey dashed: no absorber · blue: with absorber',b.x+b.w-6,b.y+16,{a:'right',c:COL.mut,s:12});}};
+$('#denH').onclick=()=>{const mu=S.tm/100;setVal('tf',+(1/(1+mu)).toFixed(3));setVal('tz',+(Math.sqrt(3*mu/(8*(1+mu)**3))*100).toFixed(1));setVal('tabs',true);$('#i-tabs').checked=true;S.tabs=true;dirty.absorber=true;};
+
+// ----- test against model -----
+let TV=null;MI.tv=0;
+function tvModel(kr,eif){const md=labModel(),sup={};for(const n in md.sup)sup[n]={kx:Infinity,ky:Infinity,kr:md.sup[n]==='fixed'?kr:0};md.sup=sup;md.secs={...md.secs,b:{...md.secs.b,I:md.secs.b.I*eif}};return md;}
+function tvMeas(R){const ds=[],nn=S.vsen==='all'?R.P.length:R.n0;for(let n=0;n<nn;n++){if(n in R.sup)continue;ds.push(3*n,3*n+1);}return ds;}
+const macV=(a,b)=>{let ab=0,aa=0,bb=0;for(let i=0;i<a.length;i++){ab+=a[i]*b[i];aa+=a[i]*a[i];bb+=b[i]*b[i];}return aa&&bb?ab*ab/(aa*bb):0;};
+function tvCompare(Rm,test,ds){const nm=Math.min(6,Rm.modes.length),mv=Rm.modes.slice(0,nm).map(m=>ds.map(d=>m.phi[d]));
+  const M=test.map(t=>mv.map(v=>macV(v,t.v))),pair=M.map(row=>row.indexOf(Math.max(...row)));let obj=0;
+  test.slice(0,4).forEach((t,j)=>{obj+=((Rm.modes[pair[j]].f-t.f)/t.f)**2;});return {M,pair,obj:Math.sqrt(obj/4)};}
+function tvTest(){const R=solveFrame(tvModel(10**S.vkr,S.veif)),ds=tvMeas(R),r=rngF(1234+Math.round(S.vn*10));
+  return {R,ds,test:R.modes.slice(0,6).map(m=>{const v=ds.map(d=>m.phi[d]),mx=Math.max(...v.map(Math.abs));return {f:m.f*(1+S.vn/100*0.2*(2*r()-1)),v:v.map(x=>x+S.vn/100*mx*(2*r()-1))};})};}
+CH['test-vs-model']={calc(){if(!LR||dirty['frame-lab'])labCalc();const T=tvTest(),Rm=solveFrame(tvModel(10**S.mkr,S.meif)),C=tvCompare(Rm,T.test,T.ds);TV={T,Rm,C};
+  if(MI.tv>=T.test.length)MI.tv=0;
+  $('#r-test-vs-model').innerHTML=`<div class="kv"><span>Frequency error, first 4 paired modes (rms)</span><b class="big" style="font-size:26px">${(C.obj*100).toFixed(1)} %</b></div><table id="tvt"><tr><th>Test</th><th>f test</th><th>Model</th><th>f model</th><th>Error</th><th>MAC</th></tr>${T.test.map((t,j)=>{const i=C.pair[j],e=(Rm.modes[i].f/t.f-1)*100,mac=C.M[j][i];return `<tr class="pick${j===MI.tv?' sel':''}" data-v="${j}" tabindex="0"><td>${j+1}</td><td>${fmt(t.f,'Hz')}</td><td>${i+1}</td><td>${fmt(Rm.modes[i].f,'Hz')}</td><td>${e>0?'+':''}${e.toFixed(1)} %</td><td>${mac.toFixed(2)}${mac<0.8?' ✗':''}</td></tr>`;}).join('')}</table>
+   <p class="small">“Real” structure: the Frame lab frame (${CT['frame-lab'][0][3].find(o=>o[0]===S.pre)[1]}) with the base and beam set below. Measured at ${T.ds.length/2} points, X and Y. ✗ marks a pair with MAC below 0.8.</p>`;
+  document.querySelectorAll('#tvt tr.pick').forEach(r=>{const go=()=>{MI.tv=+r.dataset.v;document.querySelectorAll('#tvt tr.pick').forEach(x=>x.classList.toggle('sel',x===r));};r.onclick=go;r.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}};});},
+ draw(g,W,H){if(!TV)return;const {T,Rm,C}=TV,j=MI.tv,i=C.pair[j],wide=W>720,fb=wide?{x:0,y:30,w:W*0.55,h:H-40}:{x:0,y:30,w:W,h:H*0.5};
+  const v=drawFrame(g,fb,Rm,i,Math.sin(TAU*td/1.4),{pad:Math.min(60,W*0.07)});const mv=T.ds.map(d=>Rm.modes[i].phi[d]),tv=T.test[j].v,sg=mv.reduce((a,x,k)=>a+x*tv[k],0)<0?-1:1;
+  const tmx=Math.max(...tv.map(Math.abs)),mmx=Math.max(...mv.map(Math.abs)),k=v.a*mmx/(tmx||1)*sg,pos={};
+  for(let q=0;q<T.ds.length;q+=2){const n=T.ds[q]/3;pos[n]=[v.X(Rm.P[n][0]+tv[q]*k),v.Y(Rm.P[n][1]+tv[q+1]*k)];}
+  const md=labModel();for(const [a,b] of md.mem){const pa=pos[a]||(a in Rm.sup?[v.X(Rm.P[a][0]),v.Y(Rm.P[a][1])]:null),pb=pos[b]||(b in Rm.sup?[v.X(Rm.P[b][0]),v.Y(Rm.P[b][1])]:null);if(pa&&pb)poly(g,[pa,pb],COL.ac,2.5,[7,5]);}
+  Object.values(pos).forEach(p=>{g.fillStyle=COL.ac;g.fillRect(p[0]-6,p[1]-6,12,12);});
+  txt(g,`Test mode ${j+1} (orange, at sensors) vs model mode ${i+1} (blue) · MAC ${C.M[j][i].toFixed(2)}`,16,22,{w:600,s:W<600?12:14});
+  const n=6,mb=wide?{x:W*0.58+40,y:70,w:Math.min(W*0.42-70,H-140)}:{x:70,y:H*0.56+30,w:Math.min(W-100,H*0.4-50)},cs=mb.w/n;TV.cells=[];
+  txt(g,'MAC: test modes (rows) × model modes (columns)',mb.x-30,mb.y-28,{w:600,s:12});
+  for(let r=0;r<n;r++){txt(g,'T'+(r+1),mb.x-8,mb.y+cs*(r+0.5),{a:'right',b:'middle',c:COL.mut,s:12});txt(g,'M'+(r+1),mb.x+cs*(r+0.5),mb.y-8,{a:'center',c:COL.mut,s:12});
+    for(let c=0;c<n;c++){const val=C.M[r]?C.M[r][c]||0:0;g.fillStyle=COL.pr;g.globalAlpha=0.08+0.92*val;g.fillRect(mb.x+c*cs+1,mb.y+r*cs+1,cs-2,cs-2);g.globalAlpha=1;
+      if(r===j&&c===i){g.strokeStyle=COL.ac;g.lineWidth=3;g.strokeRect(mb.x+c*cs+1,mb.y+r*cs+1,cs-2,cs-2);}
+      if(cs>30)txt(g,val.toFixed(2),mb.x+(c+0.5)*cs,mb.y+(r+0.5)*cs,{a:'center',b:'middle',s:12,w:600,c:val>0.5?'#fff':COL.ink});}}
+  TV.mb=mb;TV.cs=cs;}};
+$('#cv-test-vs-model').addEventListener('click',e=>{if(!TV||!TV.mb)return;const r=e.currentTarget.getBoundingClientRect(),x=e.clientX-r.left-TV.mb.x,y=e.clientY-r.top-TV.mb.y,row=Math.floor(y/TV.cs);if(x>=0&&y>=0&&row<6&&x<TV.mb.w){MI.tv=row;dirty['test-vs-model']=true;}});
+$('#tvReset').onclick=()=>{setVal('mkr',12);setVal('meif',1);dirty['test-vs-model']=true;};
+$('#tvUpd').onclick=()=>{if(!TV)return;const b=$('#tvUpd');b.textContent='Updating…';b.disabled=true;
+  setTimeout(()=>{const T=TV.T,f=(kr,ei)=>tvCompare(solveFrame(tvModel(10**kr,ei)),T.test,T.ds).obj;let x=[S.mkr,S.meif];const lo=[3,0.5],hi=[12,1.5],gr=(Math.sqrt(5)-1)/2;
+    for(let round=0;round<3;round++)for(let d=0;d<2;d++){let a=lo[d],c=hi[d],x1=c-gr*(c-a),x2=a+gr*(c-a),fx=q=>{const y=x.slice();y[d]=q;return f(...y);},f1=fx(x1),f2=fx(x2);
+      for(let it=0;it<14;it++){if(f1<f2){c=x2;x2=x1;f2=f1;x1=c-gr*(c-a);f1=fx(x1);}else{a=x1;x1=x2;f1=f2;x2=a+gr*(c-a);f2=fx(x2);}}x[d]=(a+c)/2;}
+    setVal('mkr',+x[0].toFixed(2));setVal('meif',+x[1].toFixed(2));dirty['test-vs-model']=true;b.textContent='Update the model automatically';b.disabled=false;},30);};
 
 CH.design={calc(){if(!LR||dirty['frame-lab'])labCalc();const ords=S.ord.split(',').map(Number),m=S.mar/100,fs=LR.list.slice(0,6).map(x=>x.f),hits=[];
   fs.forEach((f,i)=>ords.forEach(o=>{const n=f*60/o;if(n>=S.omin*(1-m)&&n<=S.omax*(1+m))hits.push(`Mode ${i+1} (${fmt(f,'Hz')}) meets ${o}× at ${Math.round(n)} rpm`);}));

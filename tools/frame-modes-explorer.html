@@ -2,10 +2,11 @@
 <!--
 TOOL:    frame-modes-explorer.html — Frame Modes Explorer: natural frequencies and mode shapes of frames, from the basics
 FAMILY:  vibration-learning
-VERSION: 1.1.0
+VERSION: 1.2.0
 DATE:    2026-12-07
 CHAT:    Interactive HTML to understand natural frequency and modes of frames from the basics
-CHANGES: 1.1.0 — four new chapters: Base stiffness (rotational springs, isolation mounts), Heavy equipment (rigid body with CG height and inertia), Bump test (hammer, sensor, tip, spectrum), Forced response (unbalance sweep, operating deflection shape); solver gains spring supports, rotary inertia and massless rigid links
+CHANGES: 1.2.0 — three new chapters: Hand checks (Rayleigh and Dunkerley against FE), Measuring damping (log decrement, half-power bandwidth, noise and FFT resolution), Axial load (geometric stiffness, f² falls in a straight line to buckling); solver gains geometric stiffness and a static solve
+         1.1.0 — four new chapters: Base stiffness (rotational springs, isolation mounts), Heavy equipment (rigid body with CG height and inertia), Bump test (hammer, sensor, tip, spectrum), Forced response (unbalance sweep, operating deflection shape); solver gains spring supports, rotary inertia and massless rigid links
          1.0.3 — desktop: figure stays pinned at the top while controls and notes scroll beside it; magnitude scale and title on the y axis of the time traces and the response curve
          1.0.2 — phone layout: one-row header, shorter figures, storey frame and force label kept inside narrow screens
          1.0.1 — published in tools/: uses assets/js/site-theme.js (one light / dark choice for the site) and site-progress.js; meta description
@@ -19,7 +20,7 @@ STATUS:  public
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Frame Modes Explorer</title>
-<meta name="description" content="Natural frequencies and mode shapes of frames from the basics: spring-mass, resonance, two masses, beams, portal frames, multi-storey frames, a 2D frame finite-element lab, base stiffness and isolation mounts, heavy equipment on frames, a bump test simulator, forced response to unbalance and a Campbell diagram.">
+<meta name="description" content="Natural frequencies and mode shapes of frames from the basics: spring-mass, resonance, two masses, beams, portal frames, multi-storey frames, a 2D frame finite-element lab, base stiffness and isolation mounts, heavy equipment on frames, a bump test simulator, forced response to unbalance, Rayleigh and Dunkerley hand checks, damping measurement, axial load effects and a Campbell diagram.">
 <meta name="claude:search" content="An interactive engineering explainer on natural frequencies and mode shapes of structural frames, built up in eight chapters from a single spring and mass to a full 2D frame finite-element modal solver. Readers move sliders and watch animated springs, beams, portal frames and multi-storey frames vibrate in each mode, compare hand formulas with computed results, and check frame modes against machine speeds on a Campbell diagram. Similar to a structural dynamics textbook with a built-in modal analysis lab.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -283,6 +284,56 @@ tr.pick{cursor:pointer}tr.pick:hover td{background:var(--bg)}tr.sel td{backgroun
   </div>
 </section>
 
+<section class="ch" id="hand-checks">
+  <h2>Two hand checks that bracket the answer</h2>
+  <p class="lead">Put up to three masses on a beam. Dunkerley's formula gives a frequency just below the true one, Rayleigh's energy method with the static sag shape gives one just above. The finite-element answer sits between them.</p>
+  <div class="stage"><div class="fig"><canvas id="cv-hand-checks"></canvas></div>
+    <div class="ctl"><div class="out" id="r-hand-checks" style="border:0;padding:0 0 10px"></div><div id="c-hand-checks"></div></div></div>
+  <div class="notes">
+    <div><h3>Rayleigh: energy with a guessed shape</h3>
+      <div class="eq">ω² ≈ g Σ m<sub>i</sub> y<sub>i</sub> / Σ m<sub>i</sub> y<sub>i</sub>²</div>
+      <p>Assume the beam vibrates in the shape it sags under its own weight and loads, y<sub>i</sub>. Set peak strain energy equal to peak kinetic energy. Any assumed shape gives a frequency at or above the true one, and the static sag is so close to mode 1 that the error is usually under 1 %. The dashed orange line shows how close the two shapes are.</p></div>
+    <div><h3>Dunkerley: add the pieces</h3>
+      <div class="eq">1 / f² ≈ 1 / f<sub>beam</sub>² + Σ 1 / f<sub>i</sub>²</div>
+      <p>Find the frequency of the bare beam, and of each mass alone on a massless beam (f<sub>i</sub> = (1/2π)√(1/(δ<sub>ii</sub> m<sub>i</sub>)), δ<sub>ii</sub> the deflection under a unit load at the mass). Combine them as above. The result is always at or below the true frequency, so it is the safe side when you need the first mode above an excitation.</p></div>
+    <div><h3>When to use which</h3>
+      <p>Dunkerley needs only influence coefficients from a handbook, so it is fast on paper. Rayleigh needs the deflected shape but is more accurate. Together they give a band: if the excitation lies outside the band, the check is done without a computer.</p></div>
+  </div>
+</section>
+
+<section class="ch" id="damping">
+  <h2>Measuring damping: two methods and how they go wrong</h2>
+  <p class="lead">Damping cannot be calculated reliably, only measured. Here the true damping is known, noise is added, and two standard methods try to find it. Watch which settings make each one fail.</p>
+  <div class="stage"><div class="fig"><canvas id="cv-damping"></canvas></div>
+    <div class="ctl"><div class="btns"><button class="btn pri" id="newNoise">New noise</button></div><div class="out" id="r-damping" style="border:0;padding:0 0 10px"></div><div id="c-damping"></div></div></div>
+  <div class="notes">
+    <div><h3>Logarithmic decrement (from a decay)</h3>
+      <div class="eq">δ = (1/n) ln(x<sub>0</sub> / x<sub>n</sub>), &nbsp; ζ = δ / √(4π² + δ²)</div>
+      <p>Tap the structure, record the free decay, take peaks n cycles apart. Using more cycles averages out noise, until the later peaks sink into the noise themselves. It works only when one mode dominates the decay; with several modes ringing, filter around one peak first.</p></div>
+    <div><h3>Half-power bandwidth (from a response curve)</h3>
+      <div class="eq">ζ ≈ (f<sub>2</sub> − f<sub>1</sub>) / (2 f<sub>n</sub>)</div>
+      <p>f<sub>1</sub> and f<sub>2</sub> are where the response falls to 1/√2 of the peak (−3 dB). The peak is only 2ζf<sub>n</sub> wide, so the spectrum's frequency resolution must be much finer than that: lightly damped frames need long records. Coarse resolution clips the peak and overestimates damping.</p></div>
+    <div><h3>Typical values</h3>
+      <p>As a rough guide: welded steel frames 0.5–2 %, bolted steel 2–5 %, concrete 3–7 %, frames with rubber mounts higher. Always check against a test of your own structure.</p></div>
+  </div>
+</section>
+
+<section class="ch" id="axial-load">
+  <h2>Axial load: compression lowers the frequency, tension raises it</h2>
+  <p class="lead">Load a column along its axis. As compression approaches the buckling load, the bending frequency falls to zero; under tension it climbs. Plotted as f², the drop is a straight line that points to the buckling load.</p>
+  <div class="stage"><div class="fig"><canvas id="cv-axial-load"></canvas></div>
+    <div class="ctl"><div class="out" id="r-axial-load" style="border:0;padding:0 0 10px"></div><div id="c-axial-load"></div></div></div>
+  <div class="notes">
+    <div><h3>The relation</h3>
+      <div class="eq">f = f<sub>0</sub> √(1 − P / P<sub>cr</sub>)</div>
+      <p>For a pin-ended column this is exact, because the vibration and buckling shapes are the same half sine. For other end conditions it is close but not exact; compare the finite-element curve with the formula here. Compression is P &gt; 0, tension P &lt; 0.</p></div>
+    <div><h3>Why engineers use it</h3>
+      <p>Because f² falls in a straight line, measuring the frequency at two or three load levels and extending the line to f² = 0 estimates the buckling load without reaching it (the vibration correlation technique). The same idea tells you a column's actual load from its frequency.</p></div>
+    <div><h3>Where it matters</h3>
+      <p>Heavily loaded columns of a test rig or a gantry are softer than the unloaded model; tie rods, guy wires and tensioned belts are stiffer. A long tie under high tension behaves like a string, f = (1/2L)√(T/ρA), and its bending stiffness hardly counts.</p></div>
+  </div>
+</section>
+
 <section class="ch" id="design">
   <h2>Keep every natural frequency out of the excitation band</h2>
   <p class="lead">A Campbell diagram plots excitation frequencies against running speed. Where an order line crosses a natural frequency inside the operating range, the frame will resonate. This chart uses the frame currently set up in the Frame lab.</p>
@@ -347,15 +398,16 @@ function geneig(K,M,n){
 // model: {nodes:[[x,y]], mem:[[a,b,secKey]], secs:{key:{A,I}}, E, rho, sup:{node:'fixed'|'pin'}, mass:{node:kg}, nsub}
 function solveFrame(md){
   const P=md.nodes.map(p=>p.slice()),els=[],ns=md.nsub||4;
-  for(const [a,b,sk] of md.mem){const s=md.secs[sk],[x1,y1]=P[a],[x2,y2]=P[b],nk=(md.nsubOf&&md.nsubOf[sk])||ns;let prev=a;
+  for(const [a,b,sk,Nax] of md.mem){const s=md.secs[sk],[x1,y1]=P[a],[x2,y2]=P[b],nk=(md.nsubOf&&md.nsubOf[sk])||ns;let prev=a;
     for(let k=1;k<=nk;k++){let cur;if(k===nk)cur=b;else{P.push([x1+(x2-x1)*k/nk,y1+(y2-y1)*k/nk]);cur=P.length-1;}
-      els.push({a:prev,b:cur,A:s.A,I:s.I,sk,nm:!!s.nomass});prev=cur;}}
+      els.push({a:prev,b:cur,A:s.A,I:s.I,sk,nm:!!s.nomass,N:Nax||0});prev=cur;}}
   const N=P.length*3,K=mat(N),M=mat(N),E=md.E,rho=md.rho;
   for(const e of els){
     const [xa,ya]=P[e.a],[xb,yb]=P[e.b],L=Math.hypot(xb-xa,yb-ya),c=(xb-xa)/L,s=(yb-ya)/L;
     e.L=L;e.c=c;e.s=s;
     const ea=E*e.A/L,k1=12*E*e.I/L**3,k2=6*E*e.I/L**2,k3=4*E*e.I/L,k4=2*E*e.I/L;
     const kl=[[ea,0,0,-ea,0,0],[0,k1,k2,0,-k1,k2],[0,k2,k3,0,-k2,k4],[-ea,0,0,ea,0,0],[0,-k1,-k2,0,k1,-k2],[0,k2,k4,0,-k2,k3]];
+    if(e.N){const g0=e.N/(30*L),kgv=[[36,3*L,-36,3*L],[3*L,4*L*L,-3*L,-L*L],[-36,-3*L,36,-3*L],[3*L,-L*L,-3*L,4*L*L]],ix=[1,2,4,5];for(let i=0;i<4;i++)for(let j=0;j<4;j++)kl[ix[i]][ix[j]]+=g0*kgv[i][j];}
     const m0=e.nm?0:rho*e.A*L,ma=m0/6,mb=m0/420;
     const ml=[[2*ma,0,0,ma,0,0],[0,156*mb,22*L*mb,0,54*mb,-13*L*mb],[0,22*L*mb,4*L*L*mb,0,13*L*mb,-3*L*L*mb],[ma,0,0,2*ma,0,0],[0,54*mb,13*L*mb,0,156*mb,-22*L*mb],[0,-13*L*mb,-3*L*L*mb,0,-22*L*mb,4*L*L*mb]];
     const T=[[c,s,0,0,0,0],[-s,c,0,0,0,0],[0,0,1,0,0,0],[0,0,0,c,s,0],[0,0,0,-s,c,0],[0,0,0,0,0,1]];
@@ -381,8 +433,12 @@ function solveFrame(md){
     let gm=0,Lx=0,Ly=0,ex=0,ey=0;for(let i=0;i<nf;i++){gm+=f[i]*Mp[i];const d=fr[i]%3;if(d===0){Lx+=Mp[i];ex+=f[i]*f[i];}else if(d===1){Ly+=Mp[i];ey+=f[i]*f[i];}}
     const full=new Float64Array(N);for(let i=0;i<nf;i++)full[fr[i]]=f[i];
     return {f:Math.sqrt(Math.max(l,0))/(2*Math.PI),phi:full,px:tot[0]?Lx*Lx/gm/tot[0]:0,py:tot[1]?Ly*Ly/gm/tot[1]:0,ex,ey};});
-  return {P,els,modes,sup:md.sup,mass:md.mass||{},n0:md.nodes.length,mtot:tot[0]};
+  const out={P,els,modes,sup:md.sup,mass:md.mass||{},n0:md.nodes.length,mtot:tot[0]};if(md.keep){out.Kf=Kf;out.Mf=Mf;out.fr=fr;}return out;
 }
+function solveSPD(A,b,n){const L=mat(n);for(let j=0;j<n;j++){let s=A[j][j];for(let k=0;k<j;k++)s-=L[j][k]*L[j][k];L[j][j]=Math.sqrt(Math.max(s,1e-300));
+    for(let i=j+1;i<n;i++){let t=A[i][j];for(let k=0;k<j;k++)t-=L[i][k]*L[j][k];L[i][j]=t/L[j][j];}}
+  const y=new Float64Array(n),x=new Float64Array(n);for(let i=0;i<n;i++){let s=b[i];for(let k=0;k<i;k++)s-=L[i][k]*y[k];y[i]=s/L[i][i];}
+  for(let i=n-1;i>=0;i--){let s=y[i];for(let k=i+1;k<n;k++)s-=L[k][i]*x[k];x[i]=s/L[i][i];}return x;}
 // SOLVER-END
 
 const $=s=>document.querySelector(s),TAU=2*Math.PI;
@@ -394,7 +450,7 @@ const SECK=Object.keys(SEC).map(k=>[k,k]);
 const MAT={steel:{E:200e9,rho:7850,n:'Steel (E 200 GPa)'},alu:{E:70e9,rho:2700,n:'Aluminium (E 70 GPa)'}};
 const MATK=Object.entries(MAT).map(([k,v])=>[k,v.n]);
 
-const CHS=[['sdof','One spring, one mass','Natural frequency'],['resonance','Resonance','Forced response'],['two-masses','Two masses','Where modes come from'],['beams','Beams','Continuous members'],['portal','Portal frame','Hand estimate vs model'],['storeys','Storeys','Shear building'],['frame-lab','Frame lab','2D finite elements'],['foundation','Base stiffness','Between pinned and fixed'],['equipment','Heavy equipment','Rigid body on a frame'],['bump-test','Bump test','Hammer, sensor, spectrum'],['forced','Forced response','Unbalance sweep and ODS'],['design','Design check','Campbell diagram']];
+const CHS=[['sdof','One spring, one mass','Natural frequency'],['resonance','Resonance','Forced response'],['two-masses','Two masses','Where modes come from'],['beams','Beams','Continuous members'],['portal','Portal frame','Hand estimate vs model'],['storeys','Storeys','Shear building'],['frame-lab','Frame lab','2D finite elements'],['foundation','Base stiffness','Between pinned and fixed'],['equipment','Heavy equipment','Rigid body on a frame'],['bump-test','Bump test','Hammer, sensor, spectrum'],['forced','Forced response','Unbalance sweep and ODS'],['hand-checks','Hand checks','Rayleigh and Dunkerley'],['damping','Measuring damping','Decay and half-power'],['axial-load','Axial load','Towards buckling'],['design','Design check','Campbell diagram']];
 
 // controls: [key,label,min,max,step,default,unit] | [key,label,'sel',opts,default] | [key,label,'chk',default]
 const CT={
@@ -409,6 +465,9 @@ const CT={
   equipment:[['emod','Model the machine as','sel',[['rigid','Rigid body (mass, inertia, CG height)'],['point','Point masses at the bolts']],'rigid'],['em','Machine mass',50,3000,10,600,'kg'],['ee','CG height above the beam',0,1.5,0.05,0.5,'m'],['er','Radius of gyration about CG',0.05,1,0.01,0.3,'m'],['eb','Bolt spacing on the beam',0.2,3,0.05,0.8,'m'],['eH','Stand height H',0.5,3,0.05,1.2,'m'],['eW','Stand width W',0.6,4,0.05,1.6,'m'],['esec','Column and beam section','sel',SECK,'ISMB 150']],
   'bump-test':[['bdirH','Hammer direction','sel',[['x','Horizontal (X)'],['y','Vertical (Y)']],'x'],['bdirS','Sensor direction','sel',[['x','Horizontal (X)'],['y','Vertical (Y)']],'x'],['btip','Hammer tip','sel',[['rubber','Soft rubber (pulse 4 ms)'],['plastic','Hard plastic (pulse 1 ms)'],['steel','Steel (pulse 0.25 ms)']],'plastic'],['bfr','Frequency range','sel',[['100','0–100 Hz'],['250','0–250 Hz'],['500','0–500 Hz'],['1000','0–1000 Hz']],'250'],['bz','Damping ratio ζ',0.5,10,0.5,2,'%']],
   forced:[['urpm','Running speed',0,30000,10,1500,'rpm'],['urmax','Speed range up to',500,30000,100,3000,'rpm'],['uU','Unbalance U',100,50000,100,2000,'g·mm'],['uz','Damping ratio ζ',0.5,10,0.5,2,'%']],
+  'hand-checks':[['rbc','Supports','sel',[['ss','Simply supported'],['cant','Cantilever']],'ss'],['rL','Span L',0.5,8,0.05,3,'m'],['rsec','Section','sel',SECK,'ISMB 150'],['rm1','Mass 1',0,2000,10,300,'kg'],['ra1','Mass 1 position, x / L',0.05,1,0.01,0.5,''],['rm2','Mass 2',0,2000,10,150,'kg'],['ra2','Mass 2 position, x / L',0.05,1,0.01,0.25,''],['rm3','Mass 3',0,2000,10,0,'kg'],['ra3','Mass 3 position, x / L',0.05,1,0.01,0.8,'']],
+  damping:[['dz','True damping ratio ζ',0.2,10,0.1,2,'%'],['df','Natural frequency',2,100,0.5,12,'Hz'],['dn','Noise level',0,20,0.5,4,'%'],['dcyc','Cycles used for the decrement, n',1,25,1,5,''],['dres','Spectrum resolution Δf',0.02,2,0.02,0.1,'Hz']],
+  'axial-load':[['acase','Column','sel',[['pp','Pin–pin'],['ff','Fixed base, free top'],['fx','Fixed both ends']],'pp'],['aP','Axial load P / P_cr (negative = tension)',-3,0.98,0.01,0.5,''],['aL','Length L',1,10,0.1,4,'m'],['asec','Section','sel',SECK,'SHS 75×75×5']],
   design:[['omin','Operating speed, lowest',0,20000,100,1000,'rpm'],['omax','Operating speed, highest',100,30000,100,3000,'rpm'],['ord','Excitation orders','sel',[['1','1×'],['1,2','1× and 2×'],['1,2,3','1×, 2×, 3×'],['1,2,4','1×, 2×, 4×']],'1,2'],['mar','Separation margin',5,30,1,20,'%']]
 };
 const PRE={portal:{H:3,W:4,pay:500},braced:{H:3,W:4,pay:500},twobay:{H:3,W:4,pay:2000},gable:{H:4,W:8,pay:300},stand:{H:1.2,W:1.6,pay:800},tower:{H:3,W:3,pay:500},lbr:{H:2.5,W:1.5,pay:50}};
@@ -477,7 +536,7 @@ function drawFrame(g,box,R,mi,amp,o={}){
     for(let k=0;k<=8;k++){const q=k/8,u=u1*(1-q)+u2*q,v=(1-3*q*q+2*q**3)*v1+(q-2*q*q+q**3)*L*t1+(3*q*q-2*q**3)*v2+(-q*q+q**3)*L*t2,lx=q*L+u;
       pts.push([X(xa+c*lx-s*v),Y(ya+s*lx+c*v)]);}
     poly(g,pts,e.sk==='br'?COL.pu:COL.pr,o.lw??4.5);}
-  for(const n in R.sup){const [x,y]=R.P[n],px=X(x),py=Y(y),sp=R.sup[n];g.strokeStyle=COL.ink;g.fillStyle=COL.panel;g.lineWidth=2;
+  if(!o.noSup)for(const n in R.sup){const [x,y]=R.P[n],px=X(x),py=Y(y),sp=R.sup[n];g.strokeStyle=COL.ink;g.fillStyle=COL.panel;g.lineWidth=2;
     if(typeof sp==='object'&&sp.kx!==Infinity){const dx=ph?ph[3*n]*a*sc:0,dy=ph?-ph[3*n+1]*a*sc:0,gy=py+34;
       g.beginPath();g.moveTo(px-20,gy);g.lineTo(px+20,gy);g.stroke();g.lineWidth=1.2;g.beginPath();for(let i=-20;i<20;i+=6){g.moveTo(px+i,gy);g.lineTo(px+i-6,gy+8);}g.stroke();
       g.lineWidth=2;g.beginPath();g.moveTo(px+dx,py+dy);const n6=6;for(let i=1;i<n6;i++){const t=i/n6;g.lineTo(px+dx*(1-t)+(i%2?7:-7),py+dy+(gy-py-dy)*t);}g.lineTo(px,gy);g.stroke();
@@ -488,7 +547,7 @@ function drawFrame(g,box,R,mi,amp,o={}){
     else{g.beginPath();g.moveTo(px,py);g.lineTo(px-11,py+16);g.lineTo(px+11,py+16);g.closePath();g.fill();g.stroke();g.beginPath();g.moveTo(px-17,py+17);g.lineTo(px+17,py+17);g.stroke();}}
   if(!o.noMass)for(const n in R.mass){if(!R.mass[n])continue;const [x,y]=R.P[n],dx=ph?ph[3*n]*a:0,dy=ph?ph[3*n+1]*a:0,z=Math.max(9,Math.min(22,6+Math.sqrt(R.mass[n])/2.5));
     g.fillStyle=COL.ac;g.fillRect(X(x+dx)-z/2,Y(y+dy)-z/2,z,z);}
-  return {X,Y,sc,a,ph};
+  return {X,Y,sc,a,ph,ref};
 }
 
 // ---------- chapters ----------
@@ -754,6 +813,91 @@ CH.forced={calc(){if(!LR||dirty['frame-lab'])labCalc();const pm=Object.keys(LR.m
   poly(g,FR.cv.map(r=>[T.X(r[0]),L(r[1])]),COL.pr,3);poly(g,FR.cv.map(r=>[T.X(r[0]),L(r[2])]),COL.pu,3,[8,5]);
   poly(g,[[T.X(S.urpm),b.y],[T.X(S.urpm),b.y+b.h]],COL.ac,2.5);g.restore();
   txt(g,'horizontal',b.x+b.w-110,b.y-8,{c:COL.pr,w:600,s:12});txt(g,'vertical',b.x+b.w-40,b.y-8,{c:COL.pu,w:600,s:12});}};
+
+
+// ----- hand checks: Rayleigh and Dunkerley -----
+let RY=null;
+function ryBeam(withMass){const L=S.rL,bc=S.rbc,xs=new Set();for(let i=0;i<=24;i++)xs.add(+(L*i/24).toFixed(6));
+  const ms=[[S.rm1,S.ra1],[S.rm2,S.ra2],[S.rm3,S.ra3]].map(([m,a])=>[m,+(L*Math.min(a,bc==='ss'?0.95:1)).toFixed(6)]);ms.forEach(q=>xs.add(q[1]));
+  const X=[...xs].sort((a,b)=>a-b),nodes=X.map(x=>[x,0]),mem=[];for(let i=0;i<X.length-1;i++)mem.push([i,i+1,'b']);
+  const sup={0:bc==='ss'?'pin':'fixed'};if(bc==='ss')sup[X.length-1]='pin';const mass={},mn=[];
+  if(withMass)ms.forEach(([m,x])=>{if(m>0){const k=X.indexOf(x);mass[k]=(mass[k]||0)+m;mn.push([k,m]);}});
+  return {md:{nodes,mem,secs:{b:SEC[S.rsec]},E:MAT.steel.E,rho:MAT.steel.rho,sup,mass,nsub:1,keep:true},mn};}
+const firstBend=R=>{const i=R.modes.findIndex(m=>m.ey>m.ex);return i<0?0:i;};
+CH['hand-checks']={calc(){const {md,mn}=ryBeam(true),R=solveFrame(md),nf=R.fr.length,F=new Float64Array(nf);
+  for(let i=0;i<nf;i++){let s2=0;for(let j=0;j<nf;j++)if(R.fr[j]%3===1)s2+=R.Mf[i][j];F[i]=9.81*s2;}
+  const y=solveSPD(R.Kf,F,nf);let yF=0,yMy=0,ym=0;for(let i=0;i<nf;i++){yF+=y[i]*F[i];let s2=0;for(let j=0;j<nf;j++)s2+=R.Mf[i][j]*y[j];yMy+=y[i]*s2;if(R.fr[i]%3===1&&Math.abs(y[i])>Math.abs(ym))ym=y[i];}
+  const fR=Math.sqrt(yF/yMy)/TAU,mi=firstBend(R),fE=R.modes[mi].f,Rb=solveFrame(ryBeam(false).md),fb=Rb.modes[firstBend(Rb)].f;
+  let inv=1/fb**2;const parts=[['bare beam',fb]];
+  mn.forEach(([k,m],j)=>{const idx=R.fr.indexOf(3*k+1),e=new Float64Array(nf);e[idx]=1;const d=solveSPD(R.Kf,e,nf)[idx],fi=Math.sqrt(1/(d*m))/TAU;inv+=1/fi**2;parts.push([fmt(m,'kg')+' alone',fi]);});
+  const fD=Math.sqrt(1/inv),fS=15.76/Math.sqrt(Math.abs(ym)*1000),N=R.P.length*3,yfull=new Float64Array(N);R.fr.forEach((d,i)=>yfull[d]=y[i]);
+  RY={R,mi,yfull,ym};const rows=[['Dunkerley (lower bound)',fD,COL.pu],['Finite elements (exact)',fE,COL.pr],['Rayleigh, static shape (upper bound)',fR,COL.ac],['Sag shortcut 15.76/√δ<sub>max</sub>',fS,COL.mut]],mx=Math.max(...rows.map(r=>r[1]));
+  $('#r-hand-checks').innerHTML=rows.map(([l,f,c])=>`<div style="margin:6px 0"><div class="kv" style="margin:0"><span>${l}</span><b>${fmt(f,'Hz')}${l.startsWith('Finite')?'':` <span class="small">(${((f/fE-1)*100).toFixed(1)} %)</span>`}</b></div><div style="height:10px;background:var(--line);border-radius:5px"><div style="height:10px;width:${(f/mx*100).toFixed(1)}%;background:${c};border-radius:5px"></div></div></div>`).join('')
+   +`<p class="small" style="margin-top:8px">Dunkerley parts: ${parts.map(([l,f])=>l+' '+fmt(f,'Hz')).join(' · ')}. Largest static sag ${fmt(Math.abs(ym)*1000,'mm')}.</p>`;},
+ draw(g,W,H){if(!RY)return;const v=drawFrame(g,{x:0,y:30,w:W,h:H*0.8},RY.R,RY.mi,Math.sin(TAU*td/1.4),{pad:Math.min(70,W*0.08),padY:40,minH:0.3,disp:0.1});
+  const sc2=-0.1*v.ref/(RY.ym||1),pts=RY.R.P.map((p,n)=>[p[0],p[1]+RY.yfull[3*n+1]*sc2]).sort((a,b)=>a[0]-b[0]);poly(g,pts.map(p=>[v.X(p[0]),v.Y(p[1])]),COL.ac,2.5,[8,5]);
+  txt(g,`Mode 1 · ${fmt(RY.R.modes[RY.mi].f,'Hz')} (blue, animated)  ·  static sag shape, scaled (orange dashed)`,16,24,{w:600,s:W<600?12:14});}};
+
+// ----- measuring damping -----
+let DM={seed:7};
+function rngF(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
+CH.damping={calc(){const z=S.dz/100,f=S.df,w=TAU*f,wd=w*Math.sqrt(1-z*z),Td=TAU/wd,n=S.dcyc,dur=(n+1.5)*Td,fs=60*f,Ns=Math.round(dur*fs),r=rngF(DM.seed),nz=S.dn/100;
+  const tx=[];for(let i=0;i<=Ns;i++){const t=i/fs;tx.push([t,Math.exp(-z*w*t)*Math.cos(wd*t)+nz*(2*r()-1)]);}
+  const pk=[];for(let k=0;k<=n;k++){let best=null;for(const q of tx)if(Math.abs(q[0]-k*Td)<0.3*Td&&(!best||q[1]>best[1]))best=q;if(best)pk.push(best);}
+  const okLD=pk.length===n+1&&pk[n][1]>0,del=okLD?Math.log(pk[0][1]/pk[n][1])/n:NaN,zLD=okLD?del/Math.sqrt(4*Math.PI**2+del*del):NaN;
+  const dfr=S.dres,bins=[];for(let k=1;k*dfr<=2.2*f;k++){const fk=k*dfr,rr=fk/f;bins.push([fk,(1/Math.sqrt((1-rr*rr)**2+(2*z*rr)**2))*(1+nz*(2*r()-1))]);}
+  let kp=0;bins.forEach((b,i)=>{if(b[1]>bins[kp][1])kp=i;});const lev=bins[kp][1]/Math.SQRT2;let f1=null,f2=null;
+  for(let i=kp;i>0;i--)if(bins[i-1][1]<lev){const [a,b]=[bins[i-1],bins[i]];f1=a[0]+(lev-a[1])/(b[1]-a[1])*(b[0]-a[0]);break;}
+  for(let i=kp;i<bins.length-1;i++)if(bins[i+1][1]<lev){const [a,b]=[bins[i],bins[i+1]];f2=a[0]+(lev-a[1])/(b[1]-a[1])*(b[0]-a[0]);break;}
+  const zHP=f1!==null&&f2!==null?(f2-f1)/(2*bins[kp][0]):NaN;DM.d={tx,pk,del,Td,bins,kp,lev,f1,f2,z,f};
+  const err=v=>isFinite(v)?`${fmt(v*100,'%')} <span class="small">(${((v/z-1)*100).toFixed(0)} % error)</span>`:'<span class="small">not measurable</span>',bw=2*z*f;
+  $('#r-damping').innerHTML=`<div class="kv"><span>True ζ</span><b>${fmt(z*100,'%')}</b><span>Log decrement, ${n} cycles</span><b>${err(zLD)}</b><span>Half-power bandwidth</span><b>${err(zHP)}</b><span>Peak width 2ζf<sub>n</sub></span><b>${fmt(bw,'Hz')}</b><span>Resolution Δf</span><b>${fmt(dfr,'Hz')} <span class="small">(${(bw/dfr).toFixed(1)} bins across the peak)</span></b></div>
+   <p class="small">${bw/dfr<3?'Fewer than about 3 bins across the peak: the half-power method overestimates damping. Use a longer record (finer Δf).':'Enough bins across the peak for the half-power method.'}</p>`;},
+ draw(g,W,H){const d=DM.d;if(!d)return;const b1={x:60,y:40,w:W-90,h:H*0.36},tmax=d.tx[d.tx.length-1][0],T1=plotBox(g,b1,[0,tmax],[-1.25,1.25],'time (s)','free decay after a tap: magnitude x / x₀');
+  axes(g,b1,T1,[],[-1,-0.5,0,0.5,1],true);for(const x of niceTicks(0,tmax,W<520?3:6))txt(g,String(x),T1.X(x),b1.y+b1.h+15,{a:'center',c:COL.mut,s:12});
+  poly(g,d.tx.map(q=>[T1.X(q[0]),T1.Y(q[1])]),COL.pr,1.8);
+  if(isFinite(d.del)){const p0=d.pk[0][1];poly(g,d.tx.map(q=>[T1.X(q[0]),T1.Y(p0*Math.exp(-d.del*q[0]/d.Td))]),COL.pu,2,[7,5]);}
+  d.pk.forEach((q,i)=>{g.strokeStyle=COL.ac;g.lineWidth=2.5;g.beginPath();g.arc(T1.X(q[0]),T1.Y(q[1]),7,0,TAU);g.stroke();if(i===0||i===d.pk.length-1)txt(g,i?'xₙ':'x₀',T1.X(q[0])+9,T1.Y(q[1])-8,{c:COL.ac,w:600});});
+  const half=Math.max(6*d.z*d.f,5*S.dres,0.5),xr=[Math.max(0,d.f-half),d.f+half],pkv=d.bins[d.kp][1];
+  const b2={x:60,y:H*0.56,w:W-90,h:H*0.34},T2=plotBox(g,b2,xr,[0,pkv*1.15],'frequency (Hz), zoomed on the peak','response magnitude |X| / X_static');
+  axes(g,b2,T2,niceTicks(xr[0],xr[1],W<520?3:6),niceTicks(0,pkv*1.15,4),false);
+  g.save();g.beginPath();g.rect(b2.x,b2.y,b2.w,b2.h);g.clip();
+  const tc=[];for(let i=0;i<=400;i++){const f=xr[0]+(xr[1]-xr[0])*i/400,rr=f/d.f;tc.push([T2.X(f),T2.Y(1/Math.sqrt((1-rr*rr)**2+(2*d.z*rr)**2))]);}poly(g,tc,COL.line,2);
+  const vis=d.bins.filter(b=>b[0]>=xr[0]-S.dres&&b[0]<=xr[1]+S.dres);poly(g,vis.map(b=>[T2.X(b[0]),T2.Y(b[1])]),COL.pr,2.5);
+  vis.forEach(b=>{g.fillStyle=COL.pr;g.beginPath();g.arc(T2.X(b[0]),T2.Y(b[1]),3.5,0,TAU);g.fill();});
+  poly(g,[[b2.x,T2.Y(d.lev)],[b2.x+b2.w,T2.Y(d.lev)]],COL.ac,1.8,[6,4]);
+  for(const f of [d.f1,d.f2])if(f!==null)poly(g,[[T2.X(f),T2.Y(0)],[T2.X(f),T2.Y(d.lev)]],COL.ac,2.5);g.restore();
+  txt(g,'−3 dB (peak ÷ √2)',b2.x+b2.w-6,T2.Y(d.lev)-6,{a:'right',c:COL.ac,w:600,s:12});txt(g,'grey: true curve · blue: measured spectrum bins',b2.x+6,b2.y+16,{c:COL.mut,s:12});}};
+$('#newNoise').onclick=()=>{DM.seed=(DM.seed*16807+11)%2147483647;dirty.damping=true;};
+
+// ----- axial load -----
+let AX=null,AXkey='';
+const axPcr=()=>{const I=SEC[S.asec].I,E=MAT.steel.E,L=S.aL;return S.acase==='pp'?Math.PI**2*E*I/L**2:S.acase==='ff'?Math.PI**2*E*I/(4*L*L):4*Math.PI**2*E*I/L**2;};
+function axSolve(ratio){const L=S.aL,n=16,P=ratio*axPcr(),nodes=[],mem=[];for(let i=0;i<=n;i++)nodes.push([0,L*i/n]);for(let i=0;i<n;i++)mem.push([i,i+1,'c',-P]);
+  const sup={0:S.acase==='pp'?'pin':'fixed'};if(S.acase==='pp')sup[n]={kx:Infinity,ky:0,kr:0};if(S.acase==='fx')sup[n]={kx:Infinity,ky:0,kr:Infinity};
+  const R=solveFrame({nodes,mem,secs:{c:SEC[S.asec]},E:MAT.steel.E,rho:MAT.steel.rho,sup,nsub:1});const i=R.modes.findIndex(m=>m.ex>m.ey);R.bi=i<0?0:i;return R;}
+CH['axial-load']={calc(){const key=[S.acase,S.aL,S.asec].join('|');
+  if(key!==AXkey){AXkey=key;const f0=axSolve(0);AX={f0:f0.modes[f0.bi].f,cv:[]};for(let r=-3;r<0.981;r+=(r<0.8?0.1:0.03)){const R=axSolve(r);AX.cv.push([r,R.modes[R.bi].f/AX.f0]);}}
+  AX.R=axSolve(S.aP);const f=AX.R.modes[AX.R.bi].f,Pcr=axPcr(),fo=AX.f0*Math.sqrt(Math.max(0,1-S.aP));
+  $('#r-axial-load').innerHTML=`<div class="kv"><span>Bending frequency now</span><b class="big" style="font-size:28px">${fmt(f,'Hz')}</b><span>Unloaded f<sub>0</sub></span><b>${fmt(AX.f0,'Hz')}</b><span>Formula f<sub>0</sub>√(1 − P/P<sub>cr</sub>)</span><b>${fmt(fo,'Hz')}</b><span>Axial load P</span><b>${fmt(S.aP*Pcr/1000,'kN')} ${S.aP>0?'compression':S.aP<0?'tension':''}</b><span>Buckling load P<sub>cr</sub></span><b>${fmt(Pcr/1000,'kN')}</b></div>`;},
+ draw(g,W,H){if(!AX||!AX.R)return;const wide=W>760,R=AX.R,box=wide?{x:0,y:40,w:W*0.34,h:H-60}:{x:0,y:40,w:W,h:H*0.42};
+  const v=drawFrame(g,box,R,R.bi,Math.sin(TAU*td/1.4),{pad:50,noSup:true,disp:0.12});const L=S.aL,top=R.modes[R.bi].phi,n=16,tx=v.X(top[3*n]*v.a),ty=v.Y(L+top[3*n+1]*v.a),bx=v.X(0),by=v.Y(0);
+  g.strokeStyle=COL.ink;g.lineWidth=2;g.beginPath();g.moveTo(bx-18,by);g.lineTo(bx+18,by);g.stroke();
+  if(S.acase==='pp'){g.fillStyle=COL.panel;g.beginPath();g.moveTo(bx,by);g.lineTo(bx-10,by+14);g.lineTo(bx+10,by+14);g.closePath();g.fill();g.stroke();}
+  else{g.lineWidth=1.2;g.beginPath();for(let i=-18;i<18;i+=6){g.moveTo(bx+i,by);g.lineTo(bx+i-6,by+8);}g.stroke();}
+  if(S.acase!=='ff'){g.strokeStyle=COL.mut;g.lineWidth=2;for(const sx of [-12,12]){g.beginPath();g.moveTo(v.X(0)+sx,v.Y(L)-30);g.lineTo(v.X(0)+sx,v.Y(L)+4);g.stroke();}}
+  if(Math.abs(S.aP)>0.005){const up=S.aP<0,len=Math.min(60,20+40*Math.min(1,Math.abs(S.aP)));g.strokeStyle=COL.ac;g.fillStyle=COL.ac;g.lineWidth=4;
+    if(!up){g.beginPath();g.moveTo(tx,ty-len-6);g.lineTo(tx,ty-12);g.stroke();g.beginPath();g.moveTo(tx,ty-2);g.lineTo(tx-8,ty-14);g.lineTo(tx+8,ty-14);g.closePath();g.fill();}
+    else{g.beginPath();g.moveTo(tx,ty-4);g.lineTo(tx,ty-len+8);g.stroke();g.beginPath();g.moveTo(tx,ty-len-4);g.lineTo(tx-8,ty-len+8);g.lineTo(tx+8,ty-len+8);g.closePath();g.fill();}
+    txt(g,up?'tension':'compression',tx+12,ty-len/2,{c:COL.ac,w:600,s:12});}
+  txt(g,`Bending mode · ${fmt(R.modes[R.bi].f,'Hz')}`,16,24,{w:600,s:15});
+  const b=wide?{x:W*0.34+70,y:50,w:W*0.66-100,h:H-110}:{x:60,y:H*0.5,w:W-90,h:H*0.42},T=plotBox(g,b,[-3,1],[0,4.2],'axial load P / P_cr  (tension ← 0 → compression)','frequency ratio');
+  axes(g,b,T,[-3,-2,-1,0,1],[0,1,2,3,4],false);poly(g,[[T.X(1),b.y],[T.X(1),b.y+b.h]],COL.mut,1.5,[4,4]);txt(g,'buckling',T.X(1)-4,b.y+14,{a:'right',c:COL.mut,s:12});
+  const fl=[];for(let i=0;i<=200;i++){const r=-3+4*i/200;fl.push([T.X(r),T.Y(Math.sqrt(Math.max(0,1-r)))]);}poly(g,fl,COL.mut,2,[6,4]);
+  poly(g,AX.cv.map(q=>[T.X(q[0]),T.Y(q[1])]),COL.pr,3.2);poly(g,AX.cv.map(q=>[T.X(q[0]),T.Y(q[1]**2)]),COL.pu,3,[9,5]);
+  const fr=R.modes[R.bi].f/AX.f0;g.fillStyle=COL.ac;for(const yv of [fr,fr*fr]){g.beginPath();g.arc(T.X(S.aP),T.Y(yv),6.5,0,TAU);g.fill();}
+  txt(g,'f / f₀ (model)',T.X(-2.9),T.Y(AX.cv[0][1])-10,{c:COL.pr,w:600,s:12});txt(g,'(f / f₀)² — a straight line',T.X(-1.5),T.Y(AX.cv[Math.round(AX.cv.length*0.18)][1]**2)-12,{c:COL.pu,w:600,s:12});
+  txt(g,'grey dashed: √(1 − P/P_cr)',b.x+b.w-6,b.y+b.h-10,{a:'right',c:COL.mut,s:12});}};
 
 CH.design={calc(){if(!LR||dirty['frame-lab'])labCalc();const ords=S.ord.split(',').map(Number),m=S.mar/100,fs=LR.list.slice(0,6).map(x=>x.f),hits=[];
   fs.forEach((f,i)=>ords.forEach(o=>{const n=f*60/o;if(n>=S.omin*(1-m)&&n<=S.omax*(1+m))hits.push(`Mode ${i+1} (${fmt(f,'Hz')}) meets ${o}× at ${Math.round(n)} rpm`);}));

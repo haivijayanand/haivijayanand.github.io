@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<!--
+TOOL:    frame-modes-explorer.html — Frame Modes Explorer: natural frequencies and mode shapes of frames, from the basics
+FAMILY:  vibration-learning
+VERSION: 1.0.1
+DATE:    2026-12-07
+CHAT:    Interactive HTML to understand natural frequency and modes of frames from the basics
+CHANGES: 1.0.1 — published in tools/: uses assets/js/site-theme.js (one light / dark choice for the site) and site-progress.js; meta description
+         1.0.0 — first release: 8 chapters (SDOF, resonance, 2-DOF, beams, portal hand-vs-FE, shear building, 2D frame FE lab, Campbell/design)
+STATUS:  public
+-->
+<html lang="en">
+<head>
+<script src="/assets/js/site-theme.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Frame Modes Explorer</title>
+<meta name="description" content="Natural frequencies and mode shapes of frames from the basics: spring-mass, resonance, two masses, beams, portal frames, multi-storey frames and a 2D frame finite-element lab with animated modes and a Campbell diagram.">
+<meta name="claude:search" content="An interactive engineering explainer on natural frequencies and mode shapes of structural frames, built up in eight chapters from a single spring and mass to a full 2D frame finite-element modal solver. Readers move sliders and watch animated springs, beams, portal frames and multi-storey frames vibrate in each mode, compare hand formulas with computed results, and check frame modes against machine speeds on a Campbell diagram. Similar to a structural dynamics textbook with a built-in modal analysis lab.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm engineering textbook, precise, hands-on.
+   IDEA: a laboratory plate — each chapter is a test stand with the mechanism moving large at centre.
+   PICTURE: the animated spring / beam / frame itself, drawn at real proportion, filling the figure.
+   COLOUR and TYPE: white plate, ink, prussian blue for the moving structure, orange for loads and payloads (no red/green pairs, thick lines). Literata headings, Inter body.
+   LAYOUT: chapter list at left (hide with M), figure dominant, controls and readouts in a narrow column at right. */
+:root{--bg:#fff;--panel:#f2f4f7;--ink:#10131a;--mut:#596170;--line:#d5dae1;--pr:#0b4f8a;--ac:#d9730d;--pu:#6a3d9a;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1217;--panel:#171c24;--ink:#e7eaf0;--mut:#9aa3b1;--line:#2b323d;--pr:#62aaff;--ac:#ffa142;--pu:#c49dff;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0f1217;--panel:#171c24;--ink:#e7eaf0;--mut:#9aa3b1;--line:#2b323d;--pr:#62aaff;--ac:#ffa142;--pu:#c49dff;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Literata,Georgia,serif;font-weight:600;line-height:1.1;text-wrap:balance;margin:0}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script type="module" src="/assets/js/site-progress.js"></script>
+</head>
+<body>
+<style>
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px max(2vw,14px);background:var(--bg);border-bottom:1px solid var(--line)}
+.top h1{font-size:22px;margin-right:auto}
+.top h1 span{color:var(--mut);font:500 14px Inter,sans-serif;margin-left:8px}
+.btn{min-height:40px;padding:6px 14px;border:1px solid var(--line);background:var(--panel);border-radius:8px;cursor:pointer}
+.btn:hover{border-color:var(--pr)}
+.btn.pri{background:var(--pr);border-color:var(--pr);color:var(--bg)}
+kbd{font:600 12px Inter,sans-serif;border:1px solid var(--line);border-radius:4px;padding:0 5px;margin-left:6px;color:var(--mut)}
+.shell{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:calc(100vh - 62px)}
+body.nonav .shell{grid-template-columns:minmax(0,1fr)}body.nonav #side{display:none}
+#side{border-right:1px solid var(--line);padding:18px 12px;background:var(--panel)}
+#side ol{list-style:none;margin:0;padding:0;position:sticky;top:80px}
+#side a{display:block;padding:9px 12px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:15px;line-height:1.3}
+#side a small{display:block;color:var(--mut);font-size:13px}
+#side a:hover{background:var(--bg)}#side a.on{background:var(--pr);color:var(--bg)}#side a.on small{color:var(--bg);opacity:.85}
+@media(max-width:820px){.shell{grid-template-columns:minmax(0,1fr)}#side{border-right:0;border-bottom:1px solid var(--line);padding:8px}#side ol{position:static;display:flex;overflow-x:auto;gap:4px}#side a{flex:none}#side a small{display:none}#side li{flex:none}.top h1 span{display:none}}
+</style>
+<header class="top">
+  <h1>Frame Modes Explorer <span>natural frequency and mode shapes, from a spring to a frame</span></h1>
+  <button class="btn" id="bNav" title="Show or hide chapter list">Chapters<kbd>M</kbd></button>
+  <button class="btn pri" id="bPlay" title="Play or pause the animation">Pause<kbd>P</kbd></button>
+  <button class="btn" id="bFs" title="Full screen">Full screen<kbd>F</kbd></button>
+</header>
+<div class="shell">
+<nav id="side"><ol id="nav"></ol></nav>
+<main id="main">
+<style>
+.ch{display:none;padding:clamp(18px,2.4vw,36px) max(2.4vw,16px) 48px}.ch.on{display:block}
+.ch h2{font-size:clamp(28px,3.2vw,42px);max-width:30ch}
+.lead{font-size:17px;color:var(--mut);max-width:75ch;margin:10px 0 18px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:18px;align-items:start}
+@media(max-width:1000px){.stage{grid-template-columns:minmax(0,1fr)}}
+.fig{position:relative;height:clamp(380px,62vh,760px);border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.ctl{background:var(--panel);border-radius:12px;padding:14px 16px}
+.row{margin-bottom:12px}.row label{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:500}
+.row output{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--pr);font-weight:600}
+.row input[type=range]{width:100%;height:30px;accent-color:var(--pr)}
+.row select{width:100%;min-height:42px;font-size:15px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:4px 8px;margin-top:4px}
+.row.chk label{justify-content:flex-start;align-items:center;cursor:pointer}.row.chk input{width:20px;height:20px;accent-color:var(--pr)}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}.btns .btn{min-height:40px;padding:4px 12px;font-size:14px}
+.btns .btn.on{background:var(--pr);color:var(--bg);border-color:var(--pr)}
+.out{font-size:14px;border-top:1px solid var(--line);padding-top:10px}
+.big{font:600 clamp(30px,3vw,40px)/1.05 Literata,serif;color:var(--pr);font-variant-numeric:tabular-nums;white-space:nowrap}
+.kv{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin:6px 0}.kv b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}
+th,td{white-space:nowrap;padding:5px 6px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}
+th{font-weight:600;color:var(--mut)}
+tr.pick{cursor:pointer}tr.pick:hover td{background:var(--bg)}tr.sel td{background:var(--pr);color:var(--bg)}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px 32px;margin-top:26px;max-width:1300px}
+.notes h3{font-size:20px;margin-bottom:6px}.notes p,.notes li{max-width:68ch;margin:0 0 8px}.notes ul,.notes ol{padding-left:20px;margin:0}
+.eq{font:500 17px/1.6 Literata,serif;background:var(--panel);border-radius:8px;padding:8px 14px;margin:8px 0;overflow-x:auto;white-space:nowrap}
+.small{font-size:13px;color:var(--mut)}
+.pager{display:flex;justify-content:space-between;gap:10px;margin-top:28px;flex-wrap:wrap}
+</style>
+
+<section class="ch" id="sdof">
+  <h2>A natural frequency is the rate a thing swings at when left alone</h2>
+  <p class="lead">Every frame, shaft and bracket has two ingredients: stiffness that pulls it back and mass that carries it past the middle. Pluck it and energy trades between the two at one particular rate.</p>
+  <div class="stage"><div class="fig"><canvas id="cv-sdof"></canvas></div>
+    <div class="ctl"><div id="c-sdof"></div><div class="btns"><button class="btn pri" id="pluck">Pluck the mass</button></div><div class="out" id="r-sdof"></div></div></div>
+  <div class="notes">
+    <div><h3>The one formula to remember</h3>
+      <div class="eq">ω<sub>n</sub> = √(k / m) &nbsp; rad/s &nbsp;&nbsp; f<sub>n</sub> = ω<sub>n</sub> / 2π &nbsp; Hz</div>
+      <p>Stiffer means faster, heavier means slower. Both sit under a square root, so doubling the frequency takes four times the stiffness or a quarter of the mass.</p></div>
+    <div><h3>Damping changes the decay, not the rate</h3>
+      <div class="eq">ω<sub>d</sub> = ω<sub>n</sub> √(1 − ζ²)</div>
+      <p>At ζ = 5 % the frequency drops by only 0.1 %. Welded steel frames are typically around 1–3 % damped, bolted ones a little more (rule of thumb). So for frames we usually ignore damping when finding frequencies.</p></div>
+    <div><h3>The static-sag shortcut</h3>
+      <div class="eq">f<sub>n</sub> ≈ 15.76 / √δ<sub>st</sub> &nbsp; (Hz, δ<sub>st</sub> in mm)</div>
+      <p>Because k = mg/δ<sub>st</sub>, how far something sags under its own weight tells you its frequency. A support that sags 1 mm under its load sits near 16 Hz; one that sags 10 mm is near 5 Hz. Watch δ<sub>st</sub> in the readout.</p></div>
+  </div>
+</section>
+
+<section class="ch" id="resonance">
+  <h2>Resonance: when the push keeps time with the natural frequency</h2>
+  <p class="lead">Drive the same spring and mass with a steady sinusoidal force. Slide the forcing frequency through f<sub>n</sub> and watch the motion grow, then fall, while the phase swings from 0° to 180°.</p>
+  <div class="stage"><div class="fig"><canvas id="cv-resonance"></canvas></div>
+    <div class="ctl"><div id="c-resonance"></div><div class="out" id="r-resonance"></div></div></div>
+  <div class="notes">
+    <div><h3>Three regions of the response</h3>
+      <div class="eq">X / X<sub>st</sub> = 1 / √[(1 − r²)² + (2ζr)²], &nbsp; r = f / f<sub>n</sub></div>
+      <ul><li><b>r &lt; 1, stiffness controlled:</b> the mass follows the force, in phase.</li>
+      <li><b>r ≈ 1, damping controlled:</b> response peaks at about 1/(2ζ); 2 % damping gives 25 × the static deflection. Phase is 90°.</li>
+      <li><b>r &gt; √2, mass controlled:</b> the mass cannot keep up, moves opposite to the force and less than statically. This is how isolation mounts work.</li></ul></div>
+    <div><h3>Where machines push</h3>
+      <p>A rotating machine on a frame is a forcing source at several frequencies at once: unbalance at 1× running speed, misalignment at 2×, gear mesh at teeth × shaft speed, blade or vane pass, and 2× line frequency from motors. Designing a frame for dynamics is mostly about keeping its natural frequencies clear of these. The last chapter puts that on a chart.</p></div>
+  </div>
+</section>
+
+<section class="ch" id="two-masses">
+  <h2>Two masses give two natural frequencies, and each has its own shape</h2>
+  <p class="lead">Join two masses with springs. There are now exactly two ways to swing in which every part moves in step and keeps the same proportions: these are the modes.</p>
+  <div class="stage"><div class="fig"><canvas id="cv-two-masses"></canvas></div>
+    <div class="ctl"><div class="btns" id="tm-b"><button class="btn on" data-v="0">Mode 1</button><button class="btn" data-v="1">Mode 2</button><button class="btn" data-v="2">Release m₁ only</button></div><div id="c-two-masses"></div><div class="out" id="r-two-masses"></div></div></div>
+  <div class="notes">
+    <div><h3>Where the modes come from</h3>
+      <div class="eq">M ẍ + K x = 0 &nbsp;→&nbsp; try x = φ sin ωt &nbsp;→&nbsp; (K − ω² M) φ = 0</div>
+      <p>A non-zero φ exists only when det(K − ω²M) = 0. For two masses that is a quadratic in ω², with two roots: ω₁ and ω₂. Putting each root back gives the shape φ. Only the ratio between the masses is fixed, never the size.</p></div>
+    <div><h3>Reading the two modes</h3>
+      <p>In mode 1 the masses move the same way and the middle spring barely stretches, so it is the softer, lower mode. In mode 2 they move against each other and every spring works, so it is stiffer and higher.</p>
+      <p>Press <b>Release m₁ only</b>: the motion looks irregular, but it is simply mode 1 plus mode 2 running together at their own rates. Any free vibration is a sum of modes. That is the whole idea of modal analysis, and a frame with N degrees of freedom has N modes.</p></div>
+  </div>
+</section>
+
+<section class="ch" id="beams">
+  <h2>A beam is a chain of countless masses, and its supports set the shapes</h2>
+  <p class="lead">Mass and stiffness are now spread along the member. There are infinitely many modes; each higher one adds a node (a point that stays still). Compare the textbook formula with a 16-element computer model of the same beam.</p>
+  <div class="stage"><div class="fig"><canvas id="cv-beams"></canvas></div>
+    <div class="ctl"><div id="c-beams"></div><div class="out" id="r-beams"></div></div></div>
+  <div class="notes">
+    <div><h3>Euler–Bernoulli beam frequencies</h3>
+      <div class="eq">f<sub>n</sub> = (β<sub>n</sub>L)² / (2π L²) · √(EI / ρA)</div>
+      <p>EI is the bending stiffness and ρA the mass per metre. β<sub>n</sub>L depends only on the end supports. Length enters as 1/L²: double the span and the frequency falls to a quarter. That is why long members are the first to cause trouble.</p></div>
+    <div><h3>What the nodes tell you</h3>
+      <p>A node does not move in that mode. An accelerometer placed on a node cannot see the mode, and a force applied there cannot excite it. When you test a frame, put sensors near the antinodes of the modes you care about.</p></div>
+    <div><h3>How the computer does it</h3>
+      <p>The model splits the beam into short beam elements, each with a 6×6 stiffness and mass matrix, adds them up into K and M and solves (K − ω²M)φ = 0, exactly as for two masses but with about 50 unknowns. This is the finite-element method that every modal solver uses.</p></div>
+  </div>
+</section>
+
+<section class="ch" id="portal">
+  <h2>A portal frame sways like one mass on two column springs</h2>
+  <p class="lead">The first mode of a simple portal is a side sway: the beam moves across almost as a rigid body and the columns bend. Check a hand estimate against the full frame model, then tick “rigid beam” to see why they differ.</p>
+  <div class="stage"><div class="fig"><canvas id="cv-portal"></canvas></div>
+    <div class="ctl"><div class="btns" id="pt-b"></div><div class="out" id="r-portal" style="border:0;padding:0 0 10px"></div><div id="c-portal"></div></div></div>
+  <div class="notes">
+    <div><h3>Hand model of the sway mode</h3>
+      <div class="eq">k<sub>col</sub> = 12 EI / h³ (fixed base) &nbsp; or &nbsp; 3 EI / h³ (pinned base)</div>
+      <div class="eq">f ≈ (1/2π) √(2k<sub>col</sub> / m<sub>eff</sub>)</div>
+      <p>The columns act as springs in parallel. For the mass take everything on the beam plus about 37 % of each column (24 % if pinned).</p></div>
+    <div><h3>Why the real frame is softer</h3>
+      <p>The formulas assume the beam stops the column tops from rotating. A real beam bends too, so the joints rotate and the sway stiffness drops, sometimes by half. Deep beams, haunches, gussets and knee braces bring the frame towards the hand value.</p></div>
+    <div><h3>Fixed or pinned?</h3>
+      <p>A bolted base plate on a grouted foundation is somewhere in between. Compute both and treat the truth as lying between them; an impact test on site settles it.</p></div>
+  </div>
+</section>
+
+<section class="ch" id="storeys">
+  <h2>More storeys, more modes, and each higher mode adds a crossing</h2>
+  <p class="lead">Stack floors on columns. With rigid floors each storey is a spring and each floor a mass: the classic shear building. N floors give N modes.</p>
+  <div class="stage"><div class="fig"><canvas id="cv-storeys"></canvas></div>
+    <div class="ctl"><div class="btns" id="st-b"></div><div id="c-storeys"></div><div class="out" id="r-storeys"></div></div></div>
+  <div class="notes">
+    <div><h3>Patterns to notice</h3>
+      <ul><li>Mode 1: every floor moves the same way, growing towards the top.</li>
+      <li>Mode r crosses zero r − 1 times along the height.</li>
+      <li>For a uniform building the frequencies spread roughly as 1 : 3 : 5 : 7 when there are many floors.</li></ul></div>
+    <div><h3>Soft storeys and heavy tops</h3>
+      <p>Lower the first-storey stiffness and mode 1 drops and the movement concentrates in that storey: the soft-storey problem. Raise the top mass (a tank, or a gearbox on a tall stand) and mode 1 falls fast. In both cases a single weak or heavy spot controls the whole frame.</p></div>
+  </div>
+</section>
+
+<section class="ch" id="frame-lab">
+  <h2>Frame lab: real members, rigid joints, every mode</h2>
+  <p class="lead">Pick a frame, size its members, put a payload on it. The lab builds a 2D finite-element model and lists the modes. Click a row to animate that mode.</p>
+  <div class="stage"><div class="fig"><canvas id="cv-frame-lab"></canvas></div>
+    <div class="ctl"><div class="out" id="r-frame-lab" style="border:0;padding:0 0 12px"></div><div id="c-frame-lab"></div><p class="small">Dimensions and payloads are example values; section properties are nominal handbook values.</p></div></div>
+  <div class="notes">
+    <div><h3>What the model contains</h3>
+      <p>Each member is split into four Euler–Bernoulli frame elements (axial stretch plus bending) with consistent mass. Joints are rigid; bases are fixed or pinned; the payload is a lumped mass at the orange squares. Shear deformation, joint flexibility and damping are left out.</p></div>
+    <div><h3>Mass participation</h3>
+      <p><b>Shape</b> labels: Sway = mostly sideways, Vertical = beam bounce, Rocking = a little of both, Local = one member bending on its own. X % and Y % say how much of the total mass moves with a mode when the base shakes sideways or vertically. Modes with large X % are the ones a horizontal force excites easily; small values mean a local mode such as a single member bending.</p></div>
+    <div><h3>Experiments to try</h3>
+      <ul><li>Portal frame, then Braced portal: watch the sway mode jump.</li>
+      <li>Machine stand: raise the payload and see mode 1 fall as 1/√m.</li>
+      <li>Switch fixed to pinned base on the tower.</li>
+      <li>Swap ISMB 150 columns for SHS sections of similar weight.</li></ul></div>
+  </div>
+</section>
+
+<section class="ch" id="design">
+  <h2>Keep every natural frequency out of the excitation band</h2>
+  <p class="lead">A Campbell diagram plots excitation frequencies against running speed. Where an order line crosses a natural frequency inside the operating range, the frame will resonate. This chart uses the frame currently set up in the Frame lab.</p>
+  <div class="stage"><div class="fig"><canvas id="cv-design"></canvas></div>
+    <div class="ctl"><div id="c-design"></div><div class="out" id="r-design"></div></div></div>
+  <div class="notes">
+    <div><h3>A checklist for a frame carrying machinery</h3>
+      <ol><li>List the excitations over the speed range: 1×, 2×, gear mesh, line frequency.</li>
+      <li>Find the frame modes by calculation, then confirm by a bump test: tap with an instrumented hammer and read the peaks of the frequency response.</li>
+      <li>Keep a separation margin, commonly ±15–20 % as a rule of thumb, or make the frame stiff enough that the first mode sits above the highest strong excitation.</li>
+      <li>Re-check after any change in payload, piping or base fixing.</li></ol></div>
+    <div><h3>Moving a frequency</h3>
+      <p><b>Up:</b> add stiffness where the mode moves most (bracing, deeper sections, stiffer joints, grouted base) and take mass away from high or flexible points.</p>
+      <p><b>Down:</b> soft mounts put the frame below the running speed, but the machine then passes through resonance at every start-up, so it needs damping and a quick run-up.</p>
+      <p><b>Damping:</b> it lowers the peak, never the frequency. It is the last resort, not the first.</p></div>
+  </div>
+</section>
+<div class="pager" style="padding:0 max(2.4vw,16px) 30px"><button class="btn" id="bPrev">Previous chapter</button><button class="btn pri" id="bNext">Next chapter</button></div>
+</main>
+</div>
+
+<script>
+{
+// SOLVER-START
+const mat=n=>{const A=[];for(let i=0;i<n;i++)A.push(new Float64Array(n));return A;};
+function jacobi(A,n){
+  const V=mat(n);for(let i=0;i<n;i++)V[i][i]=1;
+  for(let sw=0;sw<80;sw++){
+    let off=0,dg=0;
+    for(let i=0;i<n;i++){dg+=A[i][i]*A[i][i];for(let j=i+1;j<n;j++)off+=A[i][j]*A[i][j];}
+    if(off<=1e-30*dg)break;
+    for(let p=0;p<n;p++)for(let q=p+1;q<n;q++){
+      const apq=A[p][q];if(apq===0)continue;
+      const app=A[p][p],aqq=A[q][q];
+      if(Math.abs(apq)<1e-17*Math.sqrt(Math.abs(app*aqq))){A[p][q]=A[q][p]=0;continue;}
+      const th=(aqq-app)/(2*apq);
+      const t=(th>=0?1:-1)/(Math.abs(th)+Math.sqrt(th*th+1));
+      const c=1/Math.sqrt(t*t+1),s=t*c;
+      for(let k=0;k<n;k++){const a=A[k][p],b=A[k][q];A[k][p]=c*a-s*b;A[k][q]=s*a+c*b;}
+      for(let k=0;k<n;k++){const a=A[p][k],b=A[q][k];A[p][k]=c*a-s*b;A[q][k]=s*a+c*b;}
+      for(let k=0;k<n;k++){const a=V[k][p],b=V[k][q];V[k][p]=c*a-s*b;V[k][q]=s*a+c*b;}
+    }
+  }
+  return {d:Array.from({length:n},(_,i)=>A[i][i]),V};
+}
+function geneig(K,M,n){
+  const L=mat(n);
+  for(let j=0;j<n;j++){let s=M[j][j];for(let k=0;k<j;k++)s-=L[j][k]*L[j][k];L[j][j]=Math.sqrt(Math.max(s,1e-14));
+    for(let i=j+1;i<n;i++){let t=M[i][j];for(let k=0;k<j;k++)t-=L[i][k]*L[j][k];L[i][j]=t/L[j][j];}}
+  const X=mat(n),C=mat(n);
+  for(let c=0;c<n;c++)for(let i=0;i<n;i++){let s=K[i][c];for(let k=0;k<i;k++)s-=L[i][k]*X[k][c];X[i][c]=s/L[i][i];}
+  for(let c=0;c<n;c++)for(let i=0;i<n;i++){let s=X[c][i];for(let k=0;k<i;k++)s-=L[i][k]*C[k][c];C[i][c]=s/L[i][i];}
+  for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const a=(C[i][j]+C[j][i])/2;C[i][j]=C[j][i]=a;}
+  const {d,V}=jacobi(C,n);
+  const idx=d.map((_,i)=>i).sort((a,b)=>d[a]-d[b]);
+  const lam=[],phi=[];
+  for(const j of idx){const x=new Float64Array(n);
+    for(let i=n-1;i>=0;i--){let s=V[i][j];for(let k=i+1;k<n;k++)s-=L[k][i]*x[k];x[i]=s/L[i][i];}
+    lam.push(d[j]);phi.push(x);}
+  return {lam,phi};
+}
+// model: {nodes:[[x,y]], mem:[[a,b,secKey]], secs:{key:{A,I}}, E, rho, sup:{node:'fixed'|'pin'}, mass:{node:kg}, nsub}
+function solveFrame(md){
+  const P=md.nodes.map(p=>p.slice()),els=[],ns=md.nsub||4;
+  for(const [a,b,sk] of md.mem){const s=md.secs[sk],[x1,y1]=P[a],[x2,y2]=P[b];let prev=a;
+    for(let k=1;k<=ns;k++){let cur;if(k===ns)cur=b;else{P.push([x1+(x2-x1)*k/ns,y1+(y2-y1)*k/ns]);cur=P.length-1;}
+      els.push({a:prev,b:cur,A:s.A,I:s.I,sk});prev=cur;}}
+  const N=P.length*3,K=mat(N),M=mat(N),E=md.E,rho=md.rho;
+  for(const e of els){
+    const [xa,ya]=P[e.a],[xb,yb]=P[e.b],L=Math.hypot(xb-xa,yb-ya),c=(xb-xa)/L,s=(yb-ya)/L;
+    e.L=L;e.c=c;e.s=s;
+    const ea=E*e.A/L,k1=12*E*e.I/L**3,k2=6*E*e.I/L**2,k3=4*E*e.I/L,k4=2*E*e.I/L;
+    const kl=[[ea,0,0,-ea,0,0],[0,k1,k2,0,-k1,k2],[0,k2,k3,0,-k2,k4],[-ea,0,0,ea,0,0],[0,-k1,-k2,0,k1,-k2],[0,k2,k4,0,-k2,k3]];
+    const m0=rho*e.A*L,ma=m0/6,mb=m0/420;
+    const ml=[[2*ma,0,0,ma,0,0],[0,156*mb,22*L*mb,0,54*mb,-13*L*mb],[0,22*L*mb,4*L*L*mb,0,13*L*mb,-3*L*L*mb],[ma,0,0,2*ma,0,0],[0,54*mb,13*L*mb,0,156*mb,-22*L*mb],[0,-13*L*mb,-3*L*L*mb,0,-22*L*mb,4*L*L*mb]];
+    const T=[[c,s,0,0,0,0],[-s,c,0,0,0,0],[0,0,1,0,0,0],[0,0,0,c,s,0],[0,0,0,-s,c,0],[0,0,0,0,0,1]];
+    const dof=[3*e.a,3*e.a+1,3*e.a+2,3*e.b,3*e.b+1,3*e.b+2];
+    for(let i=0;i<6;i++)for(let j=0;j<6;j++){let sk=0,sm=0;
+      for(let p=0;p<6;p++){if(!T[p][i])continue;for(let q=0;q<6;q++){if(!T[q][j])continue;sk+=T[p][i]*kl[p][q]*T[q][j];sm+=T[p][i]*ml[p][q]*T[q][j];}}
+      K[dof[i]][dof[j]]+=sk;M[dof[i]][dof[j]]+=sm;}
+  }
+  for(const n in (md.mass||{})){const m=md.mass[n];M[3*n][3*n]+=m;M[3*n+1][3*n+1]+=m;}
+  const fixed=new Set();
+  for(const n in md.sup){fixed.add(3*n);fixed.add(3*n+1);if(md.sup[n]==='fixed')fixed.add(3*n+2);}
+  const fr=[];for(let i=0;i<N;i++)if(!fixed.has(i))fr.push(i);
+  const nf=fr.length,Kf=mat(nf),Mf=mat(nf);
+  for(let i=0;i<nf;i++)for(let j=0;j<nf;j++){Kf[i][j]=K[fr[i]][fr[j]];Mf[i][j]=M[fr[i]][fr[j]];}
+  const {lam,phi}=geneig(Kf,Mf,nf);
+  const tot=[0,0];
+  for(let i=0;i<nf;i++)for(let j=0;j<nf;j++){const di=fr[i]%3,dj=fr[j]%3;if(di===dj&&di<2)tot[di]+=Mf[i][j];}
+  const modes=lam.map((l,k)=>{const f=phi[k],Mp=new Float64Array(nf);
+    for(let i=0;i<nf;i++){let s=0;for(let j=0;j<nf;j++)s+=Mf[i][j]*f[j];Mp[i]=s;}
+    let gm=0,Lx=0,Ly=0,ex=0,ey=0;for(let i=0;i<nf;i++){gm+=f[i]*Mp[i];const d=fr[i]%3;if(d===0){Lx+=Mp[i];ex+=f[i]*f[i];}else if(d===1){Ly+=Mp[i];ey+=f[i]*f[i];}}
+    const full=new Float64Array(N);for(let i=0;i<nf;i++)full[fr[i]]=f[i];
+    return {f:Math.sqrt(Math.max(l,0))/(2*Math.PI),phi:full,px:tot[0]?Lx*Lx/gm/tot[0]:0,py:tot[1]?Ly*Ly/gm/tot[1]:0,ex,ey};});
+  return {P,els,modes,sup:md.sup,mass:md.mass||{},n0:md.nodes.length,mtot:tot[0]};
+}
+// SOLVER-END
+
+const $=s=>document.querySelector(s),TAU=2*Math.PI;
+const SEC={};
+const shs=(b,t)=>({A:b*b-(b-2*t)**2,I:(b**4-(b-2*t)**4)/12});
+[['SHS 40×40×3',.04,.003],['SHS 50×50×4',.05,.004],['SHS 75×75×5',.075,.005],['SHS 100×100×6',.1,.006],['SHS 150×150×8',.15,.008]].forEach(([n,b,t])=>SEC[n]=shs(b,t));
+Object.assign(SEC,{'ISMC 100':{A:11.7e-4,I:187e-8},'ISMB 100':{A:14.6e-4,I:257.5e-8},'ISMB 150':{A:19.0e-4,I:726.4e-8},'ISMB 200':{A:32.3e-4,I:2235.4e-8},'ISMB 250':{A:47.5e-4,I:5131.6e-8},'ISMB 300':{A:56.3e-4,I:8603.6e-8}});
+const SECK=Object.keys(SEC).map(k=>[k,k]);
+const MAT={steel:{E:200e9,rho:7850,n:'Steel (E 200 GPa)'},alu:{E:70e9,rho:2700,n:'Aluminium (E 70 GPa)'}};
+const MATK=Object.entries(MAT).map(([k,v])=>[k,v.n]);
+
+const CHS=[['sdof','One spring, one mass','Natural frequency'],['resonance','Resonance','Forced response'],['two-masses','Two masses','Where modes come from'],['beams','Beams','Continuous members'],['portal','Portal frame','Hand estimate vs model'],['storeys','Storeys','Shear building'],['frame-lab','Frame lab','2D finite elements'],['design','Design check','Campbell diagram']];
+
+// controls: [key,label,min,max,step,default,unit] | [key,label,'sel',opts,default] | [key,label,'chk',default]
+const CT={
+  sdof:[['m','Mass m',1,500,1,50,'kg'],['k','Stiffness k',1,2000,1,200,'kN/m'],['z','Damping ratio ζ',0,20,0.5,2,'%']],
+  resonance:[['r','Forcing / natural frequency, r',0,3,0.01,0.6,''],['rz','Damping ratio ζ',0.5,30,0.5,5,'%']],
+  'two-masses':[['m1','Mass m₁',1,100,1,20,'kg'],['m2','Mass m₂',1,100,1,20,'kg'],['k1','Spring k₁ (wall to m₁)',1,500,1,100,'kN/m'],['k2','Spring k₂ (m₁ to m₂)',1,500,1,100,'kN/m'],['k3','Spring k₃ (m₂ to right wall)',0,500,1,0,'kN/m']],
+  beams:[['bc','Supports','sel',[['cant','Cantilever (fixed–free)'],['ss','Simply supported (pin–pin)'],['ff','Fixed–fixed'],['fp','Fixed–pinned']],'cant'],['bL','Length L',0.3,6,0.05,2,'m'],['bsec','Section','sel',SECK,'SHS 50×50×4'],['bmat','Material','sel',MATK,'steel']],
+  portal:[['ph','Column height h',1,8,0.1,3,'m'],['pw','Span',1,12,0.1,4,'m'],['pcs','Column section','sel',SECK,'ISMB 150'],['pbs','Beam section','sel',SECK,'ISMB 150'],['ppay','Payload on beam',0,5000,10,500,'kg'],['pbase','Base','sel',[['fixed','Fixed'],['pin','Pinned']],'fixed'],['prig','Make the beam rigid (EI × 10 000)','chk',false]],
+  storeys:[['n','Number of storeys',1,8,1,4,''],['fm','Floor mass',0.5,50,0.5,10,'t'],['sk','Storey stiffness',1,500,1,50,'MN/m'],['k1f','First-storey stiffness factor',0.2,2,0.05,1,'×'],['tf','Top-floor mass factor',0.2,4,0.05,1,'×']],
+  'frame-lab':[['pre','Frame','sel',[['portal','Portal frame'],['braced','Braced portal'],['twobay','Two storeys, two bays'],['gable','Gable (pitched) frame'],['stand','Machine stand with knee braces'],['tower','Four-storey tower'],['lbr','L-bracket (cantilever arm)']],'portal'],['H','Storey height H',0.5,6,0.1,3,'m'],['W','Bay width W',0.5,10,0.1,4,'m'],['lcs','Column section','sel',SECK,'ISMB 150'],['lbs','Beam section','sel',SECK,'ISMB 150'],['lbr2','Brace section','sel',SECK,'SHS 50×50×4'],['lbase','Base','sel',[['fixed','Fixed'],['pin','Pinned']],'fixed'],['lpay','Payload (shared by orange nodes)',0,5000,10,500,'kg'],['lmat','Material','sel',MATK,'steel']],
+  design:[['omin','Operating speed, lowest',0,20000,100,1000,'rpm'],['omax','Operating speed, highest',100,30000,100,3000,'rpm'],['ord','Excitation orders','sel',[['1','1×'],['1,2','1× and 2×'],['1,2,3','1×, 2×, 3×'],['1,2,4','1×, 2×, 4×']],'1,2'],['mar','Separation margin',5,30,1,20,'%']]
+};
+const PRE={portal:{H:3,W:4,pay:500},braced:{H:3,W:4,pay:500},twobay:{H:3,W:4,pay:2000},gable:{H:4,W:8,pay:300},stand:{H:1.2,W:1.6,pay:800},tower:{H:3,W:3,pay:500},lbr:{H:2.5,W:1.5,pay:50}};
+
+const S={};let saved={};try{saved=JSON.parse(localStorage.getItem('frameModes1')||'{}');}catch(e){}
+const fmt=(v,u)=>{if(Number.isInteger(v)&&Math.abs(v)<1e5)return u?v+' '+u:String(v);const a=Math.abs(v),t=a>=100?v.toFixed(0):a>=10?v.toFixed(1):v.toFixed(2);return u?t+' '+u:t;};
+const dirty={};
+for(const ch in CT){
+  $('#c-'+ch).innerHTML=CT[ch].map(c=>{const [k,l]=c;
+    if(c[2]==='sel'){S[k]=saved[k]??c[4];if(!c[3].some(o=>o[0]===S[k]))S[k]=c[4];
+      return `<div class="row"><label for="i-${k}">${l}</label><select id="i-${k}">${c[3].map(o=>`<option value="${o[0]}"${o[0]===S[k]?' selected':''}>${o[1]}</option>`).join('')}</select></div>`;}
+    if(c[2]==='chk'){S[k]=saved[k]??c[3];return `<div class="row chk"><label><input type="checkbox" id="i-${k}"${S[k]?' checked':''}>&nbsp;${l}</label></div>`;}
+    S[k]=+(saved[k]??c[5]);
+    return `<div class="row"><label for="i-${k}">${l}<output id="o-${k}">${fmt(S[k],c[6])}</output></label><input type="range" id="i-${k}" min="${c[2]}" max="${c[3]}" step="${c[4]}" value="${S[k]}"></div>`;}).join('');
+  dirty[ch]=true;
+  for(const c of CT[ch]){const el=$('#i-'+c[0]);
+    el.addEventListener('input',()=>{const k=c[0];
+      S[k]=c[2]==='sel'?el.value:c[2]==='chk'?el.checked:+el.value;
+      if(c[2]!=='sel'&&c[2]!=='chk')$('#o-'+k).textContent=fmt(S[k],c[6]);
+      if(k==='pre'){const p=PRE[S.pre];setVal('H',p.H);setVal('W',p.W);setVal('lpay',p.pay);LM=0;}
+      if(k==='omin'&&S.omin>S.omax-100)setVal('omax',S.omin+100);
+      if(k==='omax'&&S.omax<S.omin+100)setVal('omin',Math.max(0,S.omax-100));
+      dirty[ch]=true;if(ch==='sdof'||ch==='frame-lab'){dirty.resonance=true;dirty.design=true;}
+      try{localStorage.setItem('frameModes1',JSON.stringify(S));}catch(e){}});}
+}
+function setVal(k,v){S[k]=v;const el=$('#i-'+k);el.value=v;const c=Object.values(CT).flat().find(x=>x[0]===k);$('#o-'+k).textContent=fmt(v,c[6]);}
+
+// ---------- drawing helpers ----------
+let COL={};
+function readCol(){const cs=getComputedStyle(document.documentElement);for(const n of ['bg','panel','ink','mut','line','pr','ac','pu'])COL[n]=cs.getPropertyValue('--'+n).trim();}
+function fit(cv){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1,w=Math.max(1,Math.round(r.width*d)),h=Math.max(1,Math.round(r.height*d));
+  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,r.width,r.height);return {g,W:r.width,H:r.height};}
+function txt(g,s,x,y,o={}){g.font=(o.w||500)+' '+(o.s||13)+'px Inter,sans-serif';g.fillStyle=o.c||COL.ink;g.textAlign=o.a||'left';g.textBaseline=o.b||'alphabetic';g.fillText(s,x,y);}
+function spring(g,x1,y,x2,n=8,h=12){g.beginPath();g.moveTo(x1,y);const L=x2-x1,e=Math.min(14,Math.abs(L)*0.15);g.lineTo(x1+e,y);
+  for(let i=0;i<n;i++){g.lineTo(x1+e+(L-2*e)*(i+0.5)/n,y+(i%2?h:-h));}g.lineTo(x2-e,y);g.lineTo(x2,y);g.strokeStyle=COL.ink;g.lineWidth=2.2;g.stroke();}
+function damper(g,x1,y,x2){const m=(x1+x2)/2;g.strokeStyle=COL.mut;g.lineWidth=2;g.beginPath();g.moveTo(x1,y);g.lineTo(m-6,y);g.moveTo(m-18,y-9);g.lineTo(m+8,y-9);g.lineTo(m+8,y+9);g.lineTo(m-18,y+9);g.moveTo(m-6,y-6);g.lineTo(m-6,y+6);g.moveTo(m-6,y);g.lineTo(x2,y);g.stroke();}
+function wall(g,x,y1,y2,side=-1){g.strokeStyle=COL.ink;g.lineWidth=3;g.beginPath();g.moveTo(x,y1);g.lineTo(x,y2);g.stroke();g.lineWidth=1.2;g.strokeStyle=COL.mut;g.beginPath();for(let y=y1;y<y2;y+=10){g.moveTo(x,y);g.lineTo(x+side*10,y+10);}g.stroke();}
+function block(g,x,y,w,h,label){g.fillStyle=COL.pr;g.fillRect(x,y,w,h);g.fillStyle='rgba(255,255,255,.18)';g.fillRect(x,y,w,4);txt(g,label,x+w/2,y+h/2,{a:'center',b:'middle',c:COL.bg,w:600,s:14});}
+function plotBox(g,b,xr,yr,xl,yl){g.strokeStyle=COL.line;g.lineWidth=1;g.strokeRect(b.x,b.y,b.w,b.h);
+  txt(g,xl,b.x+b.w,b.y+b.h+28,{a:'right',c:COL.mut,s:12});txt(g,yl,b.x,b.y-8,{c:COL.mut,s:12});
+  return {X:x=>b.x+(x-xr[0])/(xr[1]-xr[0])*b.w,Y:y=>b.y+b.h-(y-yr[0])/(yr[1]-yr[0])*b.h};}
+function poly(g,pts,c,w,dash){g.strokeStyle=c;g.lineWidth=w;g.setLineDash(dash||[]);g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke();g.setLineDash([]);}
+function niceTicks(lo,hi,n=5){const st=Math.pow(10,Math.floor(Math.log10((hi-lo)/n)||0)),c=[1,2,5,10].map(m=>m*st).find(s=>(hi-lo)/s<=n)||st*10;const t=[];for(let v=Math.ceil(lo/c)*c;v<=hi+1e-9;v+=c)t.push(+v.toFixed(10));return t;}
+function axes(g,b,T,xt,yt,small){g.lineWidth=1;g.strokeStyle=COL.line;
+  for(const v of yt){const y=T.Y(v);g.beginPath();g.moveTo(b.x,y);g.lineTo(b.x+b.w,y);g.stroke();txt(g,String(v),b.x-6,y,{a:'right',b:'middle',c:COL.mut,s:12});}
+  if(!small)for(const v of xt){const x=T.X(v);txt(g,String(v),x,b.y+b.h+15,{a:'center',c:COL.mut,s:12});}}
+
+// frame drawing with Hermite interpolation inside each element
+function drawFrame(g,box,R,mi,amp,o={}){
+  const xs=R.P.map(p=>p[0]),ys=R.P.map(p=>p[1]);
+  const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+  const sw=Math.max(x1-x0,1e-6),sh=Math.max(y1-y0,1e-6),ref=Math.max(sw,sh),pad=o.pad??50;
+  const padY=o.padY??pad,mh=o.minH??0.25,sc=Math.min((box.w-2*pad)/Math.max(sw,ref*0.25),(box.h-2*padY)/Math.max(sh,ref*mh));
+  const ox=box.x+box.w/2-(x0+x1)/2*sc,oy=box.y+box.h/2+(y0+y1)/2*sc,X=x=>ox+x*sc,Y=y=>oy-y*sc;
+  const md=R.modes[mi],ph=md?md.phi:null;let mx=0;
+  if(ph)for(let n=0;n<R.P.length;n++)mx=Math.max(mx,Math.abs(ph[3*n]),Math.abs(ph[3*n+1]));
+  const a=ph&&mx?amp*(o.disp??0.13)*ref/mx:0;
+  g.lineCap='round';g.lineJoin='round';
+  for(const e of R.els){const [xa,ya]=R.P[e.a],[xb,yb]=R.P[e.b];poly(g,[[X(xa),Y(ya)],[X(xb),Y(yb)]],COL.mut,1.2,[5,5]);}
+  for(const e of R.els){const [xa,ya]=R.P[e.a],da=3*e.a,db=3*e.b,c=e.c,s=e.s,L=e.L;
+    const d=ph?[ph[da],ph[da+1],ph[da+2],ph[db],ph[db+1],ph[db+2]].map(v=>v*a):[0,0,0,0,0,0];
+    const u1=c*d[0]+s*d[1],v1=-s*d[0]+c*d[1],u2=c*d[3]+s*d[4],v2=-s*d[3]+c*d[4],t1=d[2],t2=d[5],pts=[];
+    for(let k=0;k<=8;k++){const q=k/8,u=u1*(1-q)+u2*q,v=(1-3*q*q+2*q**3)*v1+(q-2*q*q+q**3)*L*t1+(3*q*q-2*q**3)*v2+(-q*q+q**3)*L*t2,lx=q*L+u;
+      pts.push([X(xa+c*lx-s*v),Y(ya+s*lx+c*v)]);}
+    poly(g,pts,e.sk==='br'?COL.pu:COL.pr,o.lw??4.5);}
+  for(const n in R.sup){const [x,y]=R.P[n],px=X(x),py=Y(y);g.strokeStyle=COL.ink;g.fillStyle=COL.panel;g.lineWidth=2;
+    if(R.sup[n]==='fixed'){g.beginPath();g.moveTo(px-18,py);g.lineTo(px+18,py);g.stroke();g.lineWidth=1.2;g.beginPath();for(let i=-18;i<18;i+=6){g.moveTo(px+i,py);g.lineTo(px+i-6,py+8);}g.stroke();}
+    else{g.beginPath();g.moveTo(px,py);g.lineTo(px-11,py+16);g.lineTo(px+11,py+16);g.closePath();g.fill();g.stroke();g.beginPath();g.moveTo(px-17,py+17);g.lineTo(px+17,py+17);g.stroke();}}
+  for(const n in R.mass){if(!R.mass[n])continue;const [x,y]=R.P[n],dx=ph?ph[3*n]*a:0,dy=ph?ph[3*n+1]*a:0,z=Math.max(9,Math.min(22,6+Math.sqrt(R.mass[n])/2.5));
+    g.fillStyle=COL.ac;g.fillRect(X(x+dx)-z/2,Y(y+dy)-z/2,z,z);}
+  return {X,Y,sc};
+}
+
+// ---------- chapters ----------
+let td=0,playing=true,MI={'two-masses':0,portal:-1,storeys:0,lab:0},LM=0,pluckT=0;
+const CH={};
+const sdofP=()=>{const m=S.m,k=S.k*1e3,wn=Math.sqrt(k/m);return {m,k,wn,fn:wn/TAU,T:TAU/wn,z:S.z/100};};
+
+CH.sdof={calc(){const p=sdofP(),wd=p.wn*Math.sqrt(1-p.z*p.z),dst=p.m*9.81/p.k*1000;
+  $('#r-sdof').innerHTML=`<div class="big">${fmt(p.fn,'Hz')}</div><div class="kv"><span>ω<sub>n</sub></span><b>${fmt(p.wn,'rad/s')}</b><span>Period T</span><b>${fmt(p.T*1000,'ms')}</b><span>Damped f<sub>d</sub></span><b>${fmt(wd/TAU,'Hz')}</b><span>Static sag δ<sub>st</sub> = mg/k</span><b>${fmt(dst,'mm')}</b><span>15.76/√δ<sub>st</sub></span><b>${fmt(15.76/Math.sqrt(dst),'Hz')}</b></div><p class="small">Animation slowed so one cycle takes 1.4 s; the trace below uses real time.</p>`;},
+ draw(g,W,H){const p=sdofP(),sl=p.T/1.4,tr=Math.max(0,(td-pluckT)*sl),z=Math.min(p.z,0.999),wd=p.wn*Math.sqrt(1-z*z);
+  const x=t=>Math.exp(-z*p.wn*t)*(Math.cos(wd*t)+z/Math.sqrt(1-z*z)*Math.sin(wd*t));
+  const yC=H*0.25,wx=40,rest=Math.min(W*0.55,W-160),A=Math.min(90,W*0.12),xm=rest+A*x(tr);
+  wall(g,wx,yC-60,yC+60);spring(g,wx,yC-18,xm,9,12);damper(g,wx,yC+28,xm);
+  poly(g,[[rest+45,yC-75],[rest+45,yC+75]],COL.mut,1,[4,4]);txt(g,'rest position',rest+45,yC-82,{a:'center',c:COL.mut,s:12});
+  block(g,xm,yC-45,90,90,fmt(p.m,'kg'));
+  const b={x:60,y:H*0.53,w:W-90,h:H*0.36},Tw=6*p.T,t0=Math.max(0,tr-Tw*0.85),T=plotBox(g,b,[t0,t0+Tw],[-1.1,1.1],'time (s)','x / x₀');
+  poly(g,[[b.x,T.Y(0)],[b.x+b.w,T.Y(0)]],COL.line,1);
+  const pts=[],env=[],env2=[];for(let i=0;i<=400;i++){const t=t0+Tw*i/400;if(t>tr)break;pts.push([T.X(t),T.Y(x(t))]);env.push([T.X(t),T.Y(Math.exp(-z*p.wn*t))]);env2.push([T.X(t),T.Y(-Math.exp(-z*p.wn*t))]);}
+  if(z>0){poly(g,env,COL.ac,1.5,[6,4]);poly(g,env2,COL.ac,1.5,[6,4]);}poly(g,pts,COL.pr,3);
+  for(const v of niceTicks(t0,t0+Tw,6))txt(g,v.toPrecision(3).replace(/\.?0+$/,''),T.X(v),b.y+b.h+15,{a:'center',c:COL.mut,s:12});}};
+$('#pluck').onclick=()=>{pluckT=td;};
+
+CH.resonance={calc(){const p=sdofP(),r=S.r,z=S.rz/100,A=1/Math.sqrt((1-r*r)**2+(2*z*r)**2),phs=Math.atan2(2*z*r,1-r*r)*180/Math.PI;
+  $('#r-resonance').innerHTML=`<div class="big">${fmt(A,'×')}</div><div class="small">dynamic amplitude ÷ static deflection</div><div class="kv"><span>Natural f<sub>n</sub> (from chapter 1)</span><b>${fmt(p.fn,'Hz')}</b><span>Forcing f</span><b>${fmt(r*p.fn,'Hz')}</b><span>Phase lag</span><b>${phs.toFixed(0)}°</b><span>Peak 1/(2ζ)</span><b>${fmt(1/(2*z),'×')}</b><span>Region</span><b>${r<0.8?'stiffness controlled':r<1.25?'resonance':r<1.414?'mass controlled':'isolation'}</b></div>`;},
+ draw(g,W,H){const r=S.r,z=S.rz/100,A=1/Math.sqrt((1-r*r)**2+(2*z*r)**2),ph=Math.atan2(2*z*r,1-r*r),w=TAU*td/1.4;
+  const half=W>760,lw=half?W*0.42:W,yC=half?H*0.42:H*0.2,wx=30,rest=lw*0.5,sc=Math.min(14,lw*0.03),Ad=Math.min(A,8),xm=rest+sc*Ad*Math.sin(w-ph);
+  wall(g,wx,yC-55,yC+55);spring(g,wx,yC-16,xm,8,11);damper(g,wx,yC+26,xm);block(g,xm,yC-40,80,80,'m');
+  const F=Math.sin(w),fx=xm+86,fl=46*F;g.strokeStyle=COL.ac;g.fillStyle=COL.ac;g.lineWidth=4;
+  if(Math.abs(fl)>4){const tip=fx+23+fl,dir=Math.sign(fl);g.beginPath();g.moveTo(fx+23,yC);g.lineTo(tip-dir*10,yC);g.stroke();g.beginPath();g.moveTo(tip,yC);g.lineTo(tip-dir*13,yC-8);g.lineTo(tip-dir*13,yC+8);g.closePath();g.fill();}
+  txt(g,'force F sin ωt',fx+4,yC-52,{c:COL.ac,w:600});if(A>8)txt(g,'drawn amplitude capped at 8×',wx,yC+80,{c:COL.mut,s:12});
+  const b=half?{x:W*0.5,y:50,w:W*0.47,h:H-110}:{x:60,y:H*0.42,w:W-90,h:H*0.48},ymax=Math.min(Math.max(6,Math.ceil(1/(2*z)*1.1)),60);
+  const T=plotBox(g,b,[0,3],[0,ymax],'frequency ratio r = f / fₙ','amplitude ÷ static');axes(g,b,T,[0,0.5,1,1.5,2,2.5,3],niceTicks(0,ymax,5));
+  for(const zz of [0.02,0.05,0.1,0.2,0.5]){const pts=[];for(let i=0;i<=300;i++){const rr=3*i/300;pts.push([T.X(rr),T.Y(Math.min(ymax,1/Math.sqrt((1-rr*rr)**2+(2*zz*rr)**2)))]);}poly(g,pts,COL.line,1.5);}
+  const pts=[];for(let i=0;i<=600;i++){const rr=3*i/600;pts.push([T.X(rr),T.Y(Math.min(ymax,1/Math.sqrt((1-rr*rr)**2+(2*z*rr)**2)))]);}poly(g,pts,COL.pr,3.2);
+  g.fillStyle=COL.ac;g.beginPath();g.arc(T.X(r),T.Y(Math.min(A,ymax)),7,0,TAU);g.fill();
+  txt(g,'thin lines: ζ = 2, 5, 10, 20, 50 %',b.x+b.w-6,b.y+18,{a:'right',c:COL.mut,s:12});}};
+
+let TM=null;
+CH['two-masses']={calc(){const K=[[S.k1+S.k2,-S.k2],[-S.k2,S.k2+S.k3]].map(r=>Float64Array.from(r.map(v=>v*1e3))),M=[Float64Array.from([S.m1,0]),Float64Array.from([0,S.m2])];
+  const e=geneig(K,M,2);TM={w:e.lam.map(l=>Math.sqrt(l)),phi:e.phi.map(p=>{const s=Math.abs(p[0])>1e-12?p[0]:p[1];return [p[0]/s,p[1]/s];}),raw:e.phi};
+  const f=TM.w.map(w=>w/TAU),rt=TM.phi.map(p=>p[1]);
+  $('#r-two-masses').innerHTML=`<div class="kv"><span>Mode 1</span><b class="big" style="font-size:28px">${fmt(f[0],'Hz')}</b><span>Mode 2</span><b class="big" style="font-size:28px">${fmt(f[1],'Hz')}</b><span>f₂ / f₁</span><b>${fmt(f[1]/f[0],'')}</b></div>
+   <p>Mode 1 shape: m₂ moves <b>${fmt(Math.abs(rt[0]),'×')}</b> m₁, ${rt[0]>=0?'same':'opposite'} direction.<br>Mode 2 shape: m₂ moves <b>${fmt(Math.abs(rt[1]),'×')}</b> m₁, ${rt[1]>=0?'same':'opposite'} direction.</p>
+   <div class="eq" style="font-size:14px">K = [${S.k1+S.k2}, −${S.k2}; −${S.k2}, ${S.k2+S.k3}] kN/m<br>M = diag(${S.m1}, ${S.m2}) kg</div>`;},
+ draw(g,W,H){if(!TM)return;const v=MI['two-masses'],sl=TAU/TM.w[0]/1.6,t=td*sl;
+  let x;if(v<2){const p=TM.phi[v],m=Math.max(Math.abs(p[0]),Math.abs(p[1]));x=[p[0]/m*Math.cos(TM.w[v]*t),p[1]/m*Math.cos(TM.w[v]*t)];}
+  else{const M=[S.m1,S.m2];x=[0,0];for(let i=0;i<2;i++){const ph=TM.raw[i],q=ph[0]*M[0]*1;for(let d=0;d<2;d++)x[d]+=ph[d]*q*Math.cos(TM.w[i]*t);}}
+  const yC=H*0.24,wl=30,wr=W-30,mw=Math.min(80,W*0.11),p1=W*0.36-mw/2,p2=W*0.64-mw/2,A=Math.min(55,W*0.07),a1=p1+A*x[0],a2=p2+A*x[1];
+  wall(g,wl,yC-60,yC+60);spring(g,wl,yC,a1,8,12);spring(g,a1+mw,yC,a2,8,12);if(S.k3>0){wall(g,wr,yC-60,yC+60,1);spring(g,a2+mw,yC,wr,8,12);}
+  block(g,a1,yC-mw/2,mw,mw,'m₁');g.fillStyle=COL.ac;g.fillRect(a2,yC-mw/2,mw,mw);txt(g,'m₂',a2+mw/2,yC,{a:'center',b:'middle',c:COL.bg,w:600,s:14});
+  txt(g,v<2?`Mode ${v+1} — every part moves at ${fmt(TM.w[v]/TAU,'Hz')}`:'Release m₁ only — mode 1 and mode 2 together',W/2,yC+mw/2+34,{a:'center',w:600,s:15});
+  const b={x:60,y:H*0.55,w:W-90,h:H*0.34},Tw=3*TAU/TM.w[0],t0=Math.max(0,t-Tw*0.85),T=plotBox(g,b,[t0,t0+Tw],[-1.15,1.15],'time (s)','displacement');
+  poly(g,[[b.x,T.Y(0)],[b.x+b.w,T.Y(0)]],COL.line,1);
+  for(let d=0;d<2;d++){const pts=[];for(let i=0;i<=500;i++){const tt=t0+Tw*i/500;if(tt>t)break;let y;
+    if(v<2){const p=TM.phi[v],m=Math.max(Math.abs(p[0]),Math.abs(p[1]));y=p[d]/m*Math.cos(TM.w[v]*tt);}else{y=0;for(let k=0;k<2;k++){const ph=TM.raw[k];y+=ph[d]*ph[0]*S.m1*Math.cos(TM.w[k]*tt);}}
+    pts.push([T.X(tt),T.Y(y)]);}poly(g,pts,d?COL.ac:COL.pr,d?3:3);}
+  txt(g,'m₁',b.x+b.w-40,b.y-8,{c:COL.pr,w:600});txt(g,'m₂',b.x+b.w-14,b.y-8,{c:COL.ac,w:600});
+  for(const v2 of niceTicks(t0,t0+Tw,6))txt(g,v2.toPrecision(3).replace(/\.?0+$/,''),T.X(v2),b.y+b.h+15,{a:'center',c:COL.mut,s:12});}};
+document.querySelectorAll('#tm-b .btn').forEach(b=>b.onclick=()=>{MI['two-masses']=+b.dataset.v;document.querySelectorAll('#tm-b .btn').forEach(x=>x.classList.toggle('on',x===b));});
+
+const BL={cant:[1.8751,4.6941,7.8548,10.9955],ss:[Math.PI,2*Math.PI,3*Math.PI,4*Math.PI],ff:[4.7300,7.8532,10.9956,14.1372],fp:[3.9266,7.0686,10.2102,13.3518]};
+let BR=null;
+CH.beams={calc(){const L=S.bL,n=16,nodes=[],mem=[];for(let i=0;i<=n;i++)nodes.push([L*i/n,0]);for(let i=0;i<n;i++)mem.push([i,i+1,'b']);
+  const bc=S.bc,sup={};sup[0]=bc==='ss'?'pin':'fixed';if(bc==='ss'||bc==='fp')sup[n]='pin';if(bc==='ff')sup[n]='fixed';
+  const sec=SEC[S.bsec],mt=MAT[S.bmat];BR=solveFrame({nodes,mem,secs:{b:sec},E:mt.E,rho:mt.rho,sup,nsub:1});
+  BR.bend=BR.modes.map((m,i)=>i).filter(i=>BR.modes[i].ey>BR.modes[i].ex).slice(0,4);
+  const k=Math.sqrt(mt.E*sec.I/(mt.rho*sec.A));
+  $('#r-beams').innerHTML=`<table><tr><th>Mode</th><th>β<sub>n</sub>L</th><th>Formula</th><th>FE model</th></tr>${BR.bend.map((m,i)=>{const fa=BL[bc][i]**2/(TAU*L*L)*k;return `<tr><td>${i+1}</td><td>${BL[bc][i].toFixed(3)}</td><td>${fmt(fa,'Hz')}</td><td>${fmt(BR.modes[m].f,'Hz')}</td></tr>`;}).join('')}</table>
+  <div class="kv" style="margin-top:10px"><span>EI</span><b>${fmt(mt.E*sec.I/1e3,'kN·m²')}</b><span>Mass per metre ρA</span><b>${fmt(mt.rho*sec.A,'kg/m')}</b></div><p class="small">All four modes are animated at the same visual rate so the shapes can be compared.</p>`;},
+ draw(g,W,H){if(!BR)return;const amp=Math.sin(TAU*td/1.4),hh=H/4;
+  BR.bend.forEach((m,i)=>{drawFrame(g,{x:0,y:i*hh+8,w:W,h:hh-8},BR,m,amp,{pad:Math.min(70,W*0.08),padY:22,minH:0.04,disp:0.06,lw:4});
+    txt(g,`Mode ${i+1} · ${fmt(BR.modes[m].f,'Hz')}`,14,i*hh+26,{w:600,s:14});});}};
+
+let PR=null;
+CH.portal={calc(){const h=S.ph,w=S.pw,cs=SEC[S.pcs],bs0=SEC[S.pbs],bs=S.prig?{A:bs0.A,I:bs0.I*1e4}:bs0,mt=MAT.steel;
+  PR=solveFrame({nodes:[[0,0],[0,h],[w/2,h],[w,h],[w,0]],mem:[[0,1,'c'],[1,2,'b'],[2,3,'b'],[3,4,'c']],secs:{c:cs,b:bs},E:mt.E,rho:mt.rho,sup:{0:S.pbase,4:S.pbase},mass:{2:S.ppay},nsub:4});
+  const sway=PR.modes.reduce((bi,m,i)=>m.px>PR.modes[bi].px?i:bi,0);PR.sway=sway;
+  const kc=(S.pbase==='fixed'?12:3)*mt.E*cs.I/h**3,me=S.ppay+mt.rho*bs0.A*w+2*(S.pbase==='fixed'?0.371:0.236)*mt.rho*cs.A*h,fh=Math.sqrt(2*kc/me)/TAU,fe=PR.modes[sway].f;
+  if(MI.portal<0||MI.portal>3)MI.portal=sway;
+  $('#pt-b').innerHTML=PR.modes.slice(0,4).map((m,i)=>`<button class="btn${i===MI.portal?' on':''}" data-v="${i}">Mode ${i+1}</button>`).join('');
+  document.querySelectorAll('#pt-b .btn').forEach(b=>b.onclick=()=>{MI.portal=+b.dataset.v;document.querySelectorAll('#pt-b .btn').forEach(x=>x.classList.toggle('on',x===b));});
+  $('#r-portal').innerHTML=`<div class="kv"><span>Hand estimate</span><b class="big" style="font-size:28px">${fmt(fh,'Hz')}</b><span>Frame model, sway mode</span><b class="big" style="font-size:28px">${fmt(fe,'Hz')}</b><span>Model ÷ hand</span><b>${(fe/fh*100).toFixed(0)} %</b></div>
+   <div class="kv"><span>k per column</span><b>${fmt(kc/1e6,'MN/m')}</b><span>Effective sway mass</span><b>${fmt(me,'kg')}</b><span>Sway mode is</span><b>mode ${sway+1}</b></div>
+   <table style="margin-top:6px"><tr><th>Mode</th><th>f</th><th>X %</th><th>Y %</th></tr>${PR.modes.slice(0,4).map((m,i)=>`<tr><td>${i+1}</td><td>${fmt(m.f,'Hz')}</td><td>${(m.px*100).toFixed(0)}</td><td>${(m.py*100).toFixed(0)}</td></tr>`).join('')}</table>`;},
+ draw(g,W,H){if(!PR)return;drawFrame(g,{x:0,y:30,w:W,h:H-30},PR,MI.portal,Math.sin(TAU*td/1.4),{pad:Math.min(90,W*0.12)});
+  txt(g,`Mode ${MI.portal+1} · ${fmt(PR.modes[MI.portal].f,'Hz')}${MI.portal===PR.sway?' · sway':''}`,16,28,{w:600,s:15});}};
+
+let SB=null;
+CH.storeys={calc(){const n=S.n,m=S.fm*1e3,k=S.sk*1e6,K=mat(n),M=mat(n);
+  for(let i=0;i<n;i++){const ki=k*(i===0?S.k1f:1),kn=i<n-1?k:0;K[i][i]=ki+kn;if(i<n-1){K[i][i+1]=K[i+1][i]=-k;}M[i][i]=m*(i===n-1?S.tf:1);}
+  const e=geneig(K,M,n);SB={f:e.lam.map(l=>Math.sqrt(l)/TAU)};
+  SB.phi=e.phi.map(p=>{let mx=0;for(const v of p)if(Math.abs(v)>mx)mx=Math.abs(v);const sg=p[n-1]<0?-1:1;return Array.from(p,v=>sg*v/mx);});
+  if(MI.storeys>=n)MI.storeys=0;
+  $('#st-b').innerHTML=SB.f.map((f,i)=>`<button class="btn${i===MI.storeys?' on':''}" data-v="${i}">Mode ${i+1}</button>`).join('');
+  document.querySelectorAll('#st-b .btn').forEach(b=>b.onclick=()=>{MI.storeys=+b.dataset.v;document.querySelectorAll('#st-b .btn').forEach(x=>x.classList.toggle('on',x===b));});
+  $('#r-storeys').innerHTML=`<table><tr><th>Mode</th><th>f</th><th>f / f₁</th></tr>${SB.f.map((f,i)=>`<tr><td>${i+1}</td><td>${fmt(f,'Hz')}</td><td>${(f/SB.f[0]).toFixed(2)}</td></tr>`).join('')}</table>`;},
+ draw(g,W,H){if(!SB)return;const n=S.n,wide=W>700,bw=wide?W*0.5:W,ph=SB.phi[MI.storeys],amp=Math.sin(TAU*td/1.4);
+  const top=40,bot=H-40,sh=(bot-top)/n,cw=Math.min(bw*0.45,220),cx=bw/2,A=Math.min(cw*0.45,70);
+  g.strokeStyle=COL.ink;g.lineWidth=3;g.beginPath();g.moveTo(cx-cw,bot);g.lineTo(cx+cw,bot);g.stroke();
+  const d=[0,...ph.map(v=>v*A*amp)];
+  for(let i=0;i<n;i++){const y0=bot-i*sh,y1=bot-(i+1)*sh;for(const s of [-1,1]){const pts=[];for(let k=0;k<=12;k++){const q=k/12,dx=d[i]+(d[i+1]-d[i])*(3*q*q-2*q**3);pts.push([cx+s*cw*0.8+dx,y0-(y0-y1)*q]);}poly(g,pts,COL.pr,4);}
+    poly(g,[[cx-cw*0.95+d[i+1],y1],[cx+cw*0.95+d[i+1],y1]],COL.pr,9);
+    if(i===n-1&&S.tf!==1)txt(g,`top mass ×${S.tf}`,cx+cw+d[i+1]+10,y1+4,{c:COL.ac,w:600});}
+  txt(g,`Mode ${MI.storeys+1} · ${fmt(SB.f[MI.storeys],'Hz')}`,14,26,{w:600,s:15});
+  if(!wide)return;const nm=n,cwid=(W-bw-20)/nm;
+  for(let j=0;j<nm;j++){const x0=bw+10+cwid*j+cwid/2,p=SB.phi[j],sA=Math.min(cwid*0.38,40);
+    poly(g,[[x0,bot],[x0,top+20]],COL.line,1);const pts=[[x0,bot]];p.forEach((v,i)=>pts.push([x0+v*sA,bot-(i+1)*sh]));poly(g,pts,j===MI.storeys?COL.ac:COL.pr,j===MI.storeys?4:3);
+    pts.slice(1).forEach(q=>{g.fillStyle=j===MI.storeys?COL.ac:COL.pr;g.beginPath();g.arc(q[0],q[1],4.5,0,TAU);g.fill();});
+    txt(g,(j+1)+'',x0,top+4,{a:'center',w:600});if(cwid>48)txt(g,fmt(SB.f[j],'Hz'),x0,bot+20,{a:'center',c:COL.mut,s:12});}}};
+
+let LR=null;
+function labModel(){const H=S.H,W=S.W,p=S.pre;let nodes,mem,sup=[],pay=[];
+  if(p==='portal'||p==='braced'){nodes=[[0,0],[0,H],[W/2,H],[W,H],[W,0]];mem=[[0,1,'c'],[1,2,'b'],[2,3,'b'],[3,4,'c']];sup=[0,4];pay=[2];if(p==='braced')mem.push([0,3,'br']);}
+  else if(p==='twobay'){nodes=[];for(let j=0;j<3;j++)for(let i=0;i<3;i++)nodes.push([i*W,j*H]);mem=[];for(let j=0;j<2;j++)for(let i=0;i<3;i++)mem.push([j*3+i,(j+1)*3+i,'c']);for(let j=1;j<3;j++)for(let i=0;i<2;i++)mem.push([j*3+i,j*3+i+1,'b']);sup=[0,1,2];pay=[6,7,8];}
+  else if(p==='gable'){nodes=[[0,0],[0,H],[W/2,H+0.18*W],[W,H],[W,0]];mem=[[0,1,'c'],[1,2,'b'],[2,3,'b'],[3,4,'c']];sup=[0,4];pay=[2];}
+  else if(p==='stand'){const a=Math.min(0.3*H,0.3*W);nodes=[[0,0],[0,H],[W/2,H],[W,H],[W,0],[0,H-a],[W,H-a],[a,H],[W-a,H]];
+    mem=[[0,5,'c'],[5,1,'c'],[1,7,'b'],[7,2,'b'],[2,8,'b'],[8,3,'b'],[4,6,'c'],[6,3,'c'],[5,7,'br'],[6,8,'br']];sup=[0,4];pay=[2];}
+  else if(p==='tower'){nodes=[];for(let j=0;j<5;j++){nodes.push([0,j*H],[W,j*H]);}mem=[];for(let j=0;j<4;j++){mem.push([2*j,2*j+2,'c'],[2*j+1,2*j+3,'c'],[2*j+2,2*j+3,'b']);}sup=[0,1];pay=[8,9];}
+  else{nodes=[[0,0],[0,H],[W,H]];mem=[[0,1,'c'],[1,2,'b']];sup=[0];pay=[2];}
+  const s={},m={};sup.forEach(i=>s[i]=S.lbase);pay.forEach(i=>m[i]=S.lpay/pay.length);const mt=MAT[S.lmat];
+  return {nodes,mem,secs:{c:SEC[S.lcs],b:SEC[S.lbs],br:SEC[S.lbr2]},E:mt.E,rho:mt.rho,sup:s,mass:m,nsub:4};}
+const kind=m=>m.px>0.1&&m.px>=m.py?'Sway':m.py>0.1?'Vertical':m.px+m.py>0.02?'Rocking':'Local';
+function labCalc(){LR=solveFrame(labModel());LR.list=LR.modes.slice(0,8);dirty['frame-lab']=false;}
+CH['frame-lab']={calc(){labCalc();if(LM>=LR.list.length)LM=0;
+  $('#r-frame-lab').innerHTML=`<div class="kv"><span>First natural frequency</span><b class="big" style="font-size:28px">${fmt(LR.list[0].f,'Hz')}</b><span>Moving mass (incl. payload)</span><b>${fmt(LR.mtot,'kg')}</b></div>
+   <table id="lt"><tr><th>Mode</th><th>f</th><th>Shape</th><th>X %</th><th>Y %</th></tr>${LR.list.map((m,i)=>`<tr class="pick${i===LM?' sel':''}" data-v="${i}" tabindex="0"><td>${i+1}</td><td>${fmt(m.f,'Hz')}</td><td style="text-align:left">${kind(m)}</td><td>${(m.px*100).toFixed(0)}</td><td>${(m.py*100).toFixed(0)}</td></tr>`).join('')}</table>`;
+  document.querySelectorAll('#lt tr.pick').forEach(r=>{const go=()=>{LM=+r.dataset.v;document.querySelectorAll('#lt tr.pick').forEach(x=>x.classList.toggle('sel',x===r));};r.onclick=go;r.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}};});},
+ draw(g,W,H){if(!LR)return;drawFrame(g,{x:0,y:30,w:W,h:H-30},LR,LM,Math.sin(TAU*td/1.4),{pad:Math.min(80,W*0.1)});
+  txt(g,`Mode ${LM+1} · ${fmt(LR.list[LM].f,'Hz')} · ${kind(LR.list[LM])}`,16,28,{w:600,s:15});
+  txt(g,'blue: columns and beams · purple: braces · orange: payload',16,H-14,{c:COL.mut,s:12});}};
+
+CH.design={calc(){if(!LR||dirty['frame-lab'])labCalc();const ords=S.ord.split(',').map(Number),m=S.mar/100,fs=LR.list.slice(0,6).map(x=>x.f),hits=[];
+  fs.forEach((f,i)=>ords.forEach(o=>{const n=f*60/o;if(n>=S.omin*(1-m)&&n<=S.omax*(1+m))hits.push(`Mode ${i+1} (${fmt(f,'Hz')}) meets ${o}× at ${Math.round(n)} rpm`);}));
+  $('#r-design').innerHTML=`<div class="big" style="font-size:26px">${hits.length?hits.length+' crossing'+(hits.length>1?'s':'')+' in band':'All clear'}</div>
+   <p class="small">Band = operating range widened by ±${S.mar} %.</p>${hits.length?'<ul style="padding-left:18px;margin:6px 0">'+hits.map(h=>`<li>${h}</li>`).join('')+'</ul>':'<p>No natural frequency of the lab frame meets an excitation order inside the band.</p>'}
+   <p class="small">Frame: ${CT['frame-lab'][0][3].find(o=>o[0]===S.pre)[1]}, payload ${S.lpay} kg. Change it in the Frame lab.</p>`;},
+ draw(g,W,H){if(!LR)return;const ords=S.ord.split(',').map(Number),m=S.mar/100,fs=LR.list.slice(0,6).map(x=>x.f),xmax=S.omax*1.25,ymax=Math.max(fs[Math.min(3,fs.length-1)]*1.15,xmax/60*Math.max(...ords)*0.6);
+  const b={x:64,y:40,w:W-100,h:H-100},T=plotBox(g,b,[0,xmax],[0,ymax],'running speed (rpm)','frequency (Hz)');axes(g,b,T,niceTicks(0,xmax,W<520?3:6),niceTicks(0,ymax,6),false);
+  g.fillStyle=COL.ac;g.globalAlpha=0.08;g.fillRect(T.X(S.omin*(1-m)),b.y,T.X(Math.min(xmax,S.omax*(1+m)))-T.X(S.omin*(1-m)),b.h);g.globalAlpha=0.16;g.fillRect(T.X(S.omin),b.y,T.X(S.omax)-T.X(S.omin),b.h);g.globalAlpha=1;
+  txt(g,'operating range',(T.X(S.omin)+T.X(S.omax))/2,b.y+16,{a:'center',c:COL.ac,w:600,s:12});
+  g.save();g.beginPath();g.rect(b.x,b.y,b.w,b.h);g.clip();
+  fs.forEach((f,i)=>{if(f>ymax)return;poly(g,[[b.x,T.Y(f)],[b.x+b.w,T.Y(f)]],COL.pr,3);txt(g,`mode ${i+1}  ${fmt(f,'Hz')}`,b.x+b.w-34,T.Y(f)-6,{a:'right',c:COL.pr,w:600,s:12});});
+  ords.forEach((o,j)=>{const c=j===0?COL.ink:j===1?COL.pu:COL.mut;poly(g,[[T.X(0),T.Y(0)],[T.X(xmax),T.Y(xmax/60*o)]],c,3,j?[10,5]:[]);
+    const xl=Math.min(xmax*0.97,ymax*60/o*0.95);txt(g,o+'×',T.X(xl)+6,T.Y(xl/60*o)+4,{c,w:600,s:14});
+    fs.forEach(f=>{const n=f*60/o;if(n<=xmax&&f<=ymax){const inb=n>=S.omin*(1-m)&&n<=S.omax*(1+m);g.lineWidth=3;g.strokeStyle=inb?COL.ac:COL.mut;g.beginPath();g.arc(T.X(n),T.Y(f),inb?9:6,0,TAU);g.stroke();}});});
+  g.restore();}};
+
+// ---------- navigation, animation, keys ----------
+let cur='sdof';
+$('#nav').innerHTML=CHS.map(c=>`<li><a href="#${c[0]}" data-c="${c[0]}">${c[1]}<small>${c[2]}</small></a></li>`).join('');
+function show(id){if(!CH[id])id='sdof';cur=id;document.querySelectorAll('.ch').forEach(s=>s.classList.toggle('on',s.id===id));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.c===id));
+  dirty[id]=true;setTimeout(()=>window.scrollTo(0,0),60);const i=CHS.findIndex(c=>c[0]===id);$('#bPrev').disabled=i===0;$('#bNext').disabled=i===CHS.length-1;}
+const step=d=>{const i=CHS.findIndex(c=>c[0]===cur),j=Math.max(0,Math.min(CHS.length-1,i+d));location.hash=CHS[j][0];window.scrollTo(0,0);};
+$('#bPrev').onclick=()=>step(-1);$('#bNext').onclick=()=>step(1);
+window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
+const setPlay=p=>{playing=p;$('#bPlay').firstChild.textContent=p?'Pause':'Play';};
+$('#bPlay').onclick=()=>setPlay(!playing);
+$('#bNav').onclick=()=>document.body.classList.toggle('nonav');
+const fs=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{});}catch(e){}};
+$('#bFs').onclick=fs;
+document.addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea')||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();
+  if(k==='m')document.body.classList.toggle('nonav');else if(k==='p')setPlay(!playing);else if(k==='x')setPlay(false);else if(k==='s'){setPlay(false);td+=0.175;}else if(k==='f')fs();else if(k==='n')step(1);else if(k==='b')step(-1);});
+if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)setPlay(false);
+let last=performance.now();
+function frame(now){const dt=Math.min(0.1,(now-last)/1000);last=now;if(playing)td+=dt;
+  try{readCol();if(dirty[cur]){CH[cur].calc();dirty[cur]=false;}const cv=$('#cv-'+cur);if(cv&&cv.offsetParent){const {g,W,H}=fit(cv);CH[cur].draw(g,W,H);}}catch(err){console.error(err);}
+  requestAnimationFrame(frame);}
+show(location.hash.slice(1)||'sdof');requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

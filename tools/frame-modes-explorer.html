@@ -2,10 +2,11 @@
 <!--
 TOOL:    frame-modes-explorer.html — Frame Modes Explorer: natural frequencies and mode shapes of frames, from the basics
 FAMILY:  vibration-learning
-VERSION: 1.0.2
+VERSION: 1.0.3
 DATE:    2026-12-07
 CHAT:    Interactive HTML to understand natural frequency and modes of frames from the basics
-CHANGES: 1.0.2 — phone layout: one-row header, shorter figures, storey frame and force label kept inside narrow screens
+CHANGES: 1.0.3 — desktop: figure stays pinned at the top while controls and notes scroll beside it; magnitude scale and title on the y axis of the time traces and the response curve
+         1.0.2 — phone layout: one-row header, shorter figures, storey frame and force label kept inside narrow screens
          1.0.1 — published in tools/: uses assets/js/site-theme.js (one light / dark choice for the site) and site-progress.js; meta description
          1.0.0 — first release: 8 chapters (SDOF, resonance, 2-DOF, beams, portal hand-vs-FE, shear building, 2D frame FE lab, Campbell/design)
 STATUS:  public
@@ -72,6 +73,10 @@ body.nonav .shell{grid-template-columns:minmax(0,1fr)}body.nonav #side{display:n
 .lead{font-size:17px;color:var(--mut);max-width:75ch;margin:10px 0 18px}
 .stage{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:18px;align-items:start}
 @media(max-width:1000px){.stage{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:1001px){.ch.on{display:grid;grid-template-columns:minmax(0,1fr) clamp(350px,30vw,460px);column-gap:22px;align-items:start}
+.ch>h2,.ch>.lead{grid-column:1/-1}.ch .stage{display:contents}
+.ch .fig{grid-column:1;grid-row:3/span 2;position:sticky;top:76px;align-self:start;height:min(calc(100vh - 100px),760px)}
+.ch .ctl{grid-column:2;grid-row:3}.ch .notes{grid-column:2;grid-row:4;grid-template-columns:minmax(0,1fr);margin-top:22px;gap:18px}}
 @media(max-width:600px){.fig{height:clamp(340px,58vh,480px)}.ch h2{font-size:26px}.lead{font-size:16px}.notes{margin-top:18px}}
 .fig{position:relative;height:clamp(380px,62vh,760px);border:1px solid var(--line);border-radius:12px;background:var(--bg)}
 .fig>canvas{position:absolute;inset:0;width:100%;height:100%}
@@ -417,7 +422,7 @@ CH.sdof={calc(){const p=sdofP(),wd=p.wn*Math.sqrt(1-p.z*p.z),dst=p.m*9.81/p.k*10
   wall(g,wx,yC-60,yC+60);spring(g,wx,yC-18,xm,9,12);damper(g,wx,yC+28,xm);
   poly(g,[[rest+45,yC-75],[rest+45,yC+75]],COL.mut,1,[4,4]);txt(g,'rest position',rest+45,yC-82,{a:'center',c:COL.mut,s:12});
   block(g,xm,yC-45,90,90,fmt(p.m,'kg'));
-  const b={x:60,y:H*0.53,w:W-90,h:H*0.36},Tw=6*p.T,t0=Math.max(0,tr-Tw*0.85),T=plotBox(g,b,[t0,t0+Tw],[-1.1,1.1],'time (s)','x / x₀');
+  const b={x:60,y:H*0.53,w:W-90,h:H*0.36},Tw=6*p.T,t0=Math.max(0,tr-Tw*0.85),T=plotBox(g,b,[t0,t0+Tw],[-1.1,1.1],'time (s)','magnitude  x / x₀');axes(g,b,T,[],[-1,-0.5,0,0.5,1],true);
   poly(g,[[b.x,T.Y(0)],[b.x+b.w,T.Y(0)]],COL.line,1);
   const pts=[],env=[],env2=[];for(let i=0;i<=400;i++){const t=t0+Tw*i/400;if(t>tr)break;pts.push([T.X(t),T.Y(x(t))]);env.push([T.X(t),T.Y(Math.exp(-z*p.wn*t))]);env2.push([T.X(t),T.Y(-Math.exp(-z*p.wn*t))]);}
   if(z>0){poly(g,env,COL.ac,1.5,[6,4]);poly(g,env2,COL.ac,1.5,[6,4]);}poly(g,pts,COL.pr,3);
@@ -433,7 +438,7 @@ CH.resonance={calc(){const p=sdofP(),r=S.r,z=S.rz/100,A=1/Math.sqrt((1-r*r)**2+(
   if(Math.abs(fl)>4){const tip=fx+23+fl,dir=Math.sign(fl);g.beginPath();g.moveTo(fx+23,yC);g.lineTo(tip-dir*10,yC);g.stroke();g.beginPath();g.moveTo(tip,yC);g.lineTo(tip-dir*13,yC-8);g.lineTo(tip-dir*13,yC+8);g.closePath();g.fill();}
   txt(g,'force F sin ωt',Math.min(fx+4,lw-96),yC-52,{c:COL.ac,w:600});if(A>8)txt(g,'drawn amplitude capped at 8×',wx,yC+80,{c:COL.mut,s:12});
   const b=half?{x:W*0.5,y:50,w:W*0.47,h:H-110}:{x:60,y:H*0.42,w:W-90,h:H*0.48},ymax=Math.min(Math.max(6,Math.ceil(1/(2*z)*1.1)),60);
-  const T=plotBox(g,b,[0,3],[0,ymax],'frequency ratio r = f / fₙ','amplitude ÷ static');axes(g,b,T,[0,0.5,1,1.5,2,2.5,3],niceTicks(0,ymax,5));
+  const T=plotBox(g,b,[0,3],[0,ymax],'frequency ratio r = f / fₙ','magnitude  |X| / X_static');axes(g,b,T,[0,0.5,1,1.5,2,2.5,3],niceTicks(0,ymax,5));
   for(const zz of [0.02,0.05,0.1,0.2,0.5]){const pts=[];for(let i=0;i<=300;i++){const rr=3*i/300;pts.push([T.X(rr),T.Y(Math.min(ymax,1/Math.sqrt((1-rr*rr)**2+(2*zz*rr)**2)))]);}poly(g,pts,COL.line,1.5);}
   const pts=[];for(let i=0;i<=600;i++){const rr=3*i/600;pts.push([T.X(rr),T.Y(Math.min(ymax,1/Math.sqrt((1-rr*rr)**2+(2*z*rr)**2)))]);}poly(g,pts,COL.pr,3.2);
   g.fillStyle=COL.ac;g.beginPath();g.arc(T.X(r),T.Y(Math.min(A,ymax)),7,0,TAU);g.fill();
@@ -453,7 +458,7 @@ CH['two-masses']={calc(){const K=[[S.k1+S.k2,-S.k2],[-S.k2,S.k2+S.k3]].map(r=>Fl
   wall(g,wl,yC-60,yC+60);spring(g,wl,yC,a1,8,12);spring(g,a1+mw,yC,a2,8,12);if(S.k3>0){wall(g,wr,yC-60,yC+60,1);spring(g,a2+mw,yC,wr,8,12);}
   block(g,a1,yC-mw/2,mw,mw,'m₁');g.fillStyle=COL.ac;g.fillRect(a2,yC-mw/2,mw,mw);txt(g,'m₂',a2+mw/2,yC,{a:'center',b:'middle',c:COL.bg,w:600,s:14});
   txt(g,v<2?`Mode ${v+1} — every part moves at ${fmt(TM.w[v]/TAU,'Hz')}`:'Release m₁ only — mode 1 and mode 2 together',W/2,yC+mw/2+34,{a:'center',w:600,s:15});
-  const b={x:60,y:H*0.55,w:W-90,h:H*0.34},Tw=3*TAU/TM.w[0],t0=Math.max(0,t-Tw*0.85),T=plotBox(g,b,[t0,t0+Tw],[-1.15,1.15],'time (s)','displacement');
+  const b={x:60,y:H*0.55,w:W-90,h:H*0.34},Tw=3*TAU/TM.w[0],t0=Math.max(0,t-Tw*0.85),T=plotBox(g,b,[t0,t0+Tw],[-1.15,1.15],'time (s)','magnitude  x / x_max');axes(g,b,T,[],[-1,-0.5,0,0.5,1],true);
   poly(g,[[b.x,T.Y(0)],[b.x+b.w,T.Y(0)]],COL.line,1);
   for(let d=0;d<2;d++){const pts=[];for(let i=0;i<=500;i++){const tt=t0+Tw*i/500;if(tt>t)break;let y;
     if(v<2){const p=TM.phi[v],m=Math.max(Math.abs(p[0]),Math.abs(p[1]));y=p[d]/m*Math.cos(TM.w[v]*tt);}else{y=0;for(let k=0;k<2;k++){const ph=TM.raw[k];y+=ph[d]*ph[0]*S.m1*Math.cos(TM.w[k]*tt);}}

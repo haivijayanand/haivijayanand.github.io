@@ -69,10 +69,9 @@ CHANGES: 1.0.0 - G9.hum(spec): builds a full chapter (Revise, Explore, Practice,
     (s.facts || []).forEach(f => pool.push([f[0] + '?', f[1], s.facts.map(x => x[1])]));
     (s.words || s.terms || []).forEach(w => pool.push([`Meaning of “${w[0]}”?`, w[1], (s.words || s.terms).map(x => x[1])]));
     for (let i = 0; quiz.length < 8 && i < pool.length; i++) {
-      const [q, a, all] = pool[i]; const others = all.filter(x => x !== a);
+      const [q, a, all] = pool[i]; const others = [...new Set(all.filter(x => x !== a))];
       if (others.length < 3 || quiz.some(z => z.q === q)) continue;
-      const k = i % 4; const wrong = [others[(i + 1) % others.length], others[(i + 3) % others.length], others[(i + 5) % others.length]];
-      if (new Set(wrong).size < 3) continue;
+      const k = i % 4; const wrong = [0, 1, 2].map(j => others[(i + j) % others.length]);
       const o = wrong.slice(); o.splice(k, 0, a);
       quiz.push({ q, o, a: k, e: '' });
     }

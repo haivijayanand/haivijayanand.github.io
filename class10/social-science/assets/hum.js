@@ -45,6 +45,16 @@ CHANGES: 1.0.0 - G9.hum(spec): builds a full chapter (Revise, Explore, Practice,
       }
     });
 
+    if (explore.length < 2 && s.facts && s.facts.length > 2 && !s.match) explore.push({
+      title: 'Quick facts', intro: 'Pick an item; see the answer. <kbd>S</kbd> moves to the next.',
+      build(el, K) {
+        const row = K.row(el); let k = 0; const rd = K.read(el);
+        const sel = K.select(row, 'fact', s.facts.map(p => p[0]), i => { k = i; draw(); });
+        function draw() { rd.innerHTML = `<b>${s.facts[k][0]}</b> → ${s.facts[k][1]}`; }
+        const step = () => { k = (k + 1) % s.facts.length; sel.value = k; draw(); };
+        K.button(row, 'Next (S)', step); draw(); return { step, play() {}, pause() {} };
+      }
+    });
     const gens = [];
     if (s.terms && s.terms.length > 1) gens.push({ title: 'Key terms', gen(R) { const t = R.pick(s.terms); return R.chance(.5) ? { q: `What does “${t[0]}” mean?`, a: t[1] } : { q: `Which term means: ${t[1]}?`, a: t[0] }; } });
     if (s.words && s.words.length > 1) gens.push({ title: 'Word meanings', gen(R) { const t = R.pick(s.words); return { q: `Meaning of “${t[0]}”?`, a: t[1] }; } });
@@ -54,6 +64,18 @@ CHANGES: 1.0.0 - G9.hum(spec): builds a full chapter (Revise, Explore, Practice,
     if (s.steps && s.steps.list.length > 2) gens.push({ title: 'Order of events', levels: [2, 3], gen(R) { const L = s.steps.list; const i = R.int(0, L.length - 2); return { q: `What comes right after “${L[i][0]}”?`, a: L[i + 1][0] }; } });
 
     const quiz = (s.quiz || []).map(x => ({ q: x[0], o: x[1], a: x[2], e: x[3] || '' }));
+    // top up the quiz to 8 from facts and word meanings (distractors from the same list)
+    const pool = [];
+    (s.facts || []).forEach(f => pool.push([f[0] + '?', f[1], s.facts.map(x => x[1])]));
+    (s.words || s.terms || []).forEach(w => pool.push([`Meaning of “${w[0]}”?`, w[1], (s.words || s.terms).map(x => x[1])]));
+    for (let i = 0; quiz.length < 8 && i < pool.length; i++) {
+      const [q, a, all] = pool[i]; const others = all.filter(x => x !== a);
+      if (others.length < 3 || quiz.some(z => z.q === q)) continue;
+      const k = i % 4; const wrong = [others[(i + 1) % others.length], others[(i + 3) % others.length], others[(i + 5) % others.length]];
+      if (new Set(wrong).size < 3) continue;
+      const o = wrong.slice(); o.splice(k, 0, a);
+      quiz.push({ q, o, a: k, e: '' });
+    }
 
     const sec = (s.sec || []).map(x => ({ h: x[0], html: x[1] }));
     const heads = sec.map(x => x.h);

@@ -1,0 +1,61 @@
+/*
+TOOL:    class10_english_ch24_27
+FAMILY:  CBSE_REVISION / Class 10 English
+VERSION: 1.0.0
+DATE:    2026-12-08
+CHAT:    Fill topic gaps in Class I-XII study explorers from NCERT books
+CHANGES: 1.0.0 - Footprints without Feet: The Making of a Scientist, The Necklace, Bholi, The Book That Saved the Earth
+*/
+G9.hum({
+  no: 24, part: 'Footprints without Feet', short: 'Making of a Scientist', title: 'The Making of a Scientist (Robert W. Peterson)',
+  one: 'Richard Ebright’s mother encouraged his curiosity; from collecting butterflies as a child he moved to experiments on the monarch butterfly and viceroy, science fair projects, and research on cell DNA — showing that a scientist is made by curiosity, a first-rate mind and the will to win for the right reasons.',
+  sec: [
+    ['Childhood and butterflies', '<ul><li>Ebright grew up in Reading, Pennsylvania; as a child he collected butterflies, rocks, fossils, coins; his mother bought him books, telescopes, microscopes, and took him on trips.</li><li>He had collected all 25 butterfly species of his hometown by second grade. A children’s book, <i>The Travels of Monarch X</i>, introduced the monarch’s migration to Central America; he tagged butterflies for Dr Frederick Urquhart (Toronto).</li></ul>'],
+    ['Science fairs and research', '<ul><li>His first science fair project (seventh grade) on frog tissue lost — winners had done real experiments. He learned to do real experiments.</li><li>Eighth grade: found the cause of a viral disease that killed monarch caterpillars. Next: proved viceroy butterflies copy monarchs (birds avoid monarchs that taste bad).</li><li>Discovered the purpose of the twelve tiny gold spots on a monarch pupa — a hormone needed for the butterfly’s full development; won awards; worked at the Army lab.</li><li>Later research with James R. Wong on how cells “read” DNA blueprints — a theory of how cells work. He also excelled at debating, public speaking, canoeing and photography.</li></ul>'],
+    ['Qualities of a scientist', '<ul><li>A first-rate mind, curiosity, and the will to win for the right reasons — doing the best job, not just to win prizes. Mother’s support; mentor Richard A. Weiherer (social studies teacher).</li></ul>']
+  ],
+  facts: [['Scientist', 'Richard H. Ebright'], ['Home town', 'Reading, Pennsylvania'], ['Butterfly book', 'The Travels of Monarch X'], ['Mentor in tagging', 'Dr Frederick Urquhart'], ['Discovery', 'hormone from gold spots on pupa'], ['Research partner', 'James R. Wong']],
+  words: [['Curiosity', 'desire to know'], ['Pupa', 'stage between caterpillar and butterfly'], ['Hormone', 'chemical messenger in the body'], ['Mimic', 'copy, imitate'], ['Blueprint', 'detailed plan']],
+  qa: [['How did Ebright’s mother help him?', 'bought books, microscopes, telescopes and encouraged his interests'], ['What did he learn from losing his first science fair?', 'to do real experiments, not just show slides'], ['What did he discover about gold spots?', 'they produce a hormone needed for full development of the butterfly'], ['What three qualities make a scientist?', 'a first-rate mind, curiosity, will to win for the right reasons']],
+  quiz: [['Ebright collected', ['butterflies', 'stamps', 'birds', 'coins only'], 0, 'Monarchs.'], ['The book that inspired him', ['The Travels of Monarch X', 'Diary of Anne Frank', 'Long Walk to Freedom', 'The Invisible Man'], 0, 'Migration.'], ['Viceroys copy', ['monarchs', 'moths', 'bees', 'birds'], 0, 'Mimicry.'], ['His mother’s role was', ['encouragement', 'discouragement', 'none', 'strict control'], 0, 'Support.'], ['Gold spots on the pupa produce a', ['hormone', 'poison', 'colour', 'smell'], 0, 'Development.']]
+});
+G9.hum({
+  no: 25, part: 'Footprints without Feet', short: 'The Necklace', title: 'The Necklace (Guy de Maupassant)',
+  one: 'Matilda Loisel, unhappy with her modest life, borrows a diamond necklace from her friend Madame Forestier for a ball, loses it, and she and her husband spend ten years in poverty repaying the cost of a replacement — only to learn the original was fake.',
+  sec: [
+    ['Summary', '<ul><li>Matilda, pretty and charming, was married to a clerk in the Board of Education; she dreamed of luxury and suffered over her plain home.</li><li>Her husband brought an invitation to a ball; she wept for want of a dress; he gave his 400 francs (saved for a gun). Then she needed jewels; she borrowed a diamond necklace from Madame Forestier.</li><li>She was a success at the ball; at home, she found the necklace lost. They bought a replacement for 36,000 francs, borrowing heavily.</li><li>For ten years they lived in poverty — she did hard household work, he did extra work. Matilda aged.</li><li>Meeting Madame Forestier, she told the truth; Madame Forestier said the necklace was false — worth at most 500 francs.</li></ul>'],
+    ['Themes', '<ul><li>Vanity and pride; appearance vs reality; honesty — had she told the truth at once, ten years would be saved; irony of fate.</li></ul>']
+  ],
+  facts: [['Author', 'Guy de Maupassant (France)'], ['Heroine', 'Matilda Loisel'], ['Friend', 'Madame Forestier'], ['Dress cost', '400 francs'], ['Replacement cost', '36,000 francs'], ['Real necklace worth', 'about 500 francs (fake)']],
+  words: [['Vanity', 'excessive pride in appearance'], ['Ball', 'formal dancing party'], ['Garret', 'small attic room'], ['Usurer', 'one who lends money at high interest'], ['Ruinous', 'causing ruin'], ['Despair', 'loss of hope']],
+  qa: [['Why was Matilda unhappy?', 'she dreamed of luxury but lived modestly'], ['Why did she borrow the necklace?', 'she had no jewels for the ball'], ['How did they repay the debt?', 'ten years of hard work and poverty'], ['What is the twist at the end?', 'the lost necklace was fake'], ['What lesson does the story teach?', 'vanity and lack of honesty lead to suffering']],
+  quiz: [['Author', ['Guy de Maupassant', 'Chekhov', 'H.G. Wells', 'Herriot'], 0, 'French.'], ['Matilda borrowed from', ['Madame Forestier', 'Mrs Pumphrey', 'Natalya', 'Anne'], 0, 'Friend.'], ['The replacement cost', ['36,000 francs', '400 francs', '500 francs', '18,000 francs'], 0, 'Debt.'], ['They suffered for', ['ten years', 'one year', 'twenty years', 'five years'], 0, 'Poverty.'], ['The original necklace was', ['fake', 'gold', 'stolen', 'priceless'], 0, 'Irony.']]
+});
+G9.hum({
+  no: 26, part: 'Footprints without Feet', short: 'Bholi', title: 'Bholi (K.A. Abbas)',
+  one: 'Sulekha, called Bholi (simpleton), scarred by smallpox and stammering, is neglected at home; a kind teacher gives her confidence and education; when a greedy old lame man, Bishamber, demands dowry at her wedding, she refuses to marry him — the story of a girl’s transformation through education.',
+  sec: [
+    ['Bholi’s childhood', '<ul><li>Bholi was the fourth daughter of Numberdar Ramlal; she fell off a cot at ten months (brain damage) and at two had smallpox that left pock-marks; she stammered. She was neglected.</li><li>When a girls’ primary school opened, she was sent to school because no one would marry her anyway.</li></ul>'],
+    ['The teacher', '<ul><li>The kind teacher spoke softly, encouraged her to speak, gave her a picture book and promised she would learn. Bholi gained confidence and learning.</li></ul>'],
+    ['The marriage and refusal', '<ul><li>Bishamber Nath, an old, lame grocer with grown children, agreed to marry her; at the wedding he saw her pock-marks and demanded ₹5,000 dowry. Ramlal paid, humiliating himself.</li><li>Bholi threw the garland away and refused to marry a greedy, contemptible coward. She said she would look after her parents and teach in the school.</li></ul>'],
+    ['Themes', '<ul><li>Gender discrimination, dowry, power of education, a teacher’s role, self-respect.</li></ul>']
+  ],
+  facts: [['Author', 'K.A. Abbas'], ['Real name', 'Sulekha'], ['Father', 'Numberdar Ramlal'], ['Groom', 'Bishamber Nath'], ['Dowry demanded', '₹5,000'], ['Transformation by', 'her teacher and education']],
+  words: [['Simpleton', 'foolish person'], ['Pock-marks', 'scars of smallpox'], ['Stammer', 'speak with pauses and repetitions'], ['Dowry', 'money/gifts demanded from the bride’s family'], ['Contemptible', 'deserving contempt'], ['Timid', 'shy, lacking courage']],
+  steps: { title: 'Bholi’s change', list: [['Neglect', 'Scarred, stammering, ignored at home.'], ['School', 'Sent to school as no one would marry her.'], ['Teacher', 'Kindness and a picture book build confidence.'], ['Wedding', 'Bishamber demands ₹5,000 dowry.'], ['Refusal', 'Bholi throws the garland, refuses him.'], ['Future', 'Will teach and care for her parents.']] },
+  qa: [['Why was Bholi called a simpleton?', 'brain damage in childhood made her slow and she stammered'], ['How did the teacher help her?', 'kind words, encouragement and education built her confidence'], ['Why did Bholi refuse Bishamber?', 'he was greedy and demanded dowry — a contemptible coward'], ['What is the message of the story?', 'education gives girls confidence and dignity; dowry is evil']],
+  quiz: [['Bholi’s real name', ['Sulekha', 'Radha', 'Kamala', 'Valli'], 0, 'Sulekha.'], ['Bishamber demanded', ['₹5,000', '₹500', '₹50,000', 'land'], 0, 'Dowry.'], ['Who changed Bholi?', ['her teacher', 'her mother', 'Bishamber', 'her sister'], 0, 'Education.'], ['Author', ['K.A. Abbas', 'Premchand', 'Ruskin Bond', 'Mulk Raj Anand'], 0, 'Indian writer.'], ['Bholi’s father was', ['Numberdar Ramlal', 'Bishamber', 'Anil', 'Lencho'], 0, 'Village head.']]
+});
+G9.hum({
+  no: 27, part: 'Footprints without Feet', short: 'Book That Saved the Earth', title: 'The Book That Saved the Earth (Claire Boiko)',
+  one: 'A play set in the 25th century: a historian recounts how in the 20th century Martians, led by Think-Tank, planned to invade Earth, but misread a book of nursery rhymes (Mother Goose) in a library, panicked at “Humpty Dumpty” and fled — the book saved the Earth.',
+  sec: [
+    ['Summary', '<ul><li>The historian of the 25th century explains the twentieth century as the “Era of the Book”. Think-Tank, the Martian leader with a big head, sent Captain Omega, Lieutenant Iota and Sergeant Oop to Earth.</li><li>In a library in Centerville (USA), they found books and thought they were sandwiches; Think-Tank told them to “eat” them; Oop found one with pictures — Mother Goose.</li><li>They read rhymes like “Hey diddle diddle” and decided that Earthlings were highly advanced (cows jumping over the moon). They read “Humpty Dumpty”: Think-Tank, with his egg-shaped head, feared he would have a great fall; he ordered a retreat and fled to Mars.</li></ul>'],
+    ['Themes and humour', '<ul><li>Satire on vanity and stupidity (Think-Tank calls others names, believes himself a genius); the power of books; misinterpretation; humour through absurdity.</li></ul>']
+  ],
+  facts: [['Author', 'Claire Boiko'], ['Genre', 'play (science fiction comedy)'], ['Martian leader', 'Think-Tank'], ['Crew', 'Omega, Iota, Oop'], ['Book', 'Mother Goose rhymes'], ['Scary rhyme', 'Humpty Dumpty']],
+  words: [['Invasion', 'attack to occupy'], ['Earthlings', 'people of the Earth'], ['Retreat', 'withdraw'], ['Noodle', 'a fool (insult)'], ['Probe', 'space mission to explore']],
+  sort: { title: 'Who is it?', groups: ['Think-Tank', 'Omega', 'Iota', 'Oop'], items: [['Martian leader with a big head', 0], ['Captain', 1], ['Lieutenant', 2], ['Sergeant who found the book', 3], ['Ordered the retreat', 0]] },
+  qa: [['Why did the Martians think books were sandwiches?', 'they had never seen books and misunderstood them'], ['Why did Think-Tank flee?', 'he thought Humpty Dumpty described him and feared a great fall'], ['How did a book save the Earth?', 'the Martians misread the rhymes and abandoned the invasion'], ['What is satirised in Think-Tank?', 'vanity and false intelligence']],
+  quiz: [['The Martian leader', ['Think-Tank', 'Omega', 'Oop', 'Griffin'], 0, 'Big head.'], ['The book was', ['Mother Goose', 'a dictionary', 'a science book', 'a diary'], 0, 'Nursery rhymes.'], ['The play is set in the', ['25th century', '20th century', '19th century', '30th century'], 0, 'Historian.'], ['Think-Tank feared', ['Humpty Dumpty', 'cows', 'cats', 'fiddles'], 0, 'Egg-shaped head.'], ['They landed at a library in', ['Centerville', 'London', 'Paris', 'Iping'], 0, 'USA.']]
+});

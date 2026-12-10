@@ -1,10 +1,14 @@
 {%- comment -%}
 TOOL:    _includes/signin-box.html — home page box: sign in to keep progress, and where the reader left off
 FAMILY:  SITE
-VERSION: 1.3.0
-DATE:    2026-11-21
-CHAT:    Home page progress: section pages, certificates, start here, study streak
-CHANGES: 1.3.0 - script moved to assets/js/home-progress.js (loaded by section-cards.html); adds a line for the study
+VERSION: 2.0.0
+DATE:    2026-12-10
+CHAT:    Homepage redesign as a directory
+CHANGES: 2.0.0 - compact strip: one line "Save your course progress" with the Sign in with Google button; the reasons
+                 and the privacy note fold into "What does signing in do?"; signed in, the greeting and My Progress /
+                 My Certificates share one line; "Good places to start" moved out to its own home page box
+                 (_includes/home-directory.html); same data-* hooks, so assets/js/home-progress.js is unchanged
+         1.3.0 - script moved to assets/js/home-progress.js (loaded by section-cards.html); adds a line for the study
                  streak and certificates earned, and "Start here" suggestions (_data/sections.json start_here) for readers
                  with no progress yet; card progress styles moved to section-cards.html
          1.2.0 - "Where you left off" grouped by course: days / chapters done of the total with a bar, the next page to
@@ -22,84 +26,73 @@ STATUS:  working
 NOTE:    keep scripts out of this file (assets/js/home-progress.js): the page is compressed onto one line when published.
 {%- endcomment -%}
 <style>
-.sib{--a:#2f6fd0;border:1px solid color-mix(in srgb,var(--a) 45%,transparent);border-left:5px solid var(--a);border-radius:8px;
-  background:color-mix(in srgb,var(--a) 7%,transparent);padding:14px 18px;margin:0 0 24px}
+.sib{--a:#2f6fd0;border:1px solid color-mix(in srgb,var(--a) 40%,transparent);border-left:5px solid var(--a);border-radius:10px;
+  background:color-mix(in srgb,var(--a) 6%,transparent);padding:10px 16px;margin:0 0 26px}
 .sib:not(.ready){display:none}
-.sib h3{margin:0 0 6px!important;font-size:1.12rem}
-.sib h3 i{margin-right:8px}
-.sib ul{margin:6px 0 10px;padding-left:1.2em}
-.sib ul li{margin:2px 0;line-height:1.5}
-.sib-links{display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px}
-.sib-links a{font-weight:600}
-.sib button.sib-go{background:var(--a);color:#fff;border:0;border-radius:6px;padding:8px 16px;font-weight:600;cursor:pointer;font-size:.95rem}
+.sib [hidden]{display:none!important}
+.sib-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
+.sib-row > i{color:var(--a);font-size:1.05rem}
+.sib-row b{font-size:1rem}
+.sib-row .sib-note{font-size:.9rem;opacity:.8;flex:1 1 14em}
+.sib-row .sib-links{display:flex;flex-wrap:wrap;gap:6px 18px;margin-left:auto}
+.sib-row .sib-links a{font-weight:600;font-size:.94rem}
+.sib button.sib-go{background:var(--a);color:#fff;border:0;border-radius:6px;padding:6px 14px;font-weight:600;cursor:pointer;font-size:.92rem;margin-left:auto}
 .sib button.sib-go:hover{filter:brightness(1.1)}
-.sib small{opacity:.75}
-.sib-left{margin:4px 0 12px}
-.sib-left h4{margin:8px 0 6px!important;font-size:.8rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.75}
-.sib-left ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px}
-.sib-left li{position:relative;display:flex;flex-direction:column;gap:2px;padding:8px 30px 10px 12px;border-radius:6px;
-  border:1px solid color-mix(in srgb,var(--a) 30%,transparent);background:color-mix(in srgb,var(--a) 5%,transparent)}
-.sib-left .s{font-size:.8rem;font-weight:700;opacity:.85}
-.sib-left .t{font-size:.92rem;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.sib-left .m{font-size:.82rem;opacity:.78}
-.sib-left .go{font-weight:600;font-size:.9rem;margin-top:3px}
+.sib-why{margin:4px 0 0;font-size:.9rem}
+.sib-why summary{cursor:pointer;opacity:.8;font-size:.86rem;width:max-content}
+.sib-why ul{margin:6px 0 6px;padding-left:1.2em}
+.sib-why li{margin:2px 0;line-height:1.5}
+.sib-why small{opacity:.75}
+.sib-left{margin:8px 0 4px}
+.sib-left h4{margin:6px 0 6px!important;font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.75}
+.sib-left ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
+.sib-left li{position:relative;display:flex;flex-direction:column;gap:2px;padding:8px 30px 9px 12px;border-radius:6px;
+  border:1px solid color-mix(in srgb,var(--a) 30%,transparent);background:color-mix(in srgb,var(--a) 4%,transparent)}
+.sib-left .s{font-size:.78rem;font-weight:700;opacity:.85}
+.sib-left .t{font-size:.9rem;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sib-left .m{font-size:.8rem;opacity:.78}
+.sib-left .go{font-weight:600;font-size:.88rem;margin-top:3px}
 .sib-left .x{position:absolute;top:4px;right:6px;border:0;background:none;color:inherit;opacity:.5;font-size:1.05rem;line-height:1;
   cursor:pointer;padding:2px 4px}
 .sib-left .x:hover{opacity:1}
-.sib-left .done{margin:8px 0 0;font-size:.9rem;opacity:.85}
-.sib-extra{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 8px}
-.sib-chip{display:inline-block;font-size:.86rem;padding:3px 10px;border-radius:999px;border:1px solid color-mix(in srgb,var(--a) 40%,transparent);
+.sib-left .done{margin:8px 0 0;font-size:.88rem;opacity:.85}
+.sib-bar{display:block;height:5px;border-radius:3px;background:color-mix(in srgb,var(--a,#2f6fd0) 18%,transparent);overflow:hidden;margin:3px 0 1px}
+.sib-bar i{display:block;height:100%;background:var(--a,#2f6fd0)}
+.sib-extra{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 2px}
+.sib-chip{display:inline-block;font-size:.84rem;padding:3px 10px;border-radius:999px;border:1px solid color-mix(in srgb,var(--a) 40%,transparent);
   background:color-mix(in srgb,var(--a) 10%,transparent);color:inherit!important;text-decoration:none!important}
 a.sib-chip:hover{background:color-mix(in srgb,var(--a) 20%,transparent)}
-.sib-start li{padding:0;border:0;background:none}
-.sib-start ol{list-style:none;margin:0 0 12px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
-.sib-start a{display:block;height:100%;padding:8px 12px;border-radius:6px;border:1px solid color-mix(in srgb,var(--a) 30%,transparent);
-  background:color-mix(in srgb,var(--a) 5%,transparent);color:inherit!important;text-decoration:none!important}
-.sib-start a:hover{background:color-mix(in srgb,var(--a) 14%,transparent)}
-.sib-start .f{display:block;font-size:.78rem;font-weight:700;opacity:.8}
-.sib-start .t{display:block;font-weight:600;line-height:1.35;margin:2px 0}
-.sib-start .m{display:block;font-size:.8rem;opacity:.75}
-@media (max-width:600px){.sib{padding:12px 14px}.sib-left li:nth-child(n+3){display:none}}
+@media (max-width:600px){.sib{padding:10px 12px}.sib-left li:nth-child(n+3){display:none}.sib button.sib-go{margin-left:0}}
 </style>
 <section class="sib" id="signin-box" aria-label="Your progress on this site" data-dash="{{ '/my-progress/' | relative_url }}">
-  <div data-in hidden>
-    <h3><i class="fas fa-user-check"></i>Welcome back<span data-name></span></h3>
+  <div class="sib-row" data-in hidden>
+    <i class="fas fa-user-check" aria-hidden="true"></i><b>Welcome back<span data-name></span></b>
+    <span class="sib-links">
+      <a href="{{ '/my-progress/' | relative_url }}">My Progress →</a>
+      <a href="{{ '/my-progress/#certificates' | relative_url }}">My Certificates →</a>
+    </span>
   </div>
-  <div data-out>
-    <h3><i class="fas fa-user-check"></i>Taking a course? Sign in to keep your progress</h3>
+  <div class="sib-row" data-out>
+    <i class="fas fa-bookmark" aria-hidden="true"></i><b>Save your course progress</b>
+    <span class="sib-note" data-pitch>Free with your Google account.</span>
+    <span class="sib-note" data-pitch2 hidden>Sign in to keep this on all your devices, with ✓ ticks and your certificates saved.</span>
+    <button type="button" class="sib-go" data-signin>Sign in with Google</button>
   </div>
 
   <div class="sib-extra" data-extra hidden></div>
 
   <div class="sib-left" data-left hidden></div>
 
-  <div class="sib-left sib-start" data-start hidden>
-    <h4>New here? Good places to start</h4>
-    <ol>
-      {%- for x in site.data.sections.start_here %}
-      <li><a href="{{ x.url | relative_url }}"><span class="f">{{ x.for | escape }}</span><span class="t">{{ x.title | escape }} →</span><span class="m">{{ x.meta | escape }}</span></a></li>
-      {%- endfor %}
-    </ol>
-  </div>
-
-  <div data-in hidden>
-    <div class="sib-links">
-      <a href="{{ '/my-progress/' | relative_url }}">My Progress →</a>
-      <a href="{{ '/my-progress/#certificates' | relative_url }}">My Certificates →</a>
-    </div>
-  </div>
   <div data-out>
-    <span data-pitch>It's free with your Google account. Once you're signed in:</span>
-    <span data-pitch2 hidden>Sign in with Google to keep this on all your devices, with ✓ ticks on each course and your certificates saved.</span>
-    <ul data-perks>
-      <li><b>Pick up where you stopped</b>: every course day, chapter and review remembers your place.</li>
-      <li><b>See what's done</b>: ✓ ticks and "completed" counts on each course's contents page.</li>
-      <li><b>Keep your certificates</b>: saved to your account, reprint them or share a verify link any time.</li>
-      <li><b>Use any device</b>: start on the PC, continue on the phone.</li>
-    </ul>
-    <div class="sib-links">
-      <button type="button" class="sib-go" data-signin>Sign in with Google</button>
+    <details class="sib-why" data-perks>
+      <summary>What does signing in do?</summary>
+      <ul>
+        <li><b>Pick up where you stopped</b>: every course day, chapter and review remembers your place.</li>
+        <li><b>See what's done</b>: ✓ ticks and "completed" counts on each course's contents page.</li>
+        <li><b>Keep your certificates</b>: saved to your account, reprint them or share a verify link any time.</li>
+        <li><b>Use any device</b>: start on the PC, continue on the phone.</li>
+      </ul>
       <small>Only your name, email and reading progress are stored. Sign out any time from the account button at the top.</small>
-    </div>
+    </details>
   </div>
 </section>

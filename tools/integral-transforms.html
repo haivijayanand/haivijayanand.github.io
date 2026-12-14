@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<!--
+TOOL:    integral-transforms.html — Integral Transforms Explorer (Fourier, Laplace, Mellin, Hankel)
+FAMILY:  mathematics
+VERSION: 1.0.1
+DATE:    2026-12-03
+CHAT:    Integral transforms interactive HTML (Fourier, Laplace, Mellin, Hankel - "choose the kernel, choose the view")
+CHANGES: 1.0.1 — published in tools/: uses assets/js/site-theme.js (one light / dark choice for the site) and site-progress.js
+         1.0.0 — first release: Explore tab (4 kernels x 6 functions, live K.f area, F(s) build-up, sweep), Four Views tab, Theory tab
+STATUS:  public
+-->
+<html lang="en">
+<head>
+<script src="/assets/js/site-theme.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Integral Transforms Explorer</title>
+<meta name="description" content="Interactive explainer: Fourier, Laplace, Mellin and Hankel transforms are one operation — multiply by a kernel and integrate. Watch the area build F(s) live, compare the four views and read the theory.">
+<style>
+:root{
+  --bg:#f4f6fa; --panel:#ffffff; --ink:#1b2433; --muted:#5d6878; --line:#d9dee7; --grid:#e8ecf2; --axis:#8a94a6;
+  --blue:#1d5fc4; --orange:#d97800; --gold:#a87800; --slate:#4b5a78;
+  --posfill:rgba(29,95,196,.30); --negfill:rgba(217,120,0,.34);
+  --accent:#1d5fc4; --chip:#eef2f9;
+}
+html[data-theme="dark"] body{
+  --bg:#0e131d; --panel:#161d2b; --ink:#e7ecf5; --muted:#9aa6ba; --line:#2a3447; --grid:#202a3b; --axis:#6f7c93;
+  --blue:#5ea4ff; --orange:#ffab38; --gold:#e6b93a; --slate:#9fb0d0;
+  --posfill:rgba(94,164,255,.30); --negfill:rgba(255,171,56,.30);
+  --accent:#5ea4ff; --chip:#1f2838;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",Roboto,Arial,sans-serif;display:flex;flex-direction:column;min-height:100vh}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--chip);border:1px solid var(--line);border-radius:8px;padding:6px 12px}
+button:hover{border-color:var(--accent)}
+header.top{display:flex;align-items:center;gap:14px;padding:10px 18px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+header.top h1{margin:0;font-size:22px;letter-spacing:.5px}
+header.top h1 b{color:var(--orange)} header.top h1 i{font-style:normal;color:var(--gold)}
+header.top .sub{color:var(--muted);font-size:13px}
+.tabs{display:flex;gap:6px;margin-left:auto}
+.tabs button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.tools{display:flex;gap:6px}
+.layout{flex:1;display:flex;min-height:0}
+aside{width:310px;flex:0 0 310px;background:var(--panel);border-right:1px solid var(--line);padding:14px 16px;overflow:auto}
+aside.hide{display:none}
+aside h3{font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin:16px 0 8px}
+aside h3:first-child{margin-top:0}
+.trbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.trbtns button{text-align:left;padding:8px 10px;border-width:2px;line-height:1.25}
+.trbtns button span{display:block;font-family:"Cambria Math",Cambria,Georgia,serif;font-size:16px;margin-top:2px}
+.trbtns button.on{border-color:var(--accent);background:var(--panel);box-shadow:0 0 0 2px var(--accent) inset}
+select{width:100%;padding:7px;border-radius:8px;border:1px solid var(--line);background:var(--chip)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.srow{display:flex;justify-content:space-between;font-family:"Cambria Math",Cambria,Georgia,serif;font-size:17px}
+.play{display:flex;gap:6px;margin-top:8px}
+.play button{flex:1;padding:6px 4px;font-size:13px}
+.play kbd{font-size:11px;opacity:.7}
+.readout{margin-top:14px;background:var(--chip);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px}
+.readout div{display:flex;justify-content:space-between;gap:8px}
+.readout b{font-family:Consolas,monospace;font-weight:600}
+.keys{margin-top:14px;font-size:12px;color:var(--muted)}
+kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;font-family:Consolas,monospace;background:var(--panel)}
+main{flex:1;overflow:auto;padding:16px 20px;min-width:0}
+.formula{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 18px;font-family:"Cambria Math",Cambria,Georgia,serif;font-size:21px;text-align:center}
+.formula .k{color:var(--accent);font-weight:bold;border-bottom:3px solid var(--accent)}
+.formula small{display:block;font-family:"Segoe UI",Roboto,Arial,sans-serif;font-size:13px;color:var(--muted);margin-top:4px}
+.grid4{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px 6px}
+.panel h4{margin:0 0 4px;font-size:15px}
+.panel h4 em{font-style:normal;color:var(--muted);font-weight:normal;font-size:13px}
+.panel canvas{width:100%;height:clamp(200px,30vh,340px);display:block}
+.notes{margin-top:14px;background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:12px;padding:10px 16px}
+.notes h4{margin:4px 0}
+.notes p{margin:6px 0}
+.four-top{display:grid;grid-template-columns:1fr 2fr;gap:14px;align-items:stretch}
+.four-top .panel canvas{height:200px}
+.four-top .intro{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 18px}
+.card4{cursor:pointer}
+.card4:hover{border-color:var(--accent)}
+.card4 .kern{font-family:"Cambria Math",Cambria,Georgia,serif;font-size:18px;float:right}
+.card4 p{margin:2px 0 6px;color:var(--muted);font-size:13px}
+.theory{max-width:1200px}
+.theory .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 20px;margin-bottom:14px}
+.theory h2{margin:6px 0 8px;font-size:20px}
+.theory h3{margin:10px 0 6px;font-size:17px}
+.math{font-family:"Cambria Math",Cambria,Georgia,serif;font-size:17px}
+.eq{font-family:"Cambria Math",Cambria,Georgia,serif;font-size:19px;text-align:center;margin:10px 0;padding:8px;background:var(--chip);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}
+th{background:var(--chip)}
+.tcols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.tcols .card{margin-bottom:0}
+footer{padding:8px 18px;color:var(--muted);font-size:12px;border-top:1px solid var(--line);background:var(--panel);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+footer a{color:var(--accent)}
+@media (max-width:900px){
+  html,body{height:auto}
+  .layout{flex-direction:column;flex:none}
+  main{overflow:visible}
+  aside{width:auto;flex:none;border-right:none;border-bottom:1px solid var(--line)}
+  .grid4,.four-top,.tcols{grid-template-columns:1fr}
+  .tabs{margin-left:0;order:3;width:100%}
+  .tabs button{flex:1}
+  .formula{font-size:17px}
+}
+</style>
+<script type="module" src="/assets/js/site-progress.js"></script>
+</head>
+<body>
+<header class="top">
+  <button id="btnSide" title="Hide / show the control panel (M)">☰</button>
+  <div>
+    <h1><b>INTEGRAL</b> <i>TRANSFORMS</i></h1>
+    <div class="sub">One operation, many views of a function — choose the kernel, choose the view</div>
+  </div>
+  <nav class="tabs">
+    <button data-tab="explore" class="on">Explore</button>
+    <button data-tab="four">Four Views</button>
+    <button data-tab="theory">Theory</button>
+  </nav>
+  <div class="tools">
+    <button id="themeBtn" type="button" title="Light / dark theme">◐ Dark</button>
+    <button id="btnFs" title="Full screen (F)">⛶ Full screen</button>
+  </div>
+</header>
+
+<div class="layout">
+<aside id="side">
+  <h3>1 · Choose the kernel</h3>
+  <div class="trbtns" id="trBtns"></div>
+
+  <h3>2 · Choose the function</h3>
+  <select id="selFn"></select>
+
+  <h3 id="sHead">3 · Move ω</h3>
+  <div class="srow"><span id="sMin"></span><b id="sVal"></b><span id="sMax"></span></div>
+  <input type="range" id="sR" min="0" max="1000" value="500">
+  <div id="partRow" style="margin-top:8px">
+    <label style="font-size:13px;color:var(--muted)">Show part of F(ω)</label>
+    <select id="selPart">
+      <option value="re">Real part</option>
+      <option value="im">Imaginary part</option>
+      <option value="abs">Magnitude |F|</option>
+    </select>
+  </div>
+  <div class="play">
+    <button id="bPlay">▶ Play <kbd>P</kbd></button>
+    <button id="bStep">⏭ Step <kbd>S</kbd></button>
+    <button id="bPause">⏸ Pause <kbd>X</kbd></button>
+  </div>
+  <label style="font-size:13px;color:var(--muted);display:block;margin-top:8px">Sweep speed</label>
+  <input type="range" id="spd" min="0.2" max="4" step="0.1" value="1">
+
+  <div class="readout" id="readout"></div>
+
+  <div class="keys">
+    Keys: <kbd>M</kbd> panel · <kbd>P</kbd> play · <kbd>S</kbd> step · <kbd>X</kbd> pause · <kbd>F</kbd> full screen · <kbd>1</kbd>–<kbd>4</kbd> kernel
+  </div>
+</aside>
+
+<main>
+  <!-- ================= EXPLORE ================= -->
+  <section id="tab-explore">
+    <div class="formula" id="formula"></div>
+    <div class="grid4">
+      <div class="panel"><h4>① Your function <span class="v-f">f(t)</span> <em id="p1note"></em></h4><canvas id="cv1"></canvas></div>
+      <div class="panel"><h4>② The kernel <span id="p2title"></span> <em>— the “lens”</em></h4><canvas id="cv2"></canvas></div>
+      <div class="panel"><h4>③ Multiply: kernel × f <em>— net shaded area = F</em></h4><canvas id="cv3"></canvas></div>
+      <div class="panel"><h4>④ Repeat for every value → <span id="p4title">F(ω)</span></h4><canvas id="cv4"></canvas></div>
+    </div>
+    <div class="notes" id="notes"></div>
+  </section>
+
+  <!-- ================= FOUR VIEWS ================= -->
+  <section id="tab-four" hidden>
+    <div class="four-top">
+      <div class="panel"><h4>The same function f(t) <em id="fourFn"></em></h4><canvas id="cvF0"></canvas></div>
+      <div class="intro">
+        <h3 style="margin:4px 0">One function, four views</h3>
+        <p style="margin:6px 0">Each card below takes the <b>same</b> f(t) (choose it in the panel on the left) and runs it through a different kernel.
+        Nothing about f changes, only the question we ask of it:</p>
+        <p style="margin:6px 0" class="math">Fourier: <i>which frequencies?</i> · Laplace: <i>how does it grow or decay?</i> · Mellin: <i>how does it behave under scaling?</i> · Hankel: <i>what if it is a circular pattern?</i></p>
+        <p style="margin:6px 0;color:var(--muted);font-size:13px">Solid blue = computed numerically in your browser. Dashed orange = closed-form answer (where one exists). Click a card to explore it.</p>
+      </div>
+    </div>
+    <div class="grid4" id="fourGrid"></div>
+  </section>
+
+  <!-- ================= THEORY ================= -->
+  <section id="tab-theory" class="theory" hidden>
+    <div class="card">
+      <h2>The common thread</h2>
+      <p>All four transforms do the same thing: <b>multiply the function by a kernel and integrate</b>.</p>
+      <div class="eq">F(s) = ∫ K(s, t) · f(t) dt</div>
+      <p>For each value of the new variable <i>s</i>, the kernel K(s, t) is a probe — a test shape. The integral measures how much f(t) “looks like” that shape.
+      Collect the answers for every s and you have a new function F(s): the same information as f, but arranged so that some question becomes easy to answer.
+      Change the kernel and you change the question.</p>
+      <table>
+        <tr><th>Transform</th><th>Kernel K</th><th>Range of t</th><th>What it sees</th><th>Where it is used</th></tr>
+        <tr><td><b>Fourier</b></td><td class="math">e<sup>−iωt</sup></td><td>−∞ to ∞</td><td>The frequencies inside a signal</td><td>Audio, images, spectra, vibration analysis</td></tr>
+        <tr><td><b>Laplace</b></td><td class="math">e<sup>−st</sup></td><td>0 to ∞</td><td>Growth, decay and transients; turns ODEs into algebra</td><td>Electrical circuits, control systems</td></tr>
+        <tr><td><b>Mellin</b></td><td class="math">t<sup>s−1</sup></td><td>0 to ∞</td><td>How a function behaves when you scale it</td><td>Scale-invariant patterns, asymptotics, number theory</td></tr>
+        <tr><td><b>Hankel</b> (order 0)</td><td class="math">r J<sub>0</sub>(kr)</td><td>0 to ∞</td><td>Patterns with circular symmetry</td><td>Heat, diffusion and waves in circles; optics</td></tr>
+      </table>
+    </div>
+
+    <div class="tcols">
+      <div class="card">
+        <h2>Fourier transform</h2>
+        <div class="eq">F(ω) = ∫<sub>−∞</sub><sup>∞</sup> f(t) e<sup>−iωt</sup> dt</div>
+        <p><b>Inverse:</b> <span class="math">f(t) = (1/2π) ∫ F(ω) e<sup>iωt</sup> dω</span></p>
+        <p>Since e<sup>−iωt</sup> = cos ωt − i sin ωt, the kernel is a pair of waves at frequency ω. If f contains that frequency, the product stays on one side of the axis and the area is large; otherwise the positive and negative parts cancel.</p>
+        <h3>Key rules</h3>
+        <table>
+          <tr><td>Shift</td><td class="math">f(t − a) → e<sup>−iωa</sup> F(ω)</td></tr>
+          <tr><td>Derivative</td><td class="math">f′(t) → iω F(ω)</td></tr>
+          <tr><td>Scaling</td><td class="math">f(at) → (1/|a|) F(ω/a)</td></tr>
+          <tr><td>Convolution</td><td class="math">f ∗ g → F · G</td></tr>
+        </table>
+        <p><b>Engineering note:</b> the FFT of an accelerometer record is the discrete version of this. Peaks at shaft, gear-mesh and bearing frequencies are the “ω where the kernel lines up”.</p>
+      </div>
+
+      <div class="card">
+        <h2>Laplace transform</h2>
+        <div class="eq">F(s) = ∫<sub>0</sub><sup>∞</sup> f(t) e<sup>−st</sup> dt</div>
+        <p><b>Inverse (Bromwich):</b> <span class="math">f(t) = (1/2πi) ∫<sub>γ−i∞</sub><sup>γ+i∞</sup> F(s) e<sup>st</sup> ds</span></p>
+        <p>The kernel is a fading window. A small s looks far along f; a large s only sees the beginning. With complex s = σ + iω it is a Fourier transform of f(t)e<sup>−σt</sup>, which is why it handles growing signals that Fourier cannot.</p>
+        <h3>Key rules</h3>
+        <table>
+          <tr><td>Derivative</td><td class="math">f′(t) → s F(s) − f(0)</td></tr>
+          <tr><td>Integral</td><td class="math">∫<sub>0</sub><sup>t</sup> f dτ → F(s)/s</td></tr>
+          <tr><td>Exponential shift</td><td class="math">e<sup>at</sup> f(t) → F(s − a)</td></tr>
+          <tr><td>Convolution</td><td class="math">f ∗ g → F · G</td></tr>
+        </table>
+        <p><b>Why ODEs get easy:</b> m x″ + c x′ + k x = u(t) becomes (ms² + cs + k) X(s) = U(s) + initial terms, so X = U / (ms² + cs + k). That ratio is the transfer function of control theory.</p>
+      </div>
+
+      <div class="card">
+        <h2>Mellin transform</h2>
+        <div class="eq">F(s) = ∫<sub>0</sub><sup>∞</sup> t<sup>s−1</sup> f(t) dt</div>
+        <p><b>Inverse:</b> <span class="math">f(t) = (1/2πi) ∫<sub>c−i∞</sub><sup>c+i∞</sup> t<sup>−s</sup> F(s) ds</span></p>
+        <p>Powers of t do not care about units: stretching t by a factor a just multiplies the transform by a<sup>−s</sup>. That makes Mellin the natural tool for scale-invariant problems.</p>
+        <h3>Key rules</h3>
+        <table>
+          <tr><td>Scaling</td><td class="math">f(at) → a<sup>−s</sup> F(s)</td></tr>
+          <tr><td>Power</td><td class="math">t<sup>a</sup> f(t) → F(s + a)</td></tr>
+          <tr><td>Mellin convolution</td><td class="math">∫ f(x) g(t/x) dx/x → F · G</td></tr>
+        </table>
+        <p><b>Famous results:</b> the Mellin transform of e<sup>−t</sup> is the gamma function Γ(s), and</p>
+        <div class="eq">Γ(s) ζ(s) = ∫<sub>0</sub><sup>∞</sup> t<sup>s−1</sup> / (e<sup>t</sup> − 1) dt</div>
+        <p>links it to the Riemann zeta function and number theory.</p>
+      </div>
+
+      <div class="card">
+        <h2>Hankel transform (order 0)</h2>
+        <div class="eq">F(k) = ∫<sub>0</sub><sup>∞</sup> f(r) J<sub>0</sub>(kr) r dr</div>
+        <p><b>Inverse:</b> it is its own inverse — <span class="math">f(r) = ∫<sub>0</sub><sup>∞</sup> F(k) J<sub>0</sub>(kr) k dk</span></p>
+        <p>J<sub>0</sub> is the Bessel function: a ripple spreading out from a centre, the circular version of a cosine. The extra factor r is the circumference of each ring, the “dA” of polar coordinates.</p>
+        <h3>Key facts</h3>
+        <table>
+          <tr><td>2-D Fourier link</td><td class="math">∬ f(r) e<sup>−i k·x</sup> dA = 2π F(k)</td></tr>
+          <tr><td>Laplacian</td><td class="math">f″ + f′/r → −k² F(k)</td></tr>
+          <tr><td>Gaussian</td><td class="math">e<sup>−r²/2</sup> → e<sup>−k²/2</sup></td></tr>
+          <tr><td>Disc of radius 1</td><td class="math">→ J<sub>1</sub>(k)/k (the Airy pattern)</td></tr>
+        </table>
+        <p><b>Use:</b> heat flow in a circular plate, diffusion from a point, a vibrating drum, the diffraction pattern of a circular aperture.</p>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h2>How they connect</h2>
+      <table>
+        <tr><th>Link</th><th>Relation</th></tr>
+        <tr><td>Laplace → Fourier</td><td>For f(t) = 0 when t &lt; 0, put s = iω: the Laplace transform becomes the Fourier transform.</td></tr>
+        <tr><td>Mellin → Laplace</td><td>Substitute t = e<sup>−x</sup>: the Mellin transform of f is the two-sided Laplace transform of f(e<sup>−x</sup>).</td></tr>
+        <tr><td>Hankel → Fourier</td><td>For a circularly symmetric 2-D function, the 2-D Fourier transform reduces to 2π × the Hankel transform.</td></tr>
+        <tr><td>All four</td><td>Linear, and each turns one hard operation (derivative, scaling, a Laplacian, a convolution) into a simple product. That is the whole point of choosing the kernel.</td></tr>
+      </table>
+      <p style="color:var(--muted);font-size:13px">Numerical note for the Explore tab: integrals are evaluated with the trapezoidal rule on a fine grid (Fourier on −25…25, Laplace and Hankel on 0…40; Mellin is done in log-time u = ln t with a small-t correction). The “exact” value is the closed form, so the difference shown is the numerical error.</p>
+    </div>
+  </section>
+</main>
+</div>
+
+<footer>
+  <span>K Vijay Anand · <a href="/tools/">Tools</a> · <a href="/">haivijayanand.github.io</a></span>
+  <span>Integral Transforms Explorer v1.0.1</span>
+</footer>
+
+<script>
+"use strict";
+const VERSION = "1.0.1";
+const $ = id => document.getElementById(id);
+
+/* ---------------- special functions ---------------- */
+function gamma(z){
+  if (z < 0.5) return Math.PI / (Math.sin(Math.PI*z) * gamma(1-z));
+  z -= 1;
+  const c=[0.99999999999980993,676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+  let x=c[0]; for(let i=1;i<9;i++) x+=c[i]/(z+i);
+  const t=z+7.5;
+  return Math.sqrt(2*Math.PI)*Math.pow(t,z+0.5)*Math.exp(-t)*x;
+}
+function J0(x){
+  const ax=Math.abs(x);
+  if(ax<8){
+    const y=x*x;
+    const a1=57568490574.0+y*(-13362590354.0+y*(651619640.7+y*(-11214424.18+y*(77392.33017+y*(-184.9052456)))));
+    const a2=57568490411.0+y*(1029532985.0+y*(9494680.718+y*(59272.64853+y*(267.8532712+y))));
+    return a1/a2;
+  }
+  const z=8/ax, y=z*z, xx=ax-0.785398164;
+  const b1=1.0+y*(-0.1098628627e-2+y*(0.2734510407e-4+y*(-0.2073370639e-5+y*0.2093887211e-6)));
+  const b2=-0.1562499995e-1+y*(0.1430488765e-3+y*(-0.6911147651e-5+y*(0.7621095161e-6-y*0.934935152e-7)));
+  return Math.sqrt(0.636619772/ax)*(Math.cos(xx)*b1-z*Math.sin(xx)*b2);
+}
+function J1(x){
+  const ax=Math.abs(x);
+  if(ax<8){
+    const y=x*x;
+    const a1=x*(72362614232.0+y*(-7895059235.0+y*(242396853.1+y*(-2972611.439+y*(15704.48260+y*(-30.16036606))))));
+    const a2=144725228442.0+y*(2300535178.0+y*(18583304.74+y*(99447.43394+y*(376.9991397+y))));
+    return a1/a2;
+  }
+  const z=8/ax, y=z*z, xx=ax-2.356194491;
+  const b1=1.0+y*(0.183105e-2+y*(-0.3516396496e-4+y*(0.2457520174e-5+y*(-0.240337019e-6))));
+  const b2=0.04687499995+y*(-0.2002690873e-3+y*(0.8449199096e-5+y*(-0.88228987e-6+y*0.105787412e-6)));
+  const ans=Math.sqrt(0.636619772/ax)*(Math.cos(xx)*b1-z*Math.sin(xx)*b2);
+  return x<0?-ans:ans;
+}
+function erfc(x){
+  const z=Math.abs(x), t=1/(1+0.5*z);
+  const r=t*Math.exp(-z*z-1.26551223+t*(1.00002368+t*(0.37409196+t*(0.09678418+t*(-0.18628806+t*(0.27886807+t*(-1.13520398+t*(1.48851587+t*(-0.82215223+t*0.17087277)))))))));
+  return x>=0?r:2-r;
+}
+
+/* ---------------- functions f(t) ---------------- */
+const FN = {
+  gauss:{name:"Gaussian bump",          html:v=>`e<sup>−${v}²/2</sup>`,                      f:t=>Math.exp(-t*t/2)},
+  exp:  {name:"Exponential decay",      html:v=>`e<sup>−|${v}|</sup>`,                       f:t=>Math.exp(-Math.abs(t))},
+  rect: {name:"Rectangular pulse",      html:v=>`1 for |${v}| ≤ 1, else 0`,                   f:t=>{const a=Math.abs(t); return Math.abs(a-1)<1e-9?0.5:(a<1?1:0);}},
+  tex:  {name:"Rise and fall",          html:v=>`|${v}| e<sup>−|${v}|</sup>`,                 f:t=>{const a=Math.abs(t); return a*Math.exp(-a);}},
+  dcos: {name:"Damped cosine (ω₀ = 3)", html:v=>`e<sup>−0.4|${v}|</sup> cos 3${v}`,           f:t=>Math.exp(-0.4*Math.abs(t))*Math.cos(3*t)},
+  tones:{name:"Two tones (ω = 2 and 5)",html:v=>`(cos 2${v} + 0.6 cos 5${v}) e<sup>−${v}²/18</sup>`, f:t=>(Math.cos(2*t)+0.6*Math.cos(5*t))*Math.exp(-t*t/18)}
+};
+
+/* ---------------- transforms ---------------- */
+const TR = {
+  fourier:{name:"Fourier", sv:"ω", tv:"t", smin:-8, smax:8, s0:3, disp:[-10,10], cls:"Fourier",
+    kernelHTML:(s,t)=>`e<sup>−i${s}${t}</sup>`, lim:["−∞","∞"],
+    sees:"the frequencies inside a signal", use:"audio, images and spectra",
+    notes:`<h4>What to look for — Fourier</h4>
+      <p>The kernel is a cosine (real part) and a minus-sine (imaginary part) at frequency ω. Choose <b>Damped cosine</b> and drag ω towards 3: the kernel lines up with the wiggles of f, the product stays mostly <b>blue (above the axis)</b> and the area, F(ω), peaks. Away from 3, the blue and orange areas cancel and F(ω) falls to almost zero.</p>
+      <p>Try <b>Two tones</b>: two peaks appear at ω = 2 and ω = 5, with heights in the ratio 1 : 0.6. Try the <b>Rectangular pulse</b>: a sharp-edged pulse needs many frequencies, so F(ω) = 2 sin ω / ω spreads out with side-lobes.</p>`},
+  laplace:{name:"Laplace", sv:"s", tv:"t", smin:0.05, smax:5, s0:1, disp:[0,10], cls:"Laplace",
+    kernelHTML:(s,t)=>`e<sup>−${s}${t}</sup>`, lim:["0","∞"],
+    sees:"growth, decay and transients", use:"circuits, control, differential equations",
+    notes:`<h4>What to look for — Laplace</h4>
+      <p>The kernel e<sup>−st</sup> is a fading window that starts at 1. With a <b>small s</b> the window is long and F(s) adds up nearly the whole of f; with a <b>large s</b> it only sees the start, so F(s) ≈ f(0)/s.</p>
+      <p>Choose <b>Exponential decay</b>: F(s) = 1/(s + 1). The pole at s = −1 is the decay rate of the signal; reading poles is how circuit and control engineers read a transient. Choose <b>Damped cosine</b>: F(s) = (s + 0.4)/((s + 0.4)² + 9) holds both the decay (0.4) and the frequency (3).</p>
+      <p style="color:var(--muted);font-size:13px">Only the t ≥ 0 part of f is used. Here s is real; for complex s = σ + iω this becomes a Fourier transform of f(t)e<sup>−σt</sup>.</p>`},
+  mellin:{name:"Mellin", sv:"s", tv:"t", smin:0.3, smax:5, s0:2, disp:[0,6], cls:"Mellin",
+    kernelHTML:(s,t)=>`${t}<sup>${s}−1</sup>`, lim:["0","∞"],
+    sees:"how a function behaves when you scale it", use:"scale-invariant patterns, number theory",
+    notes:`<h4>What to look for — Mellin</h4>
+      <p>The kernel t<sup>s−1</sup> weighs small and large t differently as s changes: s &lt; 1 stresses the region near t = 0, large s stresses the tail. Because powers have no built-in unit, stretching f(t) → f(at) only multiplies F(s) by a<sup>−s</sup>.</p>
+      <p>Choose <b>Exponential decay</b> (e<sup>−t</sup> for t ≥ 0): the result is the <b>gamma function Γ(s)</b>, so at s = 5 you get Γ(5) = 4! = 24. Choose <b>Rectangular pulse</b>: F(s) = 1/s.</p>
+      <p style="color:var(--muted);font-size:13px">Only the t ≥ 0 part of f is used. For s &lt; 1 the kernel is infinite at t = 0 but still integrable; the plot is clipped there.</p>`},
+  hankel:{name:"Hankel", sv:"k", tv:"r", smin:0, smax:10, s0:2, disp:[0,10], cls:"Hankel",
+    kernelHTML:(s,t)=>`${t} J<sub>0</sub>(${s}${t})`, lim:["0","∞"],
+    sees:"patterns with circular symmetry", use:"heat, diffusion and waves in circles",
+    notes:`<h4>What to look for — Hankel</h4>
+      <p>Read f(r) as a circular pattern, such as the temperature on a plate as a function of the distance r from the centre. The kernel r J<sub>0</sub>(kr) is a circular ripple of “radial frequency” k, times r for the size of each ring.</p>
+      <p>Choose <b>Gaussian bump</b>: it transforms into itself, e<sup>−k²/2</sup>, just as in Fourier. Choose <b>Rectangular pulse</b> (a disc of radius 1): you get J<sub>1</sub>(k)/k, the Airy pattern seen when light passes through a round hole.</p>
+      <p style="color:var(--muted);font-size:13px">The Hankel transform is the 2-D Fourier transform of a circularly symmetric pattern (divided by 2π).</p>`}
+};
+const TR_KEYS = ["fourier","laplace","mellin","hankel"];
+
+/* exact closed forms (Fourier ones are real: all f are even) */
+const SQ2PI=Math.sqrt(2*Math.PI);
+const EX = {
+  fourier:{
+    gauss:w=>SQ2PI*Math.exp(-w*w/2),
+    exp:w=>2/(1+w*w),
+    rect:w=>Math.abs(w)<1e-9?2:2*Math.sin(w)/w,
+    tex:w=>2*(1-w*w)/Math.pow(1+w*w,2),
+    dcos:w=>{const a=.4,b=3;return a/(a*a+(w-b)**2)+a/(a*a+(w+b)**2);},
+    tones:w=>{const G=x=>3*SQ2PI*Math.exp(-4.5*x*x);return .5*(G(w-2)+G(w+2))+.3*(G(w-5)+G(w+5));}
+  },
+  laplace:{
+    gauss:s=>Math.sqrt(Math.PI/2)*Math.exp(s*s/2)*erfc(s/Math.SQRT2),
+    exp:s=>1/(s+1),
+    rect:s=>(1-Math.exp(-s))/s,
+    tex:s=>1/((s+1)**2),
+    dcos:s=>{const a=.4,b=3;return (s+a)/((s+a)**2+b*b);},
+    tones:null
+  },
+  mellin:{
+    gauss:s=>Math.pow(2,s/2-1)*gamma(s/2),
+    exp:s=>gamma(s),
+    rect:s=>1/s,
+    tex:s=>gamma(s+1),
+    dcos:s=>{const a=.4,b=3;return gamma(s)*Math.pow(a*a+b*b,-s/2)*Math.cos(s*Math.atan2(b,a));},
+    tones:null
+  },
+  hankel:{
+    gauss:k=>Math.exp(-k*k/2),
+    exp:k=>Math.pow(1+k*k,-1.5),
+    rect:k=>k<1e-9?0.5:J1(k)/k,
+    tex:k=>(2-k*k)/Math.pow(1+k*k,2.5),
+    dcos:null, tones:null
+  }
+};
+
+/* ---------------- numerical integration (trapezoid on cached grids) ---------------- */
+const GRID = {
+  fourier:{a:-25,b:25,N:5000},
+  laplace:{a:0,b:40,N:4000},
+  mellin:{a:-14,b:-14+0.002*9600,N:9600},   // u = ln t, t up to about 180
+  hankel:{a:0,b:40,N:6000}
+};
+const gridCache = {};
+function getGrid(tr,fn){
+  const key=tr+"|"+fn;
+  if(gridCache[key]) return gridCache[key];
+  const g=GRID[tr], f=FN[fn].f, h=(g.b-g.a)/g.N;
+  const T=new Float64Array(g.N+1), V=new Float64Array(g.N+1);
+  for(let i=0;i<=g.N;i++){
+    const x=g.a+i*h, w=(i===0||i===g.N)?0.5:1;
+    T[i]=x;
+    if(tr==="mellin") V[i]=w*f(Math.exp(x));
+    else if(tr==="hankel") V[i]=w*f(x)*x;
+    else V[i]=w*f(x);
+  }
+  return gridCache[key]={T,V,h,f0:f(0),u0:g.a};
+}
+function integ(tr,fn,s){
+  const G=getGrid(tr,fn), T=G.T, V=G.V, n=T.length;
+  let re=0, im=0;
+  if(tr==="fourier"){
+    for(let i=0;i<n;i++){ re+=V[i]*Math.cos(s*T[i]); im-=V[i]*Math.sin(s*T[i]); }
+  } else if(tr==="laplace"){
+    for(let i=0;i<n;i++) re+=V[i]*Math.exp(-s*T[i]);
+  } else if(tr==="mellin"){
+    for(let i=0;i<n;i++) re+=V[i]*Math.exp(s*T[i]);
+    re = re*G.h + G.f0*Math.exp(s*G.u0)/s;   // add ∫0^t0 t^(s-1) f(0) dt
+    return {re, im:0};
+  } else {
+    for(let i=0;i<n;i++) re+=V[i]*J0(s*T[i]);
+  }
+  return {re:re*G.h, im:im*G.h};
+}
+const curveCache = {};
+function getCurve(tr,fn){
+  const key=tr+"|"+fn;
+  if(curveCache[key]) return curveCache[key];
+  const T=TR[tr], M=240, S=[], R=[], I=[];
+  for(let j=0;j<=M;j++){
+    const s=T.smin+(T.smax-T.smin)*j/M, v=integ(tr,fn,s);
+    S.push(s); R.push(v.re); I.push(v.im);
+  }
+  return curveCache[key]={S,R,I};
+}
+
+/* ---------------- kernel & sampling for display ---------------- */
+function kernel(tr,s,t){
+  switch(tr){
+    case "fourier": return [Math.cos(s*t), -Math.sin(s*t)];
+    case "laplace": return [Math.exp(-s*t),0];
+    case "mellin":  return [Math.pow(t,s-1),0];
+    case "hankel":  return [t*J0(s*t),0];
+  }
+}
+function sampleX(tr,n=700){
+  const [a,b]=TR[tr].disp, start=(tr==="mellin")?0.002:a, xs=[];
+  for(let i=0;i<=n;i++) xs.push(start+(b-start)*i/n);
+  return xs;
+}
+
+/* ---------------- plotting ---------------- */
+function css(name){ return getComputedStyle(document.body).getPropertyValue(name).trim(); }
+function niceTicks(a,b,n){
+  const span=b-a; if(!(span>0)) return [a];
+  const s0=span/n, mag=Math.pow(10,Math.floor(Math.log10(s0))), r=s0/mag;
+  const step=(r<1.5?1:r<3?2:r<7?5:10)*mag, out=[];
+  for(let v=Math.ceil(a/step)*step; v<=b+step*1e-6; v+=step) out.push(Math.abs(v)<step*1e-6?0:v);
+  return out;
+}
+function fmtTick(v){ const a=Math.abs(v); if(a!==0&&(a>=1e4||a<1e-3)) return v.toExponential(0); return String(+v.toPrecision(4)); }
+function rangeOf(arrs,robust){
+  let vals=[];
+  arrs.forEach(a=>a.forEach(v=>{ if(isFinite(v)) vals.push(v); }));
+  if(!vals.length) return [-1,1];
+  let lo,hi;
+  if(robust){ vals.sort((p,q)=>p-q); lo=vals[Math.floor(vals.length*0.004)]; hi=vals[Math.ceil(vals.length*0.996)-1]; }
+  else { lo=Math.min(...vals); hi=Math.max(...vals); }
+  lo=Math.min(lo,0); hi=Math.max(hi,0);
+  if(hi-lo<1e-9){ hi+=1; lo-=1; }
+  const pad=(hi-lo)*0.08;
+  return [lo-(lo<0?pad:0), hi+pad];
+}
+function drawPlot(cv,cfg){
+  const dpr=window.devicePixelRatio||1, W=cv.clientWidth, H=cv.clientHeight;
+  if(!W||!H) return;
+  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){ cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); }
+  const g=cv.getContext("2d"); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H);
+  const ink=css("--ink"), muted=css("--muted"), grid=css("--grid"), axis=css("--axis");
+  const m={l:54,r:12,t:10,b:30}, pw=W-m.l-m.r, ph=H-m.t-m.b;
+  const [x0,x1]=cfg.xr, [y0,y1]=cfg.yr;
+  const X=x=>m.l+(x-x0)/(x1-x0)*pw, Y=y=>m.t+(1-(y-y0)/(y1-y0))*ph;
+  const yc=y=>Y(Math.max(y0-(y1-y0)*5,Math.min(y1+(y1-y0)*5,y)));
+  g.font="11px Segoe UI, Roboto, Arial, sans-serif"; g.lineWidth=1;
+  // grid + tick labels
+  g.strokeStyle=grid; g.fillStyle=muted; g.textAlign="center"; g.textBaseline="top";
+  niceTicks(x0,x1,Math.max(3,Math.floor(pw/80))).forEach(v=>{ const px=X(v); g.beginPath(); g.moveTo(px,m.t); g.lineTo(px,m.t+ph); g.stroke(); g.fillText(fmtTick(v),px,m.t+ph+4); });
+  g.textAlign="right"; g.textBaseline="middle";
+  niceTicks(y0,y1,Math.max(3,Math.floor(ph/45))).forEach(v=>{ const py=Y(v); g.beginPath(); g.moveTo(m.l,py); g.lineTo(m.l+pw,py); g.stroke(); g.fillText(fmtTick(v),m.l-5,py); });
+  // axes
+  g.strokeStyle=axis; g.lineWidth=1.3;
+  if(y0<0&&y1>0){ g.beginPath(); g.moveTo(m.l,Y(0)); g.lineTo(m.l+pw,Y(0)); g.stroke(); }
+  if(x0<0&&x1>0){ g.beginPath(); g.moveTo(X(0),m.t); g.lineTo(X(0),m.t+ph); g.stroke(); }
+  g.strokeRect(m.l,m.t,pw,ph);
+  // axis label
+  if(cfg.xlabel){ g.fillStyle=ink; g.textAlign="right"; g.textBaseline="bottom"; g.font="italic 13px Cambria, Georgia, serif"; g.fillText(cfg.xlabel,m.l+pw-2,m.t+ph-3); g.font="11px Segoe UI, Roboto, Arial, sans-serif"; }
+  g.save(); g.beginPath(); g.rect(m.l,m.t,pw,ph); g.clip();
+  (cfg.series||[]).forEach(sr=>{
+    const xs=sr.x, ys=sr.y;
+    if(sr.fill){
+      const zy=Math.max(m.t,Math.min(m.t+ph,Y(0)));
+      const p=new Path2D(); p.moveTo(X(xs[0]),zy);
+      for(let i=0;i<xs.length;i++) if(isFinite(ys[i])) p.lineTo(X(xs[i]),yc(ys[i]));
+      p.lineTo(X(xs[xs.length-1]),zy); p.closePath();
+      g.save(); g.beginPath(); g.rect(m.l,m.t,pw,zy-m.t); g.clip(); g.fillStyle=css("--posfill"); g.fill(p); g.restore();
+      g.save(); g.beginPath(); g.rect(m.l,zy,pw,m.t+ph-zy); g.clip(); g.fillStyle=css("--negfill"); g.fill(p); g.restore();
+    }
+    g.strokeStyle=sr.color; g.lineWidth=sr.w||2.6; g.setLineDash(sr.dash||[]); g.lineJoin="round";
+    g.beginPath(); let pen=false;
+    for(let i=0;i<xs.length;i++){
+      if(!isFinite(ys[i])){ pen=false; continue; }
+      const px=X(xs[i]), py=yc(ys[i]);
+      if(!pen){ g.moveTo(px,py); pen=true; } else g.lineTo(px,py);
+    }
+    g.stroke(); g.setLineDash([]);
+  });
+  if(cfg.vline!=null){ g.strokeStyle=ink; g.globalAlpha=.55; g.lineWidth=1.5; g.setLineDash([4,4]); g.beginPath(); g.moveTo(X(cfg.vline),m.t); g.lineTo(X(cfg.vline),m.t+ph); g.stroke(); g.setLineDash([]); g.globalAlpha=1; }
+  if(cfg.point){ const px=X(cfg.point.x), py=yc(cfg.point.y); g.fillStyle=css("--panel"); g.strokeStyle=ink; g.lineWidth=2.5; g.beginPath(); g.arc(px,py,6.5,0,7); g.fill(); g.stroke(); g.fillStyle=ink; g.beginPath(); g.arc(px,py,2.5,0,7); g.fill(); }
+  g.restore();
+  // legend
+  if(cfg.legend&&cfg.legend.length){
+    g.font="12px Segoe UI, Roboto, Arial, sans-serif"; g.textAlign="left"; g.textBaseline="middle";
+    const wmax=Math.max(...cfg.legend.map(l=>g.measureText(l.label).width));
+    const bx=m.l+pw-wmax-46, lh=17, bh=cfg.legend.length*lh+6;
+    g.fillStyle=css("--panel"); g.globalAlpha=.88; g.fillRect(bx-4,m.t+4,wmax+44,bh); g.globalAlpha=1;
+    cfg.legend.forEach((l,i)=>{
+      const yy=m.t+4+lh*(i+.5)+3;
+      if(l.box){ g.fillStyle=l.color; g.fillRect(bx,yy-5,26,10); }
+      else { g.strokeStyle=l.color; g.lineWidth=l.w||2.6; g.setLineDash(l.dash||[]); g.beginPath(); g.moveTo(bx,yy); g.lineTo(bx+26,yy); g.stroke(); g.setLineDash([]); }
+      g.fillStyle=ink; g.fillText(l.label,bx+32,yy);
+    });
+  }
+}
+
+/* ---------------- state ---------------- */
+const state = { tr:"fourier", fn:"dcos", part:"re", playing:false, speed:1, tab:"explore", s:{} };
+TR_KEYS.forEach(k=>state.s[k]=TR[k].s0);
+
+function fmtN(v){
+  if(!isFinite(v)) return "—";
+  if(Math.abs(v)<1e-9) v=0;
+  const a=Math.abs(v);
+  if(a!==0&&(a<1e-4||a>=1e5)) return v.toExponential(3);
+  return v.toFixed(4);
+}
+function partOf(re,im){ return state.part==="re"?re:state.part==="im"?im:Math.hypot(re,im); }
+function exactPart(fx,s){ if(!fx) return NaN; const v=fx(s); return state.part==="re"?v:state.part==="im"?0:Math.abs(v); }
+
+/* ---------------- UI build ---------------- */
+function buildUI(){
+  const tb=$("trBtns");
+  TR_KEYS.forEach((k,i)=>{
+    const T=TR[k], b=document.createElement("button");
+    b.dataset.tr=k; b.title=`${T.name} (${i+1})`;
+    b.innerHTML=`<b>${T.name}</b><span>${T.kernelHTML(T.sv,T.tv)}</span>`;
+    b.onclick=()=>setTr(k);
+    tb.appendChild(b);
+  });
+  const sel=$("selFn");
+  Object.entries(FN).forEach(([k,F])=>{ const o=document.createElement("option"); o.value=k; o.textContent=F.name; sel.appendChild(o); });
+  sel.value=state.fn;
+  sel.onchange=()=>{ state.fn=sel.value; refresh(); };
+  $("selPart").onchange=e=>{ state.part=e.target.value; refresh(); };
+  $("sR").oninput=e=>{ const T=TR[state.tr]; state.s[state.tr]=T.smin+(T.smax-T.smin)*e.target.value/1000; drawExplore(); };
+  $("spd").oninput=e=>state.speed=+e.target.value;
+  $("bPlay").onclick=play; $("bPause").onclick=pause; $("bStep").onclick=step;
+  document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+  $("btnSide").onclick=toggleSide;
+  $("themeBtn").onclick=toggleTheme;
+  $("btnFs").onclick=toggleFs;
+
+  // four-views cards
+  const fg=$("fourGrid");
+  TR_KEYS.forEach(k=>{
+    const T=TR[k], d=document.createElement("div");
+    d.className="panel card4"; d.onclick=()=>{ setTr(k); setTab("explore"); };
+    d.innerHTML=`<h4>${T.name} <span class="kern">${T.kernelHTML(T.sv,T.tv)}</span></h4><p>Sees ${T.sees} · ${T.use}</p><canvas id="cv4_${k}"></canvas>`;
+    fg.appendChild(d);
+  });
+}
+
+function setTr(k){ state.tr=k; refresh(); }
+function setTab(t){
+  state.tab=t;
+  document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));
+  ["explore","four","theory"].forEach(x=>$("tab-"+x).hidden=(x!==t));
+  refresh();
+}
+function refresh(){
+  const T=TR[state.tr];
+  document.querySelectorAll("#trBtns button").forEach(b=>b.classList.toggle("on",b.dataset.tr===state.tr));
+  $("sHead").innerHTML=`3 · Move <span style="text-transform:none">${T.sv}</span>`;
+  $("sMin").textContent=T.smin; $("sMax").textContent=T.smax;
+  $("partRow").style.display=state.tr==="fourier"?"":"none";
+  if(state.tr!=="fourier") state.part="re"; else state.part=$("selPart").value;
+  $("notes").innerHTML=T.notes;
+  if(state.tab==="explore") drawExplore();
+  if(state.tab==="four") drawFour();
+}
+
+/* ---------------- draw explore ---------------- */
+function drawExplore(){
+  const tr=state.tr, T=TR[tr], fn=state.fn, F=FN[fn], s=state.s[tr];
+  $("sR").value=Math.round((s-T.smin)/(T.smax-T.smin)*1000);
+  $("sVal").textContent=`${T.sv} = ${s.toFixed(2)}`;
+  const tv=T.tv, sv=T.sv;
+  $("formula").innerHTML=`F(${sv}) = ∫<sub>${T.lim[0]}</sub><sup>${T.lim[1]}</sup> <span class="k">${T.kernelHTML(sv,tv)}</span> · f(${tv}) d${tv}`+
+    ` &nbsp; with &nbsp; f(${tv}) = ${F.html(tv)}<small>${T.name}: the kernel sees ${T.sees}</small>`;
+  document.querySelector(".v-f").textContent=`f(${tv})`;
+  $("p1note").textContent = tr==="fourier" ? "" : `— only ${tv} ≥ 0 is used`;
+  $("p2title").innerHTML=`K(${sv}, ${tv}) = ${T.kernelHTML(sv,tv)} at ${sv} = ${s.toFixed(2)}`;
+  $("p4title").textContent = tr==="fourier" ? ({re:"Re F(ω)",im:"Im F(ω)",abs:"|F(ω)|"})[state.part] : `F(${sv})`;
+
+  const blue=css("--blue"), orange=css("--orange"), muted=css("--muted");
+  const xs=sampleX(tr);
+  // 1: f
+  const fy=xs.map(F.f);
+  drawPlot($("cv1"),{xr:T.disp, yr:rangeOf([fy],false), xlabel:tv,
+    series:[{x:xs,y:fy,color:blue,w:3}], legend:[{label:`f(${tv})`,color:blue}]});
+  // 2: kernel
+  const kr=[], ki=[];
+  xs.forEach(t=>{ const k=kernel(tr,s,t); kr.push(k[0]); ki.push(k[1]); });
+  const ser2=[{x:xs,y:kr,color:blue,w:2.8}], leg2=[];
+  if(tr==="fourier"){ ser2.push({x:xs,y:ki,color:orange,w:2.4,dash:[7,5]}); leg2.push({label:`Re: cos ${sv}${tv}`,color:blue},{label:`Im: −sin ${sv}${tv}`,color:orange,dash:[7,5]}); }
+  else leg2.push({label:"K",color:blue});
+  drawPlot($("cv2"),{xr:T.disp, yr:rangeOf(tr==="fourier"?[kr,ki]:[kr],true), xlabel:tv, series:ser2, legend:leg2});
+  // 3: product
+  const pr=xs.map((t,i)=>kr[i]*fy[i]), pi=xs.map((t,i)=>ki[i]*fy[i]);
+  let prodMain=pr, prodLabel="K · f";
+  if(tr==="fourier"&&state.part==="im"){ prodMain=pi; prodLabel="Im(K) · f"; }
+  else if(tr==="fourier") prodLabel="Re(K) · f";
+  const ser3=[{x:xs,y:prodMain,color:blue,w:2.4,fill:true}];
+  const leg3=[{label:"area above axis (+)",color:css("--posfill"),box:true},{label:"area below axis (−)",color:css("--negfill"),box:true},{label:prodLabel,color:blue}];
+  if(tr==="fourier"&&state.part==="abs"){ ser3.push({x:xs,y:pi,color:muted,w:2,dash:[6,4]}); leg3.push({label:"Im(K) · f",color:muted,dash:[6,4]}); }
+  drawPlot($("cv3"),{xr:T.disp, yr:rangeOf(ser3.map(q=>q.y),true), xlabel:tv, series:ser3, legend:leg3});
+  // 4: F curve
+  const C=getCurve(tr,fn), fx=EX[tr][fn];
+  const cy=C.S.map((v,i)=>partOf(C.R[i],C.I[i]));
+  const ser4=[{x:C.S,y:cy,color:blue,w:3}], leg4=[{label:"numerical",color:blue}];
+  let ey=null;
+  if(fx){ ey=C.S.map(v=>exactPart(fx,v)); ser4.push({x:C.S,y:ey,color:orange,w:2.4,dash:[8,6]}); leg4.push({label:"closed form",color:orange,dash:[8,6]}); }
+  const now=integ(tr,fn,s), nowV=partOf(now.re,now.im);
+  drawPlot($("cv4"),{xr:[T.smin,T.smax], yr:rangeOf([cy],false), xlabel:sv, series:ser4, legend:leg4, vline:s, point:{x:s,y:nowV}});
+
+  // readout
+  let html=`<div><span>${sv}</span><b>${s.toFixed(3)}</b></div>`;
+  if(tr==="fourier") html+=`<div><span>F(ω) numeric</span><b>${fmtN(now.re)} ${now.im< -5e-5?"−":"+"} ${fmtN(Math.abs(now.im))} i</b></div>`;
+  else html+=`<div><span>F(${sv}) numeric</span><b>${fmtN(now.re)}</b></div>`;
+  if(fx){
+    const ex=fx(s);
+    html+=`<div><span>closed form</span><b>${fmtN(ex)}</b></div><div><span>difference</span><b>${fmtN(Math.abs(ex-now.re)+Math.abs(tr==="fourier"?now.im:0))}</b></div>`;
+  } else html+=`<div><span>closed form</span><b style="font-family:inherit;font-weight:normal;color:var(--muted)">not shown for this pair</b></div>`;
+  html+=`<div style="margin-top:6px;color:var(--muted);font-size:12.5px;display:block">Blue area minus orange area in panel ③ = the dot in panel ④.</div>`;
+  $("readout").innerHTML=html;
+}
+
+/* ---------------- draw four views ---------------- */
+function drawFour(){
+  const F=FN[state.fn], blue=css("--blue"), orange=css("--orange");
+  $("fourFn").innerHTML=`— f(t) = ${F.html("t")}`;
+  const xs=[]; for(let i=0;i<=600;i++) xs.push(-8+16*i/600);
+  const fy=xs.map(F.f);
+  drawPlot($("cvF0"),{xr:[-8,8],yr:rangeOf([fy],false),xlabel:"t",series:[{x:xs,y:fy,color:blue,w:3}]});
+  TR_KEYS.forEach(k=>{
+    const T=TR[k], C=getCurve(k,state.fn), fx=EX[k][state.fn];
+    const ser=[{x:C.S,y:C.R,color:blue,w:3}], leg=[{label:k==="fourier"?"Re F(ω)":`F(${T.sv})`,color:blue}];
+    if(fx){ ser.push({x:C.S,y:C.S.map(fx),color:orange,w:2.4,dash:[8,6]}); leg.push({label:"closed form",color:orange,dash:[8,6]}); }
+    drawPlot($("cv4_"+k),{xr:[T.smin,T.smax],yr:rangeOf([C.R],false),xlabel:T.sv,series:ser,legend:leg});
+  });
+}
+
+/* ---------------- sweep animation ---------------- */
+let rafId=null;
+function stepSize(){ const T=TR[state.tr]; return (T.smax-T.smin)/200; }
+function advance(d){
+  const T=TR[state.tr]; let s=state.s[state.tr]+d;
+  if(s>T.smax) s=T.smin;
+  state.s[state.tr]=s;
+  if(state.tab!=="explore") setTab("explore"); else drawExplore();
+}
+function loop(){ if(!state.playing) return; advance(stepSize()*0.5*state.speed); rafId=requestAnimationFrame(loop); }
+function play(){ if(state.playing) return; state.playing=true; loop(); }
+function pause(){ state.playing=false; if(rafId) cancelAnimationFrame(rafId); }
+function step(){ pause(); advance(stepSize()); }
+
+/* ---------------- side, theme, full screen ---------------- */
+function toggleSide(){ $("side").classList.toggle("hide"); requestAnimationFrame(refresh); }
+function isDarkNow(){ return document.documentElement.getAttribute("data-theme")==="dark"; }
+function showTheme(){ $("themeBtn").textContent=isDarkNow()?"◐ Light":"◐ Dark"; refresh(); }
+function toggleTheme(){
+  const t=isDarkNow()?"light":"dark";
+  if(window.SiteTheme) window.SiteTheme.set(t); else document.documentElement.setAttribute("data-theme",t);
+  showTheme();
+}
+new MutationObserver(()=>showTheme()).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+function toggleFs(){
+  try{
+    if(!document.fullscreenElement) document.documentElement.requestFullscreen();
+    else document.exitFullscreen();
+  }catch(e){}
+}
+document.addEventListener("fullscreenchange",()=>{ $("btnFs").textContent=document.fullscreenElement?"⛶ Exit full screen":"⛶ Full screen"; });
+
+document.addEventListener("keydown",e=>{
+  if(e.ctrlKey||e.altKey||e.metaKey) return;
+  const tag=(e.target.tagName||"").toLowerCase();
+  if(tag==="input"&&e.target.type==="text") return;
+  const k=e.key.toLowerCase();
+  if(k==="m") toggleSide();
+  else if(k==="p") play();
+  else if(k==="x") pause();
+  else if(k==="s") step();
+  else if(k==="f") toggleFs();
+  else if(["1","2","3","4"].includes(k)) setTr(TR_KEYS[+k-1]);
+  else return;
+  e.preventDefault();
+});
+
+let rzT=null;
+window.addEventListener("resize",()=>{ clearTimeout(rzT); rzT=setTimeout(refresh,80); });
+
+/* ---------------- start ---------------- */
+buildUI();
+showTheme();
+</script>
+</body>
+</html>

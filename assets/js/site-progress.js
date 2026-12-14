@@ -1,10 +1,13 @@
 /*
 TOOL: site-progress.js — Google sign-in, reading progress, resume, completed ticks and certificates for haivijayanand.github.io
 FAMILY: site-progress
-VERSION: 1.7.0
-DATE: 2026-11-22
+VERSION: 1.10.0
+DATE: 2026-12-14
 CHAT: Login, progress & certificates on GitHub Pages with Firebase
-CHANGES: 1.7.0 — Eigenvalues & Eigenvectors course (/eigen/) added to the tracked series
+CHANGES: 1.10.0 — Eigenvalues & Eigenvectors course (/eigen/) added to the tracked series
+         1.9.0 — loads assets/js/contrast-guard.js (text kept at 7 : 1 contrast or better in dark and light themes) on pages that do not load site-theme.js
+         1.8.0 — on Chirpy pages the account button sits inside the top bar (#topbar) instead of floating over it, so the phone search button is visible again; it hides while the phone search box is open
+         1.7.0 — 30-Day TallyPrime Course (/tally/) added to the tracked series
          1.6.0 — Law Study Explorers (/llb/ hub and /tools/llb-*.html course pages) added to the tracked series
          1.5.0 — Differential Equations Part II added to the tracked series
          1.4.0 — Differential Equations Course added to the tracked series
@@ -16,7 +19,7 @@ CHANGES: 1.7.0 — Eigenvalues & Eigenvectors course (/eigen/) added to the trac
          1.0.0 — first release: Google sign-in, per-page resume, Mark-as-completed, index badges and counts, continue widget, certificate store + PDF reprint, local fallback when signed out
 STATUS: configured for Firebase project haivijayanand-site
 */
-export const SP_VERSION = '1.7.0';
+export const SP_VERSION = '1.10.0';
 
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
@@ -26,6 +29,13 @@ import {
   getFirestore, doc, getDoc, setDoc, getDocs, deleteDoc, collection, serverTimestamp, writeBatch,
   updateDoc, increment, query, orderBy, limit
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+/* text-contrast guard for pages (such as the class kits) that do not load site-theme.js */
+if (!document.querySelector('script[src*="contrast-guard.js"]')) {
+  const cg = document.createElement('script');
+  cg.src = '/assets/js/contrast-guard.js'; cg.defer = true;
+  document.head.appendChild(cg);
+}
 
 /* ───────────── 1. YOUR SETTINGS ───────────── */
 
@@ -52,7 +62,7 @@ const SITE = {
   minVisitSecs: 3,                   // time-on-page shorter than this is not written back
   saveEveryMs: 15000,                // scroll position saved at most this often
   chip: { top: '10px', right: '12px' },   // where the account button floats when no host is found
-  chipHosts: ['#sp-account', 'nav.top'],  // first match holds the account button inside the page
+  chipHosts: ['#sp-account', 'nav.top', '#topbar'],  // first match holds the account button inside the page
   // Folder name (first part of the URL) → series name. Pages under these folders are tracked.
   // A page elsewhere can opt in with <meta name="sp-series" content="book-review">.
   series: {
@@ -63,6 +73,7 @@ const SITE = {
     'machine-design': 'Machine Design Course',
     'manufacturing': 'Manufacturing Course',
     'stock-management': 'Stock Management Course',
+    'tally': 'TallyPrime Course',
     'differential-equations': 'Differential Equations Course',
     'differential-equations-2': 'Differential Equations Part II',
     'eigen': 'Eigenvalues & Eigenvectors Course',
@@ -414,6 +425,8 @@ const CSS = `
 .sp-badge{display:inline-flex;align-items:center;justify-content:center;margin-left:6px;font:700 11px/1 system-ui,Arial,sans-serif;border-radius:999px;padding:3px 7px;vertical-align:middle;white-space:nowrap}
 .sp-badge.in-card{position:absolute;top:8px;right:8px;margin:0;font-size:13px;padding:5px 9px;box-shadow:0 1px 4px rgba(0,0,0,.3);z-index:2}
 .sp-chip.in-nav{position:static;margin-left:auto;z-index:auto}
+#topbar>.sp-chip.in-nav{margin-left:6px;flex:0 0 auto}
+#topbar:has(#search-cancel.d-block)>.sp-chip,#topbar:has(#search.d-flex)>.sp-chip{display:none}
 .sp-badge.done{background:#1f5fbf;color:#fff}
 .sp-badge.prog{background:#fff3e0;color:#9a4a00;border:1px solid #e08a00}
 .sp-count{font:600 14px system-ui,Arial,sans-serif;color:#1f5fbf}

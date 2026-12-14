@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<!--
+TOOL: plot-correlation-lab.html - Plot Chooser & Correlation Lab
+FAMILY: data-stats-tools
+VERSION: 1.1.0
+DATE: 2026-12-09
+CHAT: 15 dataset types, interactive plot chooser and correlation methods with interpretation
+CHANGES: 1.1.0 - published in tools/: uses assets/js/site-theme.js (one light / dark choice for the site) and site-progress.js; meta description; link back to all tools
+         1.0.0 - First release - 15 synthetic engineering datasets, 18 plot types ranked by variable types and goal, 13 correlation/association measures with auto-interpretation, paste-your-own CSV, wide-screen + full screen
+STATUS: public
+-->
+<html lang="en">
+<head>
+<meta name="contrast-guard" content="off">
+<script src="/assets/js/site-theme.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plot Chooser & Correlation Lab</title>
+<meta name="description" content="Interactive statistics lab: 15 dataset types (linear, curved, U-shaped, outliers, fan-shaped spread, Simpson's paradox, time series, normal and skewed distributions, categorical counts and tables, groups, multivariate). Choose the right plot for your data and goal, then interpret Pearson, Spearman, Kendall, distance correlation, R², point-biserial, eta, Kruskal-Wallis, Cramér's V, partial correlation and autocorrelation in plain language. Paste your own CSV.">
+<meta name="claude:search" content="An interactive statistics lab with 15 kinds of synthetic datasets, from linear and curved relationships to outliers, Simpson's paradox, time series, skewed distributions, categorical tables and multivariate data. Pick a dataset and a goal; the page ranks suitable plots, draws them, and computes Pearson, Spearman, Kendall, distance correlation, R², point-biserial, eta, Kruskal-Wallis, Cramér's V, partial correlation and autocorrelation with plain-language interpretation. Clean journal-figure look with blue and orange colour-blind-safe charts.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Spectral:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, clinical, a methods page you trust
+   IDEA: a journal's figure page: datasets as specimens, the live figure, the statistics table beside it
+   PICTURE: the live chart, large, centre column
+   COLOUR and TYPE: white / night #0d0e18, ink, ultramarine accent; Okabe-Ito blue+orange series with marker shapes (red-green safe); Spectral titles, Inter body
+   LAYOUT: wide-screen three columns (datasets | figure | statistics), reference tables below; stacks on narrow screens */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--panel:light-dark(#f3f4f8,#141626);--ink:light-dark(#14110f,#ecebf2);--mute:light-dark(#5a5e6b,#a3a6ba);--line:light-dark(#dcdfe7,#2a2d45);--acc:light-dark(#1d2bd8,#9aa3ff);--accs:light-dark(#e7e9fe,#23285c);
+--c0:light-dark(#0072B2,#4FA3E0);--c1:light-dark(#E69F00,#F2B134);--c2:light-dark(#56B4E9,#A9DDF7);--c3:light-dark(#CC79A7,#E7A3CB);--c4:light-dark(#5a3d9a,#B9A2EE);--c5:light-dark(#D55E00,#FF8A3D)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,Segoe UI,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Spectral,Georgia,serif;font-weight:600;line-height:1.08;margin:0;text-wrap:balance}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2.5px solid var(--acc);outline-offset:2px}
+.band{padding:clamp(28px,4vw,56px) max(3vw,16px)}
+pre,.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script type="module" src="/assets/js/site-progress.js"></script>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:flex-end;justify-content:space-between;padding:18px max(2vw,16px) 16px;border-bottom:1px solid var(--line)}
+.top h1{font-size:clamp(26px,2.6vw,36px)}
+.top p{margin:6px 0 0;color:var(--mute);max-width:70ch}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{min-height:40px;padding:0 14px;border:1px solid var(--line);background:var(--bg);border-radius:8px;font-weight:500}
+.btn:hover{border-color:var(--acc)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:light-dark(#fff,#0d0e18)}
+.nsl{display:flex;align-items:center;gap:8px;font-weight:500;color:var(--mute)}
+.nsl input{width:130px;accent-color:var(--acc)}
+.nsl output{min-width:3ch;color:var(--ink);font-variant-numeric:tabular-nums}
+</style>
+<header class="top">
+  <div>
+    <h1>Plot Chooser &amp; Correlation Lab</h1>
+    <p><a href="./" style="color:var(--acc);font-weight:600;text-decoration:none">← All tools</a> · Pick one of 15 dataset types and say what you want to show. The lab ranks the plots that suit those variables, draws the best one, and runs the matching correlation methods with a plain reading of every number.</p>
+  </div>
+  <div class="tools">
+    <label class="nsl">n <input type="range" id="n" min="30" max="400" step="10" value="120" aria-label="Sample size"><output id="nv">120</output></label>
+    <button class="btn" id="resamp" title="Draw a fresh random sample">New sample</button>
+    <button class="btn" id="copy">Copy CSV</button>
+    <button class="btn" id="hide" title="Hide or show the dataset list (M)">Hide list</button>
+    <button class="btn pri" id="fs" title="Full screen (F)">Full screen</button>
+  </div>
+</header>
+
+<style>
+.app{display:grid;grid-template-columns:268px minmax(0,1fr) 372px;align-items:start}
+.app.nolist{grid-template-columns:minmax(0,1fr) 400px}
+.app.nolist #list{display:none}
+#list{background:var(--panel);border-right:1px solid var(--line);padding:10px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;max-height:100vh;overflow-y:auto}
+.ds{display:flex;gap:10px;align-items:center;text-align:left;padding:7px 8px;border:1px solid transparent;border-radius:8px;background:none;min-height:56px}
+.ds:hover{background:var(--bg)}
+.ds.on{background:var(--bg);border-color:var(--acc);box-shadow:inset 3px 0 0 var(--acc)}
+.ds canvas{width:60px;height:42px;flex:none;border-radius:4px;background:var(--bg);border:1px solid var(--line)}
+.ds b{display:block;font-weight:600;font-size:14px;line-height:1.25}
+.ds small{color:var(--mute);font-size:12.5px}
+.ds .yc{width:60px;height:42px;flex:none;display:grid;place-items:center;border:1px dashed var(--acc);border-radius:4px;color:var(--acc);font-weight:600}
+main{padding:18px clamp(14px,2vw,28px) 24px}
+.dshead h2{font-size:clamp(24px,2.2vw,32px)}
+.dshead p{margin:6px 0 0;max-width:80ch}
+.samp{color:var(--mute);font-size:13px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 16px;margin:16px 0 8px}
+.ctl label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mute);font-weight:500;flex:1 1 180px;max-width:300px}
+select{min-height:42px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:15px}
+select:disabled{opacity:.45}
+.struct{font-size:14px;color:var(--mute);margin:4px 0 12px}
+.struct b{color:var(--ink)}
+.struct i{font-style:normal;padding:1px 7px;border-radius:20px;background:var(--accs);color:var(--acc);font-size:12.5px}
+.lbl{font-size:13px;font-weight:600;color:var(--mute);margin:10px 0 6px}
+.goals,.cards,.mm{display:flex;flex-wrap:wrap;gap:6px}
+.goal{min-height:38px;padding:0 14px;border:1px solid var(--line);background:var(--bg);border-radius:20px;font-weight:500}
+.goal.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.goal:disabled{opacity:.35;cursor:default}
+.card{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 12px;min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:10px;text-align:left;max-width:240px}
+.card:hover{border-color:var(--acc)}
+.card.on{border:2px solid var(--acc);padding:7px 11px;background:var(--accs)}
+.card b{font-weight:600;font-size:14px}
+.card small{font-size:12px;color:var(--mute);line-height:1.3}
+.bd{font-size:11.5px;font-weight:600;padding:0 7px;border-radius:10px;line-height:18px}
+.b1{background:var(--acc);color:light-dark(#fff,#0d0e18)}
+.b2{background:var(--accs);color:var(--acc)}
+.b3{border:1px solid var(--line);color:var(--mute)}
+.fig{position:relative;height:clamp(340px,58vh,760px);margin-top:14px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.cap{margin:10px 0 0;max-width:90ch}
+.unfit{font-size:13px;color:var(--mute);margin:8px 0 0}
+#stats{background:var(--panel);border-left:1px solid var(--line);padding:18px 18px 24px;min-height:100%}
+#stats h3{font-size:22px}
+#stats h4{margin:18px 0 6px;font-size:14px}
+#stats .sub{margin:4px 0 12px;color:var(--mute);font-size:13px}
+.m{padding:9px 0;border-bottom:1px solid var(--line)}
+.mh{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.mh b{font-weight:600;font-size:14px}
+.v{font-variant-numeric:tabular-nums;font-weight:600;font-size:18px;white-space:nowrap}
+.meter{position:relative;height:8px;background:var(--line);border-radius:4px;margin:6px 0 4px}
+.meter.s::after{content:'';position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:var(--mute)}
+.meter i{position:absolute;top:0;bottom:0;background:var(--c0);border-radius:4px}
+.meter i.neg{background:var(--c1)}
+.ms{font-size:12.5px;color:var(--ink)}
+.mw{font-size:12px;color:var(--mute)}
+.notes{padding-left:18px;margin:0}
+.notes li{margin:0 0 8px;font-size:14px}
+.scale{font-size:12px;color:var(--mute);margin-top:14px}
+.kv{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:6px}
+.kv td,.kv th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+.kv td:first-child,.kv th:first-child{text-align:left}
+.kv th{color:var(--mute);font-weight:500}
+@media(max-width:1180px){.app{grid-template-columns:250px minmax(0,1fr)}#stats{grid-column:2;border-left:0;border-top:1px solid var(--line)}.app.nolist{grid-template-columns:minmax(0,1fr)}.app.nolist #stats{grid-column:auto}}
+@media(max-width:820px){.app,.app.nolist{grid-template-columns:minmax(0,1fr)}#stats{grid-column:auto}#list{flex-direction:row;overflow-x:auto;position:static;max-height:none;border-right:0;border-bottom:1px solid var(--line)}.ds{flex:none;width:210px}.fig{height:clamp(320px,62vh,520px)}}
+</style>
+<div class="app" id="app">
+  <nav id="list" aria-label="Datasets"></nav>
+  <main>
+    <div class="dshead"><h2 id="dst">Linear positive</h2><p id="dsd"></p><p class="samp">Synthetic sample data, generated in your browser with engineering-style names. Load your own CSV in the guide below.</p></div>
+    <div class="ctl">
+      <label>X variable<select id="sx"></select></label>
+      <label>Y variable<select id="sy"></select></label>
+      <label>Colour by group<select id="sg"></select></label>
+    </div>
+    <div class="struct" id="struct"></div>
+    <div class="lbl">What do you want to show?</div>
+    <div class="goals" id="goals"></div>
+    <div class="lbl">Plots that suit this data, best first</div>
+    <div class="cards" id="cards"></div>
+    <div id="mmw" hidden><div class="lbl">Matrix method</div><div class="mm" id="mm"><button class="goal" data-m="pearson">Pearson r</button><button class="goal" data-m="spearman">Spearman ρ</button><button class="goal" data-m="partial">Partial r</button></div></div>
+    <div class="fig" id="fig"><canvas id="cv" aria-label="Chart"></canvas></div>
+    <p class="cap" id="cap"></p>
+    <p class="unfit" id="unfit"></p>
+  </main>
+  <aside id="stats" aria-live="polite"></aside>
+</div>
+
+<style>
+.ref{border-top:1px solid var(--line)}
+.ref h2{font-size:clamp(26px,2.4vw,34px);margin-bottom:8px}
+.ref>p{max-width:75ch;margin:0 0 18px;color:var(--mute)}
+.rg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,560px),1fr));gap:28px 40px}
+.rg h3{font-size:21px;margin:0 0 10px}
+.tb{width:100%;border-collapse:collapse;font-size:14px}
+.tb th{text-align:left;font-weight:600;border-bottom:2px solid var(--ink);padding:6px 8px 6px 0}
+.tb td{border-bottom:1px solid var(--line);padding:7px 8px 7px 0;vertical-align:top}
+.tb td:first-child{font-weight:600}
+details{margin-top:30px;border:1px solid var(--line);border-radius:10px;padding:12px 16px;background:var(--panel)}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+textarea{width:100%;min-height:150px;margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font:14px/1.4 ui-monospace,Consolas,monospace}
+.err{color:var(--c5);font-weight:500}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:8px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+.keys{font-size:13px;color:var(--mute);margin-top:18px}
+kbd{border:1px solid var(--line);border-radius:4px;padding:0 5px;font:12px ui-monospace,monospace}
+</style>
+<section class="band ref" id="guide">
+  <h2>Guide: which plot, which correlation</h2>
+  <p>The lab applies these two tables automatically. The variable types decide what is possible; your goal decides what is best.</p>
+  <div class="rg">
+    <div>
+      <h3>Choosing the plot</h3>
+      <table class="tb stack"><thead><tr><th>Data you have</th><th>Goal</th><th>Best plot</th><th>Also good</th><th>Avoid</th></tr></thead><tbody>
+        <tr><td>One numeric</td><td>Distribution</td><td>Histogram</td><td>Box, ECDF, Q-Q, strip</td><td>Pie, line</td></tr>
+        <tr><td>One categorical</td><td>Ranking / parts</td><td>Sorted bar</td><td>Donut (2–5 parts)</td><td>3-D pie, many slices</td></tr>
+        <tr><td>Two numeric</td><td>Relationship</td><td>Scatter</td><td>Scatter + fit, residual plot, 2-D density for large n</td><td>Line chart unless X is a sequence</td></tr>
+        <tr><td>Numeric over time</td><td>Trend</td><td>Line chart</td><td>Fit line, ACF</td><td>Pie, unsorted scatter</td></tr>
+        <tr><td>Categorical + numeric</td><td>Comparison</td><td>Box plot</td><td>Strip, mean ± 95% CI</td><td>Bars of means alone</td></tr>
+        <tr><td>Two categorical</td><td>Association</td><td>Contingency heatmap</td><td>100% stacked bar</td><td>Side-by-side pies</td></tr>
+        <tr><td>Many numeric</td><td>Overview</td><td>Correlation matrix</td><td>Scatter-plot matrix</td><td>One scatter at a time</td></tr>
+      </tbody></table>
+    </div>
+    <div>
+      <h3>Choosing the correlation method</h3>
+      <table class="tb stack"><thead><tr><th>Method</th><th>Data</th><th>Detects</th><th>Notes</th><th>Range</th></tr></thead><tbody>
+        <tr><td>Pearson r</td><td>num – num</td><td>Straight-line link</td><td>Sensitive to outliers and curves; p-value assumes rough normality</td><td>−1 … +1</td></tr>
+        <tr><td>Spearman ρ</td><td>num / ordinal</td><td>Monotonic link</td><td>Pearson on ranks; robust to outliers and skew</td><td>−1 … +1</td></tr>
+        <tr><td>Kendall τ-b</td><td>num / ordinal</td><td>Monotonic link</td><td>Concordant vs discordant pairs; good for small n and ties; smaller than ρ</td><td>−1 … +1</td></tr>
+        <tr><td>Distance correlation</td><td>num – num</td><td>Any dependence</td><td>Catches U-shapes; 0 only if independent; no sign</td><td>0 … 1</td></tr>
+        <tr><td>R² (linear, quadratic)</td><td>num – num</td><td>Variance explained</td><td>Depends on the model you fit</td><td>0 … 1</td></tr>
+        <tr><td>Point-biserial r<sub>pb</sub></td><td>binary – num</td><td>Mean difference</td><td>Pearson with 0/1 coding; same test as t-test</td><td>−1 … +1</td></tr>
+        <tr><td>Correlation ratio η</td><td>cat – num</td><td>Group differences</td><td>η² = share of variance explained (ANOVA)</td><td>0 … 1</td></tr>
+        <tr><td>Kruskal–Wallis H</td><td>cat – num</td><td>Rank differences</td><td>Non-parametric ANOVA; use when groups are skewed</td><td>≥ 0</td></tr>
+        <tr><td>Cramér's V (φ for 2×2)</td><td>cat – cat</td><td>Association</td><td>From chi-square; needs expected counts ≥ 5</td><td>0 … 1</td></tr>
+        <tr><td>Partial correlation</td><td>many num</td><td>Direct link</td><td>Holds all other variables fixed; exposes shared drivers</td><td>−1 … +1</td></tr>
+        <tr><td>Autocorrelation, Mann–Kendall</td><td>time series</td><td>Memory, trend</td><td>Neighbouring points are not independent</td><td>−1 … +1</td></tr>
+        <tr><td>Q-Q correlation (PPCC)</td><td>one num</td><td>Normality</td><td>Decides Pearson vs rank methods</td><td>0 … 1</td></tr>
+        <tr><td>Cohen's w (goodness of fit)</td><td>one cat</td><td>Unequal shares</td><td>From chi-square against equal shares</td><td>≥ 0</td></tr>
+      </tbody></table>
+    </div>
+  </div>
+  <details id="own">
+    <summary>Your own data — paste CSV</summary>
+    <p>First row = column names. Comma, tab or semicolon separated, up to 2000 rows. Columns that are all numbers become numeric; a numeric column named like time, day, hour, date or year that only increases becomes a time axis; anything else is categorical.</p>
+    <textarea id="csv" spellcheck="false" placeholder="Load,Temp rise,Shift&#10;12.5,19.2,A&#10;18.0,23.9,B&#10;..."></textarea>
+    <p><button class="btn pri" id="loadcsv">Load into the lab</button> <span id="csverr" class="err"></span></p>
+  </details>
+  <p class="keys">Keys: <kbd>↑</kbd> <kbd>↓</kbd> change dataset · <kbd>M</kbd> hide list · <kbd>F</kbd> full screen · <kbd>R</kbd> new sample</p>
+</section>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const mul=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+let R=mul(1);
+const U=(a,b)=>a+(b-a)*R();
+const N=(m,s)=>{let u=0;while(!u)u=R();return m+s*Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*R())};
+const pick=(a,p)=>{const r=R();let c=0;for(let i=0;i<a.length;i++){c+=p[i];if(r<c)return a[i]}return a[a.length-1]};
+const rd=(v,d)=>+v.toFixed(d);
+const rep=(n,f)=>Array.from({length:n},(_,i)=>f(i));
+const col=(name,unit,vals,time,levels)=>({name,unit,vals,time:!!time,levels});
+
+/* ---------- 15 dataset generators ---------- */
+const DS=[
+{t:'Linear positive',tag:'num × num',goal:'rel',d:'Oil temperature rise climbs steadily with gearbox load. A textbook straight-line link: Pearson, Spearman and Kendall all agree.',
+ gen:n=>{const x=rep(n,()=>U(5,50));return{cols:[col('Load','kW',x.map(v=>rd(v,1))),col('Oil temp rise','°C',x.map(v=>rd(8+0.9*v+N(0,4),1)))],x:0,y:1}}},
+{t:'Linear negative',tag:'num × num',goal:'rel',d:'More coolant flow, cooler bearings. A strong link of the opposite sign: watch every coefficient turn negative.',
+ gen:n=>{const x=rep(n,()=>U(5,30));return{cols:[col('Coolant flow','L/min',x.map(v=>rd(v,1))),col('Bearing temp','°C',x.map(v=>rd(95-1.6*v+N(0,3),1)))],x:0,y:1}}},
+{t:'No relationship',tag:'num × num',goal:'rel',d:'Humidity has nothing to do with gear backlash. Expect r near zero and a large p-value; any pattern you think you see is noise.',
+ gen:n=>({cols:[col('Ambient humidity','%',rep(n,()=>rd(U(30,90),1))),col('Gear backlash','µm',rep(n,()=>rd(N(60,6),1)))],x:0,y:1})},
+{t:'Monotonic, curved',tag:'num × num',goal:'rel',d:'Windage loss rises roughly with the cube of shaft speed. Always increasing but curved, so Spearman is near 1 while Pearson falls short.',
+ gen:n=>{const x=rep(n,()=>U(1000,8000));return{cols:[col('Shaft speed','rpm',x.map(v=>Math.round(v))),col('Windage loss','W',x.map(v=>rd(2e-10*v**3*Math.exp(N(0,0.18)),1)))],x:0,y:1}}},
+{t:'U-shaped',tag:'num × num',goal:'rel',d:'Too little oil starves the gears, too much churns it: temperature is high at both ends. A strong dependence that Pearson and Spearman both miss and distance correlation catches.',
+ gen:n=>{const x=rep(n,()=>U(10,90));return{cols:[col('Oil fill level','%',x.map(v=>rd(v,1))),col('Sump temperature','°C',x.map(v=>rd(62+0.018*(v-50)**2+N(0,2.5),1)))],x:0,y:1}}},
+{t:'Outlier-driven',tag:'num × num',goal:'rel',d:'Two unrelated signals plus two glitch readings far out in one corner. Those two points manufacture a Pearson r that Spearman and Kendall do not see.',
+ gen:n=>{const a=rep(n-2,()=>[N(0,1),N(0,1)]);a.push([5.6,5.1],[6.2,6.4]);return{cols:[col('Sensor offset','mV',a.map(p=>rd(12+2*p[0],2))),col('Supply ripple','mV',a.map(p=>rd(40+5*p[1],2)))],x:0,y:1}}},
+{t:'Fan-shaped spread',tag:'num × num',goal:'rel',d:'Wear debris grows with running hours, and so does its scatter. The trend is real, but the spread is not constant (heteroscedastic), so ordinary p-values are optimistic.',
+ gen:n=>{const x=rep(n,()=>U(50,1000));return{cols:[col('Hours run','h',x.map(v=>Math.round(v))),col('Wear debris','particles/mL',x.map(v=>Math.max(0,Math.round(0.08*v*(1+N(0,0.35))))))],x:0,y:1}}},
+{t:"Simpson's paradox",tag:'num × num + group',goal:'rel',d:'Inside each gearbox size, more clearance means a cooler bearing; but bigger gearboxes have both more clearance and hotter bearings. Pooled r is positive, within-group r negative.',
+ gen:n=>{const C=[['Small',20,48],['Medium',35,62],['Large',50,76]],x=[],y=[],g=[];for(let i=0;i<n;i++){const k=C[i%3],xv=k[1]+N(0,4);x.push(rd(xv,1));y.push(rd(k[2]-0.8*(xv-k[1])+N(0,2),1));g.push(k[0])}return{cols:[col('Bearing clearance','µm',x),col('Bearing temp','°C',y),col('Gearbox size','',g,0,C.map(c=>c[0]))],x:0,y:1,g:2}}},
+{t:'Time series',tag:'trend + cycle',goal:'trend',d:'Daily vibration RMS over an endurance campaign: a slow upward drift, a cycle of about 30 days and day-to-day memory. Line chart, autocorrelation and trend test.',
+ gen:n=>{let e=0;const t=[],y=[];for(let i=1;i<=n;i++){e=0.6*e+N(0,0.12);t.push(i);y.push(rd(2+0.006*i+0.35*Math.sin(2*Math.PI*i/30)+e,3))}return{cols:[col('Test day','day',t,1),col('Vibration RMS','mm/s',y)],x:0,y:1}}},
+{t:'Normal distribution',tag:'1 numeric',goal:'dist',d:'Repeated measurements of a ground shaft: a symmetric bell. The Q-Q correlation confirms normality, so mean, SD and Pearson-based methods are safe.',
+ gen:n=>({cols:[col('Shaft diameter','mm',rep(n,()=>rd(N(25,0.012),4)))],x:0,y:-1})},
+{t:'Skewed distribution',tag:'1 numeric',goal:'dist',d:'Time between failures: many short gaps and a few very long ones. Report median and IQR; use rank methods when correlating it.',
+ gen:n=>({cols:[col('Time between failures','h',rep(n,()=>Math.round(Math.exp(N(5,0.8)))))],x:0,y:-1})},
+{t:'Category counts',tag:'1 categorical',goal:'cmp',d:'Root cause of returned units. One categorical variable: count it, sort it, show the shares.',
+ gen:n=>{const F=['Bearing','Seal leak','Gear tooth','Spline wear','Electrical','Other'];return{cols:[col('Failure mode','',rep(n,()=>pick(F,[.34,.22,.15,.1,.12,.07])),0,F)],x:0,y:-1}}},
+{t:'Two categorical',tag:'cat × cat',goal:'rel',d:'Defect grade by supplier. A chi-square test asks whether the two are associated at all; Cramér\'s V says how strongly.',
+ gen:n=>{const Sp=['Supplier A','Supplier B','Supplier C'],G=['None','Minor','Major'],P=[[.75,.2,.05],[.55,.33,.12],[.35,.4,.25]],s=[],g=[];for(let i=0;i<n;i++){const k=Math.floor(R()*3);s.push(Sp[k]);g.push(pick(G,P[k]))}return{cols:[col('Supplier','',s,0,Sp),col('Defect grade','',g,0,G)],x:0,y:1}}},
+{t:'Groups compared',tag:'cat × num',goal:'cmp',d:'Vibration by mounting type. Box plots compare the groups; the correlation ratio η and ANOVA give strength and significance.',
+ gen:n=>{const M=[['Rigid',4.2],['Rubber pad',3.1],['Spring',2.6],['Hydro mount',2.4]],g=[],v=[];for(let i=0;i<n;i++){const k=pick(M,[.3,.3,.2,.2]);g.push(k[0]);v.push(rd(Math.max(.3,N(k[1],0.6)),2))}return{cols:[col('Mounting','',g,0,M.map(m=>m[0])),col('Vibration','mm/s',v)],x:0,y:1}}},
+{t:'Multivariate',tag:'7 variables',goal:'rel',d:'Seven test-rig channels. Speed drives oil temperature, vibration and noise; humidity is unrelated; Pass is binary (try X = Pass, Y = Vibration for point-biserial r). Partial r exposes indirect links.',
+ gen:n=>{const sp=[],ld=[],ot=[],vb=[],nz=[],hm=[],ps=[];for(let i=0;i<n;i++){const s=U(2000,8000),l=U(10,50),o=40+0.004*s+0.5*l+N(0,4),v=0.4+0.00035*s+N(0,0.35),z=68+0.002*s+N(0,1.6);sp.push(Math.round(s));ld.push(rd(l,1));ot.push(rd(o,1));vb.push(rd(v,2));nz.push(rd(z,1));hm.push(rd(U(30,90),0));ps.push(v+N(0,0.3)<2.6?1:0)}
+ return{cols:[col('Speed','rpm',sp),col('Load','kW',ld),col('Oil temp','°C',ot),col('Vibration','mm/s',vb),col('Noise','dB(A)',nz),col('Humidity','%',hm),col('Pass','0/1',ps)],x:-2,y:-1}}}
+];
+
+/* ---------- column helpers ---------- */
+function typ(c){if(c.t)return c.t;const v=c.vals,num=v.every(x=>typeof x==='number'&&isFinite(x));if(!num)return c.t='cat';if(c.time)return c.t='time';return c.t=new Set(v).size===2?'bin':'num'}
+const kind=c=>{const t=typ(c);return t==='bin'?'cat':t};
+function levels(c){if(c.levels)return c.levels;const s=[...new Set(c.vals.map(String))];return c.levels=typ(c)==='bin'?s.sort((a,b)=>a-b):s.sort()}
+const lab=c=>c.unit?`${c.name} (${c.unit})`:c.name;
+
+/* ---------- statistics ---------- */
+const sum=a=>a.reduce((s,v)=>s+v,0),mean=a=>sum(a)/a.length;
+const sd=a=>{const m=mean(a);return Math.sqrt(sum(a.map(v=>(v-m)**2))/(a.length-1))};
+const q=(s,p)=>{const i=(s.length-1)*p,lo=Math.floor(i);return s[lo]+(s[Math.min(lo+1,s.length-1)]-s[lo])*(i-lo)};
+function rank(a){const idx=a.map((_,i)=>i).sort((i,j)=>a[i]-a[j]),r=new Array(a.length);for(let i=0;i<idx.length;){let j=i;while(j+1<idx.length&&a[idx[j+1]]===a[idx[i]])j++;const rr=(i+j)/2+1;for(let k=i;k<=j;k++)r[idx[k]]=rr;i=j+1}return r}
+function pearson(x,y){const mx=mean(x),my=mean(y);let a=0,b=0,c=0;for(let i=0;i<x.length;i++){const u=x[i]-mx,v=y[i]-my;a+=u*v;b+=u*u;c+=v*v}return b&&c?a/Math.sqrt(b*c):0}
+function lnG(z){const g=[676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61503916999185,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];if(z<0.5)return Math.log(Math.PI/Math.sin(Math.PI*z))-lnG(1-z);z-=1;let x=0.99999999999980993;for(let i=0;i<8;i++)x+=g[i]/(z+i+1);const t=z+7.5;return 0.5*Math.log(2*Math.PI)+(z+0.5)*Math.log(t)-t+Math.log(x)}
+function betacf(a,b,x){const T=1e-30,qab=a+b,qap=a+1,qam=a-1;let c=1,d=1-qab*x/qap;if(Math.abs(d)<T)d=T;d=1/d;let h=d;for(let m=1;m<=300;m++){const m2=2*m;let aa=m*(b-m)*x/((qam+m2)*(a+m2));d=1+aa*d;if(Math.abs(d)<T)d=T;c=1+aa/c;if(Math.abs(c)<T)c=T;d=1/d;h*=d*c;aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2));d=1+aa*d;if(Math.abs(d)<T)d=T;c=1+aa/c;if(Math.abs(c)<T)c=T;d=1/d;const del=d*c;h*=del;if(Math.abs(del-1)<3e-12)break}return h}
+function ibeta(a,b,x){if(x<=0)return 0;if(x>=1)return 1;const bt=Math.exp(lnG(a+b)-lnG(a)-lnG(b)+a*Math.log(x)+b*Math.log(1-x));return x<(a+1)/(a+b+2)?bt*betacf(a,b,x)/a:1-bt*betacf(b,a,1-x)/b}
+const pT=(t,df)=>ibeta(df/2,0.5,df/(df+t*t));
+const pR=(r,n)=>n<3?NaN:Math.abs(r)>=1?0:pT(r*Math.sqrt((n-2)/(1-r*r)),n-2);
+const pF=(F,d1,d2)=>!(F>0)?1:ibeta(d2/2,d1/2,d2/(d2+d1*F));
+function gammp(a,x){if(x<=0)return 0;if(x<a+1){let ap=a,s=1/a,d=s;for(let n=0;n<500;n++){ap++;d*=x/ap;s+=d;if(Math.abs(d)<Math.abs(s)*1e-13)break}return s*Math.exp(-x+a*Math.log(x)-lnG(a))}let b=x+1-a,c=1e30,d=1/b,h=d;for(let i=1;i<500;i++){const an=-i*(i-a);b+=2;d=an*d+b;if(Math.abs(d)<1e-30)d=1e-30;c=b+an/c;if(Math.abs(c)<1e-30)c=1e-30;d=1/d;const del=d*c;h*=del;if(Math.abs(del-1)<1e-13)break}return 1-Math.exp(-x+a*Math.log(x)-lnG(a))*h}
+const pChi=(x,df)=>df<1?NaN:1-gammp(df/2,x/2);
+function erf(x){const s=Math.sign(x);x=Math.abs(x);const t=1/(1+0.3275911*x);return s*(1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x))}
+const Phi=z=>0.5*(1+erf(z/Math.SQRT2));
+function normInv(p){const a=[-39.69683028665376,220.9460984245205,-275.9285104469687,138.357751867269,-30.66479806614716,2.506628277459239],b=[-54.47609879822406,161.5858368580409,-155.6989798598866,66.80131188771972,-13.28068155288572],c=[-.007784894002430293,-.3223964580411365,-2.400758277161838,-2.549732539343734,4.374664141464968,2.938163982698783],d=[.007784695709041462,.3224671290700398,2.445134137142996,3.754408661907416],pl=.02425;let r;
+ if(p<pl){r=Math.sqrt(-2*Math.log(p));return(((((c[0]*r+c[1])*r+c[2])*r+c[3])*r+c[4])*r+c[5])/((((d[0]*r+d[1])*r+d[2])*r+d[3])*r+1)}
+ if(p>1-pl){r=Math.sqrt(-2*Math.log(1-p));return-(((((c[0]*r+c[1])*r+c[2])*r+c[3])*r+c[4])*r+c[5])/((((d[0]*r+d[1])*r+d[2])*r+d[3])*r+1)}
+ const u=p-.5;r=u*u;return(((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*u/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1)}
+function tInv(al,df){let lo=0,hi=200;for(let i=0;i<80;i++){const m=(lo+hi)/2;pT(m,df)>al?lo=m:hi=m}return(lo+hi)/2}
+function kendall(x,y){const n=x.length;let C=0,D=0,t1=0,t2=0;for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const a=Math.sign(x[i]-x[j]),b=Math.sign(y[i]-y[j]);if(a&&b){a===b?C++:D++}else if(a)t1++;else if(b)t2++}const t=(C-D)/Math.sqrt((C+D+t1)*(C+D+t2))||0,z=3*(C-D)/Math.sqrt(n*(n-1)*(2*n+5)/2);return{t,p:2*(1-Phi(Math.abs(z)))}}
+function dcor(x,y){const n=x.length;const cen=v=>{const D=new Float64Array(n*n),rm=new Float64Array(n);let gm=0;for(let i=0;i<n;i++)for(let j=0;j<n;j++){const d=Math.abs(v[i]-v[j]);D[i*n+j]=d;rm[i]+=d}for(let i=0;i<n;i++){rm[i]/=n;gm+=rm[i]}gm/=n;for(let i=0;i<n;i++)for(let j=0;j<n;j++)D[i*n+j]+=gm-rm[i]-rm[j];return D};const A=cen(x),B=cen(y);let ab=0,aa=0,bb=0;for(let k=0;k<n*n;k++){ab+=A[k]*B[k];aa+=A[k]*A[k];bb+=B[k]*B[k]}return aa&&bb?Math.sqrt(Math.max(0,ab)/Math.sqrt(aa*bb)):0}
+function solve(A,b){const n=b.length,M=A.map((r,i)=>[...r,b[i]]);for(let i=0;i<n;i++){let p=i;for(let r=i+1;r<n;r++)if(Math.abs(M[r][i])>Math.abs(M[p][i]))p=r;[M[i],M[p]]=[M[p],M[i]];const v=M[i][i]||1e-12;for(let j=i;j<=n;j++)M[i][j]/=v;for(let r=0;r<n;r++)if(r!==i){const f=M[r][i];for(let j=i;j<=n;j++)M[r][j]-=f*M[i][j]}}return M.map(r=>r[n])}
+function inv(A){const n=A.length,M=A.map((r,i)=>[...r,...rep(n,j=>i===j?1:0)]);for(let i=0;i<n;i++){let p=i;for(let r=i+1;r<n;r++)if(Math.abs(M[r][i])>Math.abs(M[p][i]))p=r;[M[i],M[p]]=[M[p],M[i]];const v=M[i][i]||1e-12;for(let j=0;j<2*n;j++)M[i][j]/=v;for(let r=0;r<n;r++)if(r!==i){const f=M[r][i];for(let j=0;j<2*n;j++)M[r][j]-=f*M[i][j]}}return M.map(r=>r.slice(n))}
+function polyfit(x,y,d){const mx=mean(x),s=sd(x)||1,z=x.map(v=>(v-mx)/s),k=d+1,A=rep(k,()=>Array(k).fill(0)),b=Array(k).fill(0);for(let i=0;i<x.length;i++){const p=rep(k,j=>z[i]**j);for(let a=0;a<k;a++){b[a]+=p[a]*y[i];for(let c=0;c<k;c++)A[a][c]+=p[a]*p[c]}}const cf=solve(A,b),f=v=>{const t=(v-mx)/s;return cf.reduce((acc,c,j)=>acc+c*t**j,0)};const my=mean(y);let ssr=0,sst=0;for(let i=0;i<x.length;i++){ssr+=(y[i]-f(x[i]))**2;sst+=(y[i]-my)**2}return{f,r2:sst?1-ssr/sst:0,slope:cf[1]/s,icpt:cf[0]-cf[1]*mx/s}}
+function acf(y,L){const n=y.length,m=mean(y);let c0=0;for(const v of y)c0+=(v-m)**2;return rep(L+1,k=>{let s=0;for(let i=0;i<n-k;i++)s+=(y[i]-m)*(y[i+k]-m);return c0?s/c0:0})}
+function five(a){const s=[...a].sort((x,y)=>x-y),q1=q(s,.25),q3=q(s,.75),i=q3-q1;return{s,q1,q2:q(s,.5),q3,lo:s.find(v=>v>=q1-1.5*i),hi:[...s].reverse().find(v=>v<=q3+1.5*i),out:s.filter(v=>v<q1-1.5*i||v>q3+1.5*i)}}
+const STR=a=>a<.1?'negligible':a<.3?'weak':a<.5?'moderate':a<.7?'strong':'very strong';
+const fp=p=>!isFinite(p)?'p —':p<0.001?'p < 0.001':'p = '+p.toFixed(3);
+function fmt(v,pr=4){if(!isFinite(v))return'—';const a=Math.abs(v);if(a!==0&&(a>=1e5||a<1e-3))return v.toExponential(1);return String(+v.toPrecision(pr))}
+
+/* ---------- state ---------- */
+const S={ds:0,n:120,seed:11,goal:'rel',plot:null,mm:'pearson',D:null,x:0,y:1,g:-1,custom:null};
+const XC=()=>S.D.cols[S.x],YC=()=>S.D.cols[S.y],nrows=()=>S.D.cols[0].vals.length;
+const numCols=()=>S.D.cols.map((_,i)=>i).filter(i=>typ(S.D.cols[i])!=='cat');
+const CASEL={NN:'Two numeric variables',TN:'Numeric series over time',U_num:'One numeric variable',U_cat:'One categorical variable',CN:'Categorical × numeric',CC:'Two categorical variables',MAT:'Many numeric variables'};
+const CASEN={NN:'two numeric',TN:'time + numeric',U_num:'one numeric',U_cat:'one categorical',CN:'category + numeric',CC:'two categorical',MAT:'many numeric'};
+function getCase(){if(S.x===-2)return'MAT';const kx=kind(XC());if(S.y<0)return kx==='cat'?'U_cat':'U_num';const ky=kind(YC());if(kx!=='cat'&&ky!=='cat')return kx==='time'?'TN':'NN';if(kx==='cat'&&ky==='cat')return'CC';return'CN'}
+const pairNum=()=>[XC().vals,YC().vals];
+function catNum(){const a=XC(),b=YC(),[g,v]=kind(a)==='cat'?[a,b]:[b,a],L=levels(g);return{g,v,L,G:L.map(l=>v.vals.filter((_,i)=>String(g.vals[i])===l))}}
+function grp(){if(getCase()==='CN'){const o=catNum();return{L:o.L,G:o.G,vl:lab(o.v),gl:o.g.name}}return{L:[XC().name],G:[XC().vals],vl:lab(XC()),gl:''}}
+function counts(c){const L=levels(c);return{L,ct:L.map(l=>c.vals.filter(v=>String(v)===l).length)}}
+function ctab(){const a=XC(),b=YC(),La=levels(a),Lb=levels(b),T=Lb.map(()=>La.map(()=>0));a.vals.forEach((v,i)=>{T[Lb.indexOf(String(b.vals[i]))][La.indexOf(String(v))]++});return{La,Lb,T}}
+function chi(T){const r=T.map(row=>sum(row)),cs=T[0].map((_,j)=>sum(T.map(row=>row[j]))),Nn=sum(r),E=T.map((row,i)=>row.map((_,j)=>r[i]*cs[j]/Nn));let x=0;T.forEach((row,i)=>row.forEach((o,j)=>{if(E[i][j]>0)x+=(o-E[i][j])**2/E[i][j]}));return{x,E,N:Nn,df:(T.length-1)*(T[0].length-1),R:T.map((row,i)=>row.map((o,j)=>E[i][j]?(o-E[i][j])/Math.sqrt(E[i][j]):0))}}
+function cmat(m){const I=numCols(),V=I.map(i=>S.D.cols[i].vals),src=m==='spearman'?V.map(rank):V,M=I.map((_,a)=>I.map((_,b)=>a===b?1:pearson(src[a],src[b])));if(m==='partial'){const P=inv(M);return{I,M:M.map((r,a)=>r.map((_,b)=>a===b?1:Math.max(-1,Math.min(1,-P[a][b]/Math.sqrt(P[a][a]*P[b][b])))))}}return{I,M}}
+
+/* ---------- canvas drawing ---------- */
+const cv=$('#cv'),fig=$('#fig');let K,hits=[];
+const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
+function cssc(v){probe.style.color=`var(${v})`;return getComputedStyle(probe).color}
+function colors(){const bg=cssc('--bg'),m=bg.match(/\d+/g)||[255,255,255];return{ink:cssc('--ink'),mute:cssc('--mute'),line:cssc('--line'),bg,acc:cssc('--acc'),s:[0,1,2,3,4,5].map(i=>cssc('--c'+i)),dark:(+m[0]+ +m[1]+ +m[2])<300}}
+const txtOn=i=>K.dark?'#0d0e18':([0,4].includes(i%6)?'#ffffff':'#14110f');
+const F='Inter,system-ui,sans-serif';
+/* signed tile: light base in dark theme so tints never turn brown */
+function tile(c,x,y,w,h,pos,al){if(K.dark){c.fillStyle='#ecebf2';c.fillRect(x,y,w,h)}c.fillStyle=pos?'#0072B2':'#E69F00';c.globalAlpha=al;c.fillRect(x,y,w,h);c.globalAlpha=1}
+const tileTxt=(pos,al)=>al>.55?(pos?'#ffffff':'#14110f'):(K.dark?'#14110f':K.ink);
+function nice(a,b,m){if(a===b){a-=1;b+=1}const st0=(b-a)/m,p=10**Math.floor(Math.log10(st0)),e=st0/p,st=(e<1.5?1:e<3?2:e<7?5:10)*p,t=[];for(let v=Math.ceil(a/st)*st;v<=b+st*1e-9;v+=st)t.push(+v.toPrecision(12));return t}
+function ext(v,pf=.05){let a=Infinity,b=-Infinity;for(const x of v){if(x<a)a=x;if(x>b)b=x}if(a===b){a-=1;b+=1}const p=(b-a)*pf;return[a-p,b+p]}
+function axes(c,W,H,xr,yr,xl,yl,o={}){
+ const sm=W<520;c.font='12px '+F;const m={l:50,r:16,t:o.mt||14,b:sm?44:50};
+ const ty=o.ycat?null:nice(yr[0],yr[1],H<320?4:6).filter(v=>v>=yr[0]&&v<=yr[1]);
+ if(o.ycat)m.l=Math.min(W*.4,Math.max(...o.ycat.map(s=>c.measureText(s).width))+(yl?34:16));
+ else m.l=Math.max(46,Math.max(...ty.map(v=>c.measureText(fmt(v,6)).width))+(yl?32:14));
+ const pw=W-m.l-m.r,ph=H-m.t-m.b,sx=v=>m.l+(v-xr[0])/(xr[1]-xr[0])*pw,sy=v=>m.t+ph-(v-yr[0])/(yr[1]-yr[0])*ph;
+ c.lineWidth=1;c.strokeStyle=K.line;c.fillStyle=K.mute;
+ if(o.xcat){c.textAlign='center';const bw=pw/o.xcat.length;o.xcat.forEach((s,i)=>{let t=s;while(c.measureText(t).width>bw-6&&t.length>3)t=t.slice(0,-1);c.fillText(t===s?t:t+'…',m.l+(i+.5)*bw,m.t+ph+18)})}
+ else{c.textAlign='center';nice(xr[0],xr[1],sm?4:7).forEach(v=>{if(v<xr[0]||v>xr[1])return;const x=sx(v);c.beginPath();c.moveTo(x,m.t);c.lineTo(x,m.t+ph);c.stroke();c.fillText(fmt(v,6),x,m.t+ph+18)})}
+ if(o.ycat){c.textAlign='right';const bh=ph/o.ycat.length;o.ycat.forEach((s,i)=>c.fillText(s,m.l-8,m.t+(i+.5)*bh+4))}
+ else{c.textAlign='right';ty.forEach(v=>{const y=sy(v);c.beginPath();c.moveTo(m.l,y);c.lineTo(m.l+pw,y);c.stroke();c.fillText(fmt(v,6),m.l-8,y+4)})}
+ c.strokeStyle=K.mute;c.beginPath();c.moveTo(m.l,m.t);c.lineTo(m.l,m.t+ph);c.lineTo(m.l+pw,m.t+ph);c.stroke();
+ c.fillStyle=K.ink;c.font='600 13px '+F;c.textAlign='center';if(xl)c.fillText(xl,m.l+pw/2,H-8);
+ if(yl){c.save();c.translate(15,m.t+ph/2);c.rotate(-Math.PI/2);c.fillText(yl,0,0);c.restore()}
+ c.font='12px '+F;c.textAlign='left';return{sx,sy,m,pw,ph}}
+function mk(c,x,y,r,k){c.beginPath();switch(k%6){case 0:c.arc(x,y,r,0,7);break;case 1:c.rect(x-r*.85,y-r*.85,r*1.7,r*1.7);break;case 2:c.moveTo(x,y-r*1.2);c.lineTo(x+r*1.05,y+r*.8);c.lineTo(x-r*1.05,y+r*.8);c.closePath();break;case 3:c.moveTo(x,y-r*1.25);c.lineTo(x+r,y);c.lineTo(x,y+r*1.25);c.lineTo(x-r,y);c.closePath();break;default:c.rect(x-r*.35,y-r,r*.7,r*2);c.rect(x-r,y-r*.35,r*2,r*.7)}c.fill()}
+function legend(c,A,items,right){c.font='12px '+F;let w=0;items.forEach(it=>w=Math.max(w,c.measureText(it.t).width));const bw=w+42,x=right?A.m.l+A.pw-bw-8:A.m.l+8,y=A.m.t+8,h=items.length*19+8;c.globalAlpha=.92;c.fillStyle=K.bg;c.fillRect(x,y,bw,h);c.globalAlpha=1;c.strokeStyle=K.line;c.lineWidth=1;c.strokeRect(x+.5,y+.5,bw,h);c.textBaseline='middle';items.forEach((it,i)=>{const yy=y+14+i*19;c.fillStyle=it.col;c.strokeStyle=it.col;if(it.line){c.lineWidth=3;c.setLineDash(it.dash||[]);c.beginPath();c.moveTo(x+7,yy);c.lineTo(x+27,yy);c.stroke();c.setLineDash([])}else mk(c,x+17,yy,5,it.k||0);c.fillStyle=K.ink;c.textAlign='left';c.fillText(it.t,x+34,yy)});c.textBaseline='alphabetic'}
+function legendRow(c,A,items){c.font='12px '+F;let x=A.m.l;const y=A.m.t-18;c.textBaseline='middle';items.forEach(it=>{c.fillStyle=it.col;c.fillRect(x,y-6,12,12);c.fillStyle=K.ink;c.textAlign='left';c.fillText(it.t,x+17,y);x+=c.measureText(it.t).width+34});c.textBaseline='alphabetic'}
+function curve(c,A,f,xs,col,dash,w=3){const [a,b]=ext(xs,0);c.save();c.beginPath();c.rect(A.m.l,A.m.t,A.pw,A.ph);c.clip();c.strokeStyle=col;c.lineWidth=w;c.setLineDash(dash||[]);c.beginPath();for(let j=0;j<=100;j++){const x=a+(b-a)*j/100;j?c.lineTo(A.sx(x),A.sy(f(x))):c.moveTo(A.sx(x),A.sy(f(x)))}c.stroke();c.restore()}
+const hline=(c,A,y,col,dash)=>{c.strokeStyle=col;c.lineWidth=1.5;c.setLineDash(dash||[]);c.beginPath();c.moveTo(A.m.l,A.sy(y));c.lineTo(A.m.l+A.pw,A.sy(y));c.stroke();c.setLineDash([])};
+
+function pScatter(c,W,H,fit){const [X,Y]=pairNum(),n=X.length,A=axes(c,W,H,ext(X),ext(Y),lab(XC()),lab(YC()));const r=W<520?3:n>250?3.4:4.2;let gi=null,L=null;if(S.g>=0){const gc=S.D.cols[S.g];L=levels(gc);gi=gc.vals.map(v=>L.indexOf(String(v)))}
+ c.globalAlpha=n>250?.55:.8;for(let i=0;i<n;i++){const k=gi?gi[i]:0;c.fillStyle=K.s[k%6];mk(c,A.sx(X[i]),A.sy(Y[i]),r,k)}c.globalAlpha=1;const items=[];if(L)L.forEach((l,k)=>items.push({t:l,col:K.s[k%6],k}));
+ if(fit){if(L){L.forEach((l,k)=>{const id=X.map((_,i)=>i).filter(i=>gi[i]===k);if(id.length>2){const xs=id.map(i=>X[i]);curve(c,A,polyfit(xs,id.map(i=>Y[i]),1).f,xs,K.s[k%6])}});curve(c,A,polyfit(X,Y,1).f,X,K.ink,[8,6],2.5);items.push({t:'Pooled fit, all groups',col:K.ink,line:1,dash:[8,6]})}
+  else{const f1=polyfit(X,Y,1),f2=polyfit(X,Y,2);curve(c,A,f1.f,X,K.s[1]);items.push({t:`Linear fit  R² = ${f1.r2.toFixed(3)}`,col:K.s[1],line:1});if(f2.r2-f1.r2>.03){curve(c,A,f2.f,X,K.s[4],[8,6]);items.push({t:`Quadratic fit  R² = ${f2.r2.toFixed(3)}`,col:K.s[4],line:1,dash:[8,6]})}}}
+ if(items.length)legend(c,A,items,pearson(X,Y)<0)}
+function pResid(c,W,H){const [X,Y]=pairNum(),f=polyfit(X,Y,1).f,Fv=X.map(f),E=Y.map((y,i)=>y-Fv[i]),A=axes(c,W,H,ext(Fv),ext(E),'Fitted value of '+YC().name,'Residual');hline(c,A,0,K.ink,[6,5]);c.fillStyle=K.s[0];c.globalAlpha=.7;Fv.forEach((v,i)=>mk(c,A.sx(v),A.sy(E[i]),3.6,0));c.globalAlpha=1;
+ const id=Fv.map((_,i)=>i).sort((a,b)=>Fv[a]-Fv[b]),w=Math.max(4,Math.round(X.length/10));c.strokeStyle=K.s[1];c.lineWidth=3;c.beginPath();id.forEach((ix,k)=>{const lo=Math.max(0,k-w),hi=Math.min(id.length,k+w+1);let s=0;for(let j=lo;j<hi;j++)s+=E[id[j]];const x=A.sx(Fv[ix]),y=A.sy(s/(hi-lo));k?c.lineTo(x,y):c.moveTo(x,y)});c.stroke();
+ legend(c,A,[{t:'Residuals (data − line)',col:K.s[0]},{t:'Running mean of residuals',col:K.s[1],line:1}])}
+function sortedXY(){const [X,Y]=pairNum(),id=X.map((_,i)=>i).sort((a,b)=>X[a]-X[b]);return[id.map(i=>X[i]),id.map(i=>Y[i])]}
+function pLine(c,W,H){const [X,Y]=sortedXY(),A=axes(c,W,H,ext(X,.02),ext(Y),lab(XC()),lab(YC()));c.strokeStyle=K.s[2];c.lineWidth=1.8;c.lineJoin='round';c.beginPath();X.forEach((x,i)=>i?c.lineTo(A.sx(x),A.sy(Y[i])):c.moveTo(A.sx(x),A.sy(Y[i])));c.stroke();if(X.length<=90){c.fillStyle=K.s[0];X.forEach((x,i)=>mk(c,A.sx(x),A.sy(Y[i]),2.8,0))}
+ const w=Math.max(2,Math.round(X.length/24));c.strokeStyle=K.s[0];c.lineWidth=3.2;c.beginPath();X.forEach((x,i)=>{const lo=Math.max(0,i-w),hi=Math.min(X.length,i+w+1);let s=0;for(let j=lo;j<hi;j++)s+=Y[j];i?c.lineTo(A.sx(x),A.sy(s/(hi-lo))):c.moveTo(A.sx(x),A.sy(s/(hi-lo)))});c.stroke();
+ legend(c,A,[{t:'Raw values',col:K.s[2],line:1},{t:`Moving average (${2*w+1} points)`,col:K.s[0],line:1}],pearson(X,Y)<0)}
+function pAcf(c,W,H){const [,Y]=sortedXY(),L=Math.max(5,Math.min(48,Math.floor(Y.length/3))),a=acf(Y,L),b=1.96/Math.sqrt(Y.length),A=axes(c,W,H,[-.7,L+.7],[Math.min(-.3,...a)-.06,1.06],'Lag k (steps)','Autocorrelation r(k)');c.fillStyle=K.s[2];c.globalAlpha=.3;c.fillRect(A.m.l,A.sy(b),A.pw,A.sy(-b)-A.sy(b));c.globalAlpha=1;hline(c,A,0,K.ink);
+ c.strokeStyle=K.s[0];c.fillStyle=K.s[0];c.lineWidth=Math.max(2,Math.min(7,A.pw/L*.35));a.forEach((v,k)=>{c.beginPath();c.moveTo(A.sx(k),A.sy(0));c.lineTo(A.sx(k),A.sy(v));c.stroke();mk(c,A.sx(k),A.sy(v),3.5,0)});legend(c,A,[{t:'r(k) at lag k',col:K.s[0]},{t:'±1.96/√n band: inside = not significant',col:K.s[2],k:1}],true)}
+function pBin2d(c,W,H){const [X,Y]=pairNum(),xr=ext(X,.001),yr=ext(Y,.001),A=axes(c,W,H,xr,yr,lab(XC()),lab(YC())),nx=Math.max(8,Math.min(40,Math.round(A.pw/24))),ny=Math.max(6,Math.min(30,Math.round(A.ph/24))),G=new Array(nx*ny).fill(0);
+ X.forEach((x,i)=>{const ix=Math.min(nx-1,Math.floor((x-xr[0])/(xr[1]-xr[0])*nx)),iy=Math.min(ny-1,Math.floor((Y[i]-yr[0])/(yr[1]-yr[0])*ny));G[iy*nx+ix]++});const mx=Math.max(...G),cw=A.pw/nx,ch=A.ph/ny;c.fillStyle=K.s[0];
+ G.forEach((g,j)=>{if(!g)return;const ix=j%nx,iy=Math.floor(j/nx);c.globalAlpha=.12+.88*g/mx;c.fillRect(A.m.l+ix*cw+.5,A.m.t+A.ph-(iy+1)*ch+.5,cw-1,ch-1)});c.globalAlpha=1;legend(c,A,[{t:`Darker = more points (max ${mx} per cell)`,col:K.s[0],k:1}],pearson(X,Y)<0)}
+function pHist(c,W,H){const v=XC().vals,n=v.length,s=[...v].sort((a,b)=>a-b),iqr=q(s,.75)-q(s,.25),lo=s[0],hi=s[n-1];let k=iqr>0?Math.ceil((hi-lo)/(2*iqr/Math.cbrt(n))):10;k=Math.max(6,Math.min(40,k));const w=(hi-lo)/k||1,ct=Array(k).fill(0);v.forEach(x=>ct[Math.min(k-1,Math.floor((x-lo)/w))]++);
+ const m=mean(v),sdv=sd(v),pk=n*w/(sdv*Math.sqrt(2*Math.PI)),A=axes(c,W,H,[lo-w*.6,hi+w*.6],[0,Math.max(...ct,pk)*1.12],lab(XC()),'Count');c.fillStyle=K.s[0];c.globalAlpha=.85;ct.forEach((t,i)=>{const x0=A.sx(lo+i*w),x1=A.sx(lo+(i+1)*w);c.fillRect(x0+1,A.sy(t),Math.max(1,x1-x0-2),A.sy(0)-A.sy(t))});c.globalAlpha=1;
+ curve(c,A,x=>pk*Math.exp(-(((x-m)/sdv)**2)/2),[lo-w*.6,hi+w*.6],K.s[1]);const md=q(s,.5);[[m,[],'mean'],[md,[3,4],'median']].forEach(([x,d,t])=>{c.strokeStyle=K.ink;c.lineWidth=2;c.setLineDash(d);c.beginPath();c.moveTo(A.sx(x),A.m.t);c.lineTo(A.sx(x),A.m.t+A.ph);c.stroke();c.setLineDash([])});
+ legend(c,A,[{t:'Count per bin',col:K.s[0],k:1},{t:'Normal curve, same mean & SD',col:K.s[1],line:1},{t:`Mean ${fmt(m)}`,col:K.ink,line:1},{t:`Median ${fmt(md)}`,col:K.ink,line:1,dash:[3,4]}],true)}
+function pBox(c,W,H){const o=grp(),A=axes(c,W,H,[0,o.L.length],ext(o.G.flat(),.08),o.gl,o.vl,{xcat:o.L}),bw=A.pw/o.L.length;o.G.forEach((g,k)=>{if(!g.length)return;const f=five(g),cx=A.m.l+(k+.5)*bw,hw=Math.min(60,bw*.28),col=K.s[k%6];c.strokeStyle=K.ink;c.lineWidth=1.5;c.beginPath();c.moveTo(cx,A.sy(f.lo));c.lineTo(cx,A.sy(f.q1));c.moveTo(cx,A.sy(f.q3));c.lineTo(cx,A.sy(f.hi));c.moveTo(cx-hw/2,A.sy(f.lo));c.lineTo(cx+hw/2,A.sy(f.lo));c.moveTo(cx-hw/2,A.sy(f.hi));c.lineTo(cx+hw/2,A.sy(f.hi));c.stroke();
+ c.fillStyle=col;c.globalAlpha=.35;c.fillRect(cx-hw,A.sy(f.q3),2*hw,A.sy(f.q1)-A.sy(f.q3));c.globalAlpha=1;c.strokeStyle=col;c.lineWidth=2.5;c.strokeRect(cx-hw,A.sy(f.q3),2*hw,A.sy(f.q1)-A.sy(f.q3));c.strokeStyle=K.ink;c.lineWidth=3.5;c.beginPath();c.moveTo(cx-hw,A.sy(f.q2));c.lineTo(cx+hw,A.sy(f.q2));c.stroke();c.fillStyle=K.ink;mk(c,cx,A.sy(mean(g)),5.5,3);
+ c.strokeStyle=col;c.lineWidth=2;f.out.forEach(v=>{c.beginPath();c.arc(cx,A.sy(v),4,0,7);c.stroke()});c.fillStyle=K.mute;c.textAlign='center';c.fillText('n = '+g.length,cx,A.m.t+12)})}
+function pStrip(c,W,H){const o=grp(),A=axes(c,W,H,[0,o.L.length],ext(o.G.flat(),.08),o.gl,o.vl,{xcat:o.L}),bw=A.pw/o.L.length;o.G.forEach((g,k)=>{const cx=A.m.l+(k+.5)*bw,hw=Math.min(70,bw*.32);c.fillStyle=K.s[k%6];c.globalAlpha=g.length>200?.45:.75;g.forEach((v,i)=>{const j=(((i+1)*9301+49297*(k+1))%233280)/233280-.5;mk(c,cx+j*2*hw,A.sy(v),3.3,k)});c.globalAlpha=1;if(g.length){const md=q([...g].sort((a,b)=>a-b),.5);c.strokeStyle=K.ink;c.lineWidth=3;c.beginPath();c.moveTo(cx-hw-8,A.sy(md));c.lineTo(cx+hw+8,A.sy(md));c.stroke()}})}
+function pMean(c,W,H){const o=grp(),st=o.G.map(g=>{const n=g.length,m=n?mean(g):NaN,t=n>1?tInv(.05,n-1):0,se=n>1?sd(g)/Math.sqrt(n):0;return{m,lo:m-t*se,hi:m+t*se,n}}),A=axes(c,W,H,[0,o.L.length],ext(st.filter(s=>s.n).flatMap(s=>[s.lo,s.hi]),.2),o.gl,'Mean '+o.vl,{xcat:o.L}),bw=A.pw/o.L.length;
+ st.forEach((s,k)=>{if(!s.n)return;const cx=A.m.l+(k+.5)*bw,col=K.s[k%6];c.strokeStyle=col;c.lineWidth=3.5;c.beginPath();c.moveTo(cx,A.sy(s.lo));c.lineTo(cx,A.sy(s.hi));c.moveTo(cx-12,A.sy(s.lo));c.lineTo(cx+12,A.sy(s.lo));c.moveTo(cx-12,A.sy(s.hi));c.lineTo(cx+12,A.sy(s.hi));c.stroke();c.fillStyle=col;mk(c,cx,A.sy(s.m),7.5,k);c.fillStyle=K.ink;c.textAlign='left';c.font='600 13px '+F;c.fillText(fmt(s.m),cx+16,A.sy(s.m)+4);c.font='12px '+F})}
+function pQQ(c,W,H){const v=XC().vals,s=[...v].sort((a,b)=>a-b),n=s.length,m=mean(v),sdv=sd(v),z=s.map((_,i)=>normInv((i+1-.375)/(n+.25))),A=axes(c,W,H,ext(z),ext(s),'Theoretical normal quantile (z)',lab(XC()));curve(c,A,t=>m+sdv*t,z,K.s[1],[],2.5);c.fillStyle=K.s[0];c.globalAlpha=.8;z.forEach((t,i)=>mk(c,A.sx(t),A.sy(s[i]),3.6,0));c.globalAlpha=1;legend(c,A,[{t:'Sorted data',col:K.s[0]},{t:'Where normal data would fall',col:K.s[1],line:1}])}
+function pEcdf(c,W,H){const s=[...XC().vals].sort((a,b)=>a-b),n=s.length,A=axes(c,W,H,ext(s),[0,1.04],lab(XC()),'Share of values ≤ x');c.strokeStyle=K.s[0];c.lineWidth=2.8;c.beginPath();c.moveTo(A.sx(s[0]),A.sy(0));s.forEach((v,i)=>{c.lineTo(A.sx(v),A.sy(i/n));c.lineTo(A.sx(v),A.sy((i+1)/n))});c.stroke();
+ [[.25,'Q1'],[.5,'median'],[.75,'Q3']].forEach(([p,t])=>{const x=q(s,p);c.setLineDash([4,4]);c.strokeStyle=K.mute;c.lineWidth=1.2;c.beginPath();c.moveTo(A.m.l,A.sy(p));c.lineTo(A.sx(x),A.sy(p));c.lineTo(A.sx(x),A.sy(0));c.stroke();c.setLineDash([]);c.fillStyle=K.ink;c.textAlign='left';c.fillText(`${t} ${fmt(x)}`,A.sx(x)+6,A.sy(p)-6)})}
+function pBar(c,W,H){const {L,ct}=counts(XC()),tot=sum(ct),o=L.map((l,i)=>[l,ct[i]]).sort((a,b)=>b[1]-a[1]),A=axes(c,W,H,[0,o[0][1]*1.2],[0,1],'Count','',{ycat:o.map(p=>p[0])}),bh=A.ph/o.length;c.textBaseline='middle';
+ o.forEach((p,i)=>{const y=A.m.t+i*bh+bh*.16,x1=A.sx(p[1]),t=`${p[1]}  (${(100*p[1]/tot).toFixed(1)}%)`;c.fillStyle=K.s[0];c.fillRect(A.m.l,y,x1-A.m.l,bh*.68);c.font='600 13px '+F;const tw=c.measureText(t).width;if(x1+8+tw>A.m.l+A.pw){c.fillStyle=txtOn(0);c.textAlign='right';c.fillText(t,x1-8,y+bh*.34)}else{c.fillStyle=K.ink;c.textAlign='left';c.fillText(t,x1+8,y+bh*.34)}});c.textBaseline='alphabetic';c.font='12px '+F}
+function pDonut(c,W,H){const {L,ct}=counts(XC()),tot=sum(ct),o=L.map((l,i)=>[l,ct[i]]).sort((a,b)=>b[1]-a[1]),wide=W>=560,R1=wide?Math.min(H/2-18,W*.24):Math.max(40,Math.min(W/2-18,(H-o.length*24-40)/2)),cx=wide?W*.3:W/2,cy=wide?H/2:R1+14,R0=R1*.58;let a=-Math.PI/2;
+ o.forEach((p,k)=>{const da=p[1]/tot*2*Math.PI;c.beginPath();c.arc(cx,cy,R1,a,a+da);c.arc(cx,cy,R0,a+da,a,true);c.closePath();c.fillStyle=K.s[k%6];c.fill();c.strokeStyle=K.bg;c.lineWidth=2.5;c.stroke();a+=da});
+ c.fillStyle=K.ink;c.textAlign='center';c.font='600 24px '+F;c.fillText(tot,cx,cy+5);c.font='12px '+F;c.fillStyle=K.mute;c.fillText('total',cx,cy+23);const lx=wide?W*.58:16;let ly=wide?Math.max(22,cy-o.length*13+8):cy+R1+28;c.textAlign='left';c.font='13px '+F;
+ o.forEach((p,k)=>{c.fillStyle=K.s[k%6];c.fillRect(lx,ly-11,15,15);c.fillStyle=K.ink;c.fillText(`${p[0]}: ${p[1]} (${(100*p[1]/tot).toFixed(1)}%)`,lx+23,ly+1);ly+=26});c.font='12px '+F}
+function pHeat(c,W,H){const {La,Lb,T}=ctab(),X2=chi(T),A=axes(c,W,H,[0,La.length],[0,Lb.length],XC().name,YC().name,{xcat:La,ycat:Lb}),cw=A.pw/La.length,ch=A.ph/Lb.length,mr=Math.max(2,...X2.R.flat().map(Math.abs));c.textAlign='center';
+ T.forEach((row,i)=>row.forEach((o,j)=>{const r=X2.R[i][j],x=A.m.l+j*cw,y=A.m.t+i*ch,al=Math.min(1,.08+.85*Math.abs(r)/mr);tile(c,x+1.5,y+1.5,cw-3,ch-3,r>=0,al);c.fillStyle=tileTxt(r>=0,al);c.font='600 17px '+F;c.fillText(o,x+cw/2,y+ch/2);if(ch>44&&cw>90){c.font='12px '+F;c.fillText(`exp ${X2.E[i][j].toFixed(1)} · ${r>=0?'+':''}${r.toFixed(1)}`,x+cw/2,y+ch/2+18)}}));c.font='12px '+F;c.textAlign='left'}
+function pStack(c,W,H){const {La,Lb,T}=ctab(),A=axes(c,W,H,[0,100],[0,1],'Share within each '+XC().name+' (%)',XC().name,{ycat:La,mt:40}),bh=A.ph/La.length;
+ La.forEach((_,j)=>{const tot=sum(T.map(r=>r[j]));let acc=0;Lb.forEach((_,i)=>{const p=tot?100*T[i][j]/tot:0,x0=A.sx(acc),x1=A.sx(acc+p),y=A.m.t+j*bh+bh*.15;c.fillStyle=K.s[i%6];c.fillRect(x0,y,x1-x0,bh*.7);c.strokeStyle=K.bg;c.lineWidth=2;c.strokeRect(x0,y,x1-x0,bh*.7);if(x1-x0>36){c.fillStyle=txtOn(i);c.textAlign='center';c.font='600 13px '+F;c.fillText(p.toFixed(0)+'%',(x0+x1)/2,y+bh*.35+4)}acc+=p})});c.font='12px '+F;legendRow(c,A,Lb.map((t,i)=>({t,col:K.s[i%6]})))}
+function pCorr(c,W,H){const {I,M}=cmat(S.mm),k=I.length,nm=I.map(i=>S.D.cols[i].name);c.font='12px '+F;const lw=Math.min(W*.3,Math.max(...nm.map(s=>c.measureText(s).width))+16),sz=Math.max(16,Math.min((W-lw-12)/k,(H-50)/k)),x0=lw,y0=6;hits=[];
+ for(let a=0;a<k;a++){c.fillStyle=K.ink;c.textAlign='right';c.font='12px '+F;c.fillText(nm[a],x0-8,y0+(a+.5)*sz+4);for(let b=0;b<k;b++){const r=M[a][b],x=x0+b*sz,y=y0+a*sz;if(a===b){c.fillStyle=K.line;c.fillRect(x+1,y+1,sz-2,sz-2)}else{tile(c,x+1,y+1,sz-2,sz-2,r>=0,.06+.94*Math.min(1,Math.abs(r)));hits.push({x,y,w:sz,h:sz,a:I[a],b:I[b]})}
+  if(sz>=34){c.textAlign='center';c.fillStyle=a===b?K.mute:tileTxt(r>=0,.06+.94*Math.min(1,Math.abs(r)));c.font=(sz>54?'600 14px ':'11px ')+F;c.fillText(a===b?'—':r.toFixed(2),x+sz/2,y+sz/2+4)}}}
+ c.font='12px '+F;c.fillStyle=K.ink;c.textAlign='center';nm.forEach((s,b)=>{let t=s;while(c.measureText(t).width>sz-4&&t.length>3)t=t.slice(0,-1);c.fillText(t===s?t:t+'…',x0+(b+.5)*sz,y0+k*sz+16)});c.textAlign='left';c.fillStyle=K.mute;c.fillText({pearson:'Pearson r',spearman:'Spearman ρ',partial:'Partial r — all other variables held fixed'}[S.mm]+' · blue positive, orange negative · click a cell to open that pair',x0,y0+k*sz+36)}
+function pSplom(c,W,H){const I=numCols().slice(0,7),k=I.length,V=I.map(i=>S.D.cols[i].vals),nv=V.map(v=>{const [a,b]=ext(v,0);return v.map(x=>(x-a)/((b-a)||1))}),sz=Math.min((W-8)/k,(H-8)/k),x0=(W-sz*k)/2,y0=4,p=5;c.font='11px '+F;
+ for(let a=0;a<k;a++)for(let b=0;b<k;b++){const x=x0+b*sz,y=y0+a*sz;c.strokeStyle=K.line;c.lineWidth=1;c.strokeRect(x+.5,y+.5,sz-1,sz-1);
+  if(a===b){const nb=12,ct=Array(nb).fill(0);nv[a].forEach(t=>ct[Math.min(nb-1,Math.floor(t*nb))]++);const mx=Math.max(...ct),cw=(sz-2*p)/nb;c.fillStyle=K.s[2];ct.forEach((n,i)=>{const h=(sz-2*p-16)*n/mx;c.fillRect(x+p+i*cw,y+sz-p-h,cw-1,h)});c.fillStyle=K.ink;c.textAlign='left';c.font='600 11px '+F;let t=S.D.cols[I[a]].name;while(c.measureText(t).width>sz-8&&t.length>3)t=t.slice(0,-1);c.fillText(t,x+4,y+13);c.font='11px '+F}
+  else if(a>b){c.fillStyle=K.s[0];c.globalAlpha=.5;const r=sz>110?1.8:1.2;for(let i=0;i<nv[a].length;i++)c.fillRect(x+p+nv[b][i]*(sz-2*p)-r,y+sz-p-nv[a][i]*(sz-2*p)-r,2*r,2*r);c.globalAlpha=1}
+  else{const r=pearson(V[a],V[b]);tile(c,x+1,y+1,sz-2,sz-2,r>=0,.06+.6*Math.abs(r));c.fillStyle=K.dark?'#14110f':K.ink;c.textAlign='center';c.font=`600 ${Math.max(11,Math.min(20,sz/5))}px ${F}`;c.fillText(r.toFixed(2),x+sz/2,y+sz/2+5);c.font='11px '+F}}
+ c.textAlign='left'}
+
+/* ---------- plot catalogue ---------- */
+const PL=[
+{id:'scatter',nm:'Scatter plot',cases:['NN','TN'],goals:['rel'],why:'Each point is one observation. The cloud shows direction, form (straight or curved), strength and outliers at a glance; marker shape and colour separate groups. Always the first plot for two numeric variables.',f:(c,W,H)=>pScatter(c,W,H,0)},
+{id:'fit',nm:'Scatter + fit line',cases:['NN','TN'],goals:['rel','trend'],why:'Adds the least-squares line, and a dashed quadratic when it explains clearly more. With a group selected, one line per group plus the pooled line: the quickest way to see Simpson\'s paradox.',f:(c,W,H)=>pScatter(c,W,H,1)},
+{id:'line',nm:'Line chart',cases:['TN','NN'],goals:['trend'],top:['TN'],why:'Joins values in X order, so it only makes sense when X is a sequence (time, cycle number, distance). The thick line is a centred moving average that smooths day-to-day noise.',f:pLine},
+{id:'acf',nm:'Autocorrelation (ACF)',cases:['TN'],goals:['trend'],why:'Correlation of the series with itself shifted by k steps. Bars outside the shaded band are significant; slow decay means trend or memory, a second peak reveals a cycle.',f:pAcf},
+{id:'resid',nm:'Residual plot',cases:['NN','TN'],goals:['rel'],why:'Residuals of the straight-line fit against fitted values. A flat even band means the line is adequate; a curved running mean means non-linearity; a widening funnel means changing spread.',f:pResid},
+{id:'bin2d',nm:'2-D density heatmap',cases:['NN','TN'],goals:['rel','dist'],why:'Counts points per cell instead of drawing each one. Use it when hundreds of points pile on top of each other in a scatter.',f:pBin2d},
+{id:'hist',nm:'Histogram',cases:['U_num'],goals:['dist'],why:'Counts values in equal-width bins (Freedman–Diaconis rule). Shows centre, spread, skew and gaps; the orange curve is a normal distribution with the same mean and SD for comparison.',f:pHist},
+{id:'box',nm:'Box plot',cases:['U_num','CN'],goals:['dist','cmp'],top:['CN'],why:'Box = middle 50% (Q1 to Q3), thick bar = median, diamond = mean, whiskers reach the furthest point within 1.5 × IQR, circles are outliers. The standard way to compare groups.',f:pBox},
+{id:'strip',nm:'Strip (jitter) plot',cases:['U_num','CN'],goals:['dist','cmp'],why:'Every raw value, spread sideways so points do not hide each other; the black bar is the median. Honest for small samples, where a box can hide how few points there are.',f:pStrip},
+{id:'meanci',nm:'Mean ± 95% CI',cases:['CN'],goals:['cmp'],why:'Group means with t-based 95% confidence intervals. Intervals that do not overlap point to a real difference. Better than a bar of means, which hides the spread.',f:pMean},
+{id:'qq',nm:'Normal Q-Q plot',cases:['U_num'],goals:['dist'],why:'Sorted data against the quantiles a normal distribution would give. On the line = normal; a bow = skew; an S-shape = heavy or light tails. Decides whether Pearson-based methods suit this variable.',f:pQQ},
+{id:'ecdf',nm:'ECDF',cases:['U_num'],goals:['dist'],why:'Empirical cumulative distribution: the share of values at or below x. No bins to choose; read quartiles and any percentile straight off the curve.',f:pEcdf},
+{id:'bar',nm:'Bar chart, sorted',cases:['U_cat'],goals:['cmp','comp'],why:'Bars sorted by size make the ranking obvious, and lengths on a common scale are read far more accurately than pie angles.',f:pBar},
+{id:'donut',nm:'Donut chart',cases:['U_cat'],goals:['comp'],why:'Parts of a whole, largest first, clockwise from the top. Works for two to five parts with clear differences; beyond that the sorted bar reads better.',f:pDonut},
+{id:'heat',nm:'Contingency heatmap',cases:['CC'],goals:['rel','cmp'],why:'Big number = observed count. Colour = standardized residual: blue cells hold more cases than independence predicts, orange cells fewer. Small text = expected count and residual (beyond ±2 is notable).',f:pHeat},
+{id:'stack',nm:'100% stacked bar',cases:['CC'],goals:['comp','cmp'],why:'Each bar is one category of X split into the shares of Y. If the two variables were independent, every bar would show the same split.',f:pStack},
+{id:'corrmat',nm:'Correlation matrix',cases:['MAT'],goals:['rel'],why:'Every pair of numeric columns at once: blue positive, orange negative, darker stronger. Switch between Pearson, Spearman and partial r above; click any cell to open that pair as a scatter.',f:pCorr},
+{id:'splom',nm:'Scatter-plot matrix',cases:['MAT'],goals:['rel','dist'],why:'Lower triangle: scatter of each pair. Diagonal: histogram of each variable. Upper triangle: Pearson r. Shows the shapes behind each number in the matrix.',f:pSplom}];
+const GOALS=[['rel','Relationship'],['dist','Distribution'],['cmp','Comparison'],['comp','Composition'],['trend','Trend over time']];
+function ranked(cs){const n=nrows();return PL.filter(p=>p.cases.includes(cs)).map((p,i)=>{let s=p.goals.includes(S.goal)?2:1,note='';
+ if(p.id==='donut'){const k=levels(XC()).length;if(k>5){s=1;note=`${k} slices are too many to compare`}}
+ if(p.id==='line'&&cs==='NN'){s=1;note='Only if X is an ordered sequence'}
+ if(p.id==='bin2d'&&n<200){s=Math.min(s,1);note='Pays off for large n'}
+ if(p.id==='strip'&&n>300)note='Many points overlap';
+ const top=(p.top||[]).includes(cs)||(p.id==='bin2d'&&n>=300&&s===2);return{p,s,note,key:s*100+(top?50:0)-i}}).sort((a,b)=>b.key-a.key)}
+
+/* ---------- correlation analyses ---------- */
+function mrow(o){const v=o.v,sg=o.signed!==false;let met='';if(o.meter!==false&&isFinite(v)){if(sg){const a=Math.max(-1,Math.min(1,v));met=`<div class="meter s"><i class="${a<0?'neg':''}" style="left:${a<0?50+a*50:50}%;width:${Math.abs(a)*50}%"></i></div>`}else met=`<div class="meter"><i style="left:0;width:${Math.max(0,Math.min(1,v))*100}%"></i></div>`}
+ const txt=o.txt??(isFinite(v)?(sg&&v>0?'+':'')+v.toFixed(o.d??3):'—');return`<div class="m"><div class="mh"><b>${o.n}</b><span class="v">${txt}</span></div>${met}<div class="ms">${[o.str!==false&&isFinite(v)?STR(Math.abs(v)):'',o.sub].filter(Boolean).join(' · ')}</div>${o.what?`<div class="mw">${o.what}</div>`:''}</div>`}
+function aNN(time){const [X,Y]=pairNum(),n=X.length,xn=esc(XC().name),yn=esc(YC().name),r=pearson(X,Y),p=pR(r,n),z=Math.atanh(Math.max(-.999999,Math.min(.999999,r))),se=1/Math.sqrt(n-3),ci=[Math.tanh(z-1.96*se),Math.tanh(z+1.96*se)];
+ const rs=pearson(rank(X),rank(Y)),kt=kendall(X,Y),dc=n<=800?dcor(X,Y):NaN,f1=polyfit(X,Y,1),f2=polyfit(X,Y,2);
+ let h=mrow({n:'Pearson r',v:r,sub:`${fp(p)} · 95% CI [${ci[0].toFixed(2)}, ${ci[1].toFixed(2)}]`,what:'Strength of the straight-line link'})
+ +mrow({n:'Spearman ρ',v:rs,sub:fp(pR(rs,n)),what:'Monotonic link on ranks; robust to outliers and curves'})
+ +mrow({n:'Kendall τ-b',v:kt.t,sub:fp(kt.p),what:'Concordant minus discordant pairs, as a share'})
+ +mrow({n:'Distance correlation',v:dc,signed:false,what:'Any dependence, U-shapes included; 0 only when independent'})
+ +mrow({n:'R², straight line',v:f1.r2,signed:false,str:false,sub:`y = ${fmt(f1.icpt)} ${f1.slope<0?'−':'+'} ${fmt(Math.abs(f1.slope))}·x`,what:'Share of the variance of Y a line explains'})
+ +mrow({n:'R², quadratic',v:f2.r2,signed:false,str:false,what:'Share explained when one bend is allowed'});
+ const Nt=[];Nt.push(`<b>Pearson r = ${r.toFixed(2)}</b>: ${STR(Math.abs(r))}${Math.abs(r)>=.1?(r>0?' positive':' negative'):''} linear association. A straight line explains ${(100*r*r).toFixed(0)}% of the variation in ${yn}.`);
+ if(p>=.05)Nt.push(`Not significant at the 5% level (${fp(p)}): with n = ${n} there is no evidence of a linear link.`);
+ const mx=mean(X),sxx=sum(X.map(v=>(v-mx)**2)),e=Y.map((y,i)=>y-f1.f(X[i])),s2=sum(e.map(v=>v*v))/(n-2),D=X.map((x,i)=>{const hh=1/n+(x-mx)**2/sxx;return e[i]**2/(2*s2)*hh/(1-hh)**2}),top=D.map((d,i)=>[d,i]).sort((a,b)=>b[0]-a[0]).slice(0,2).map(a=>a[1]),keep=X.map((_,i)=>i).filter(i=>!top.includes(i)),r2=pearson(keep.map(i=>X[i]),keep.map(i=>Y[i]));
+ if(Math.abs(r-r2)>.12)Nt.push(`<b>Influential points:</b> removing just the 2 points with the largest Cook's distance moves r from ${r.toFixed(2)} to ${r2.toFixed(2)}. Trust Spearman/Kendall here, and check those readings.`);
+ if(Math.abs(rs)-Math.abs(r)>.05&&Math.abs(rs)>.3)Nt.push(`<b>Monotonic but curved:</b> Spearman (${rs.toFixed(2)}) exceeds Pearson (${r.toFixed(2)}). ${yn} rises consistently with ${xn} but not along a straight line: use rank methods or a log/power transform.`);
+ if(dc>Math.abs(r)+.2&&dc>.25&&Math.abs(rs)<.4)Nt.push(`<b>Non-monotonic dependence:</b> distance correlation is ${dc.toFixed(2)} while Pearson is only ${r.toFixed(2)}. ${yn} clearly depends on ${xn}, but the curve changes direction, so r and ρ cancel out. A quadratic explains ${(100*f2.r2).toFixed(0)}% of the variance.`);
+ else if(f2.r2-f1.r2>.05)Nt.push(`<b>Curvature:</b> a quadratic explains ${(100*(f2.r2-f1.r2)).toFixed(0)} percentage points more variance than a straight line.`);
+ const ha=pearson(rank(X),rank(e.map(Math.abs)));if(ha>.3)Nt.push(`<b>Spread grows with ${xn}</b> (ρ of |residual| vs X = ${ha.toFixed(2)}): heteroscedastic. r still describes the trend, but its p-value and CI are optimistic; consider log(${yn}) or robust standard errors.`);
+ if(S.g>=0){const gc=S.D.cols[S.g],L=levels(gc),rr=L.map(l=>{const id=X.map((_,i)=>i).filter(i=>String(gc.vals[i])===l);return[l,id.length,id.length>3?pearson(id.map(i=>X[i]),id.map(i=>Y[i])):NaN]});h+=rr.map(([l,m,v])=>mrow({n:`Pearson r within ${esc(l)}`,v,sub:`n = ${m}`})).join('');
+  const opp=rr.filter(a=>isFinite(a[2])&&Math.sign(a[2])!==Math.sign(r)&&Math.abs(a[2])>.2).length;if(opp>=Math.ceil(rr.length/2)&&Math.abs(r)>.2)Nt.push(`<b>Simpson's paradox:</b> pooled r is ${r.toFixed(2)}, yet in ${opp} of ${rr.length} ${esc(gc.name)} groups the sign reverses. The groups differ in both variables, so the pooled figure reflects group differences, not the effect inside a group. Report per group or control for ${esc(gc.name)}.`)}
+ else{const ci2=S.D.cols.findIndex(c=>typ(c)==='cat');if(ci2>=0)Nt.push(`Tip: set <b>Colour by group</b> to ${esc(S.D.cols[ci2].name)} to check whether the pattern holds inside each group.`)}
+ if(time){const [,ys]=sortedXY(),L=Math.max(5,Math.min(48,Math.floor(n/3))),a=acf(ys,L),tt=ys.map((_,i)=>i),fr=polyfit(tt,ys,1),res=ys.map((y,i)=>y-fr.f(i)),ar=acf(res,L);
+  const mkt=kendall(tt,ys);h+=mrow({n:'Mann–Kendall trend τ',v:mkt.t,sub:fp(mkt.p),what:'Kendall τ of the series against time: is there a monotonic trend?'})+mrow({n:'Lag-1 autocorrelation',v:a[1],what:'How much each value resembles the one before'})+mrow({n:'Lag-1, detrended',v:ar[1],what:'Memory left after removing the straight-line trend'});
+  let pk=0;for(let k=3;k<ar.length-1;k++)if(ar[k]>ar[k-1]&&ar[k]>=ar[k+1]&&ar[k]>.2){pk=k;break}
+  if(pk)Nt.push(`<b>Cycle:</b> after removing the trend, autocorrelation peaks again at lag ${pk} (r = ${ar[pk].toFixed(2)}): a repeating pattern about ${pk} steps long.`);
+  Nt.push(`<b>Caution:</b> neighbouring values are not independent (lag-1 r = ${a[1].toFixed(2)}), so the p-values above overstate certainty. Any two trending series correlate even with no causal link; correlate detrended or differenced series instead.`)}
+ return{h,N:Nt}}
+function aUN(){const v=XC().vals,n=v.length,s=[...v].sort((a,b)=>a-b),m=mean(v),sdv=sd(v),md=q(s,.5),iqr=q(s,.75)-q(s,.25),sk=sum(v.map(x=>((x-m)/sdv)**3))/n,ku=sum(v.map(x=>((x-m)/sdv)**4))/n-3,z=s.map((_,i)=>normInv((i+1-.375)/(n+.25))),rq=pearson(z,s),f=five(v),nm=esc(XC().name);
+ const verdict=rq>.995?'consistent with normal':rq>.98?'mild departure from normal':'clearly not normal';
+ let h=mrow({n:'Q-Q correlation (PPCC)',v:rq,signed:false,str:false,d:4,sub:verdict,what:'Pearson r between sorted data and normal quantiles'})
+ +`<table class="kv"><tbody>${[['n',n],['Mean',fmt(m,5)],['SD',fmt(sdv,4)],['Median',fmt(md,5)],['IQR',fmt(iqr,4)],['Min – max',`${fmt(s[0],5)} – ${fmt(s[n-1],5)}`],['Skewness',sk.toFixed(2)],['Excess kurtosis',ku.toFixed(2)],['Outliers (1.5 × IQR)',f.out.length]].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</tbody></table>`;
+ const Nt=[`<b>Shape:</b> ${Math.abs(sk)<.5?'roughly symmetric':sk>0?(sk>1?'strongly right-skewed':'moderately right-skewed'):(sk<-1?'strongly left-skewed':'moderately left-skewed')} (skewness ${sk.toFixed(2)}); the Q-Q correlation of ${rq.toFixed(4)} says the data are ${verdict}.`];
+ if(rq>.99&&Math.abs(sk)<.5)Nt.push(`Mean ± SD (${fmt(m,5)} ± ${fmt(sdv,3)}) describes ${nm} well, and Pearson r is a fair choice when you correlate it with another variable.`);
+ else Nt.push(`Describe ${nm} with median and IQR (${fmt(md,5)}, IQR ${fmt(iqr,3)}) rather than mean ± SD, and prefer Spearman or Kendall when correlating it${sk>1&&s[0]>0?' — or take logs first':''}.`);
+ if(f.out.length)Nt.push(`${f.out.length} value${f.out.length>1?'s lie':' lies'} beyond 1.5 × IQR from the box. ${sk>1?'In skewed data these are often genuine long-tail values, not errors.':'Check them before trusting the mean.'}`);
+ Nt.push('A single variable has no correlation. Choose a Y variable to see the correlation methods.');return{h,N:Nt}}
+function aUC(){const {L,ct}=counts(XC()),n=sum(ct),k=L.length,e=n/k,x=sum(ct.map(o=>(o-e)**2/e)),p=pChi(x,k-1),w=Math.sqrt(x/n),o=L.map((l,i)=>[l,ct[i]]).sort((a,b)=>b[1]-a[1]);
+ const h=mrow({n:'Cohen\'s w (vs equal shares)',v:w,signed:false,str:false,sub:w<.1?'negligible':w<.3?'small':w<.5?'medium':'large',what:'Effect size of the goodness-of-fit test'})+mrow({n:'Chi-square goodness of fit',v:x,meter:false,str:false,txt:x.toFixed(1),sub:`df = ${k-1} · ${fp(p)}`,what:'Are all categories equally common?'})
+ +`<table class="kv"><thead><tr><th>Category</th><th>n</th><th>%</th><th>Cum. %</th></tr></thead><tbody>${(()=>{let c=0;return o.map(r=>{c+=r[1];return`<tr><td>${esc(r[0])}</td><td>${r[1]}</td><td>${(100*r[1]/n).toFixed(1)}</td><td>${(100*c/n).toFixed(1)}</td></tr>`}).join('')})()}</tbody></table>`;
+ const Nt=[`<b>${esc(o[0][0])}</b> is the most common category (${(100*o[0][1]/n).toFixed(0)}%); the top two together make ${(100*(o[0][1]+(o[1]?o[1][1]:0))/n).toFixed(0)}%. Fix those first (Pareto).`,p<.05?`Shares differ significantly from equal (${fp(p)}).`:`Shares are not significantly different from equal (${fp(p)}).`];
+ if(k>5)Nt.push(`With ${k} categories use the sorted bar, not a donut.`);Nt.push('One categorical variable has no correlation: pair it with another variable as Y to get Cramér\'s V or η.');return{h,N:Nt}}
+function aCN(){const o=catNum(),Z=o.L.map((l,i)=>[l,o.G[i]]).filter(z=>z[1].length),k=Z.length,G=Z.map(z=>z[1]),all=G.flat(),Nn=all.length,gm=mean(all),ssb=sum(G.map(g=>g.length*(mean(g)-gm)**2)),sst=sum(all.map(v=>(v-gm)**2)),ssw=sst-ssb,Fv=(ssb/(k-1))/(ssw/(Nn-k)),pf=pF(Fv,k-1,Nn-k),e2=sst?ssb/sst:0;
+ const rk=rank(all);let off=0,Hs=0;G.forEach(g=>{const rs=sum(rk.slice(off,off+g.length));Hs+=rs*rs/g.length;off+=g.length});const Hk=12/(Nn*(Nn+1))*Hs-3*(Nn+1),ph=pChi(Hk,k-1),gn=esc(o.g.name),vn=esc(o.v.name),eff=e2<.01?'negligible':e2<.06?'small':e2<.14?'medium':'large';
+ let h=mrow({n:'Correlation ratio η',v:Math.sqrt(e2),signed:false,sub:`η² = ${e2.toFixed(3)} (${eff} effect)`,what:`How much of ${vn} is explained by ${gn}`})+mrow({n:'One-way ANOVA F',v:Fv,meter:false,str:false,txt:fmt(Fv),sub:`df ${k-1}, ${Nn-k} · ${fp(pf)}`,what:'Do the group means differ?'})+mrow({n:'Kruskal–Wallis H',v:Hk,meter:false,str:false,txt:fmt(Hk),sub:`df ${k-1} · ${fp(ph)}`,what:'Rank-based check, safe for skewed groups'});
+ let rpb=NaN;if(k===2){const b=[...G[0].map(()=>0),...G[1].map(()=>1)];rpb=pearson(b,all);h+=mrow({n:'Point-biserial r',v:rpb,sub:`${fp(pR(rpb,Nn))} · ${esc(Z[1][0])} coded 1`,what:'Pearson r with the group coded 0/1; same test as a t-test'})}
+ const st=Z.map(([l,g])=>({l,n:g.length,m:mean(g),s:g.length>1?sd(g):0,md:q([...g].sort((a,b)=>a-b),.5)}));h+=`<table class="kv"><thead><tr><th>${gn}</th><th>n</th><th>Mean</th><th>SD</th><th>Median</th></tr></thead><tbody>${st.map(s=>`<tr><td>${esc(s.l)}</td><td>${s.n}</td><td>${fmt(s.m)}</td><td>${fmt(s.s,3)}</td><td>${fmt(s.md)}</td></tr>`).join('')}</tbody></table>`;
+ const so=[...st].sort((a,b)=>b.m-a.m),Nt=[`<b>η = ${Math.sqrt(e2).toFixed(2)}</b>: ${gn} explains ${(100*e2).toFixed(0)}% of the variance in ${vn} — a ${eff} effect. ${esc(so[0].l)} has the highest mean (${fmt(so[0].m)}), ${esc(so[so.length-1].l)} the lowest (${fmt(so[so.length-1].m)}).`,pf<.05?`The group means differ significantly (ANOVA ${fp(pf)}). Follow up with pairwise comparisons to see which groups differ.`:`No significant difference between group means (ANOVA ${fp(pf)}).`];
+ if((pf<.05)!==(ph<.05))Nt.push(`ANOVA and Kruskal–Wallis disagree on significance: outliers or skew are affecting the means. Trust the rank-based result.`);
+ const sds=st.filter(s=>s.n>1).map(s=>s.s);if(Math.max(...sds)>2*Math.min(...sds))Nt.push('Group spreads differ by more than 2×: prefer Welch\'s ANOVA or Kruskal–Wallis.');
+ if(k===2)Nt.push(`With two groups, r<sub>pb</sub> = ${rpb.toFixed(2)} is the ordinary Pearson r and η = |r<sub>pb</sub>|.`);return{h,N:Nt}}
+function aCC(){const {La,Lb,T}=ctab(),X2=chi(T),k=Math.min(La.length,Lb.length)-1,V=k>0?Math.sqrt(X2.x/(X2.N*k)):0,p=pChi(X2.x,X2.df),th=[.1,.3,.5].map(t=>t/Math.sqrt(k||1)),eff=V<th[0]?'negligible':V<th[1]?'small':V<th[2]?'medium':'large',Cc=Math.sqrt(X2.x/(X2.x+X2.N));
+ let h=mrow({n:'Cramér\'s V',v:V,signed:false,str:false,sub:`${eff} association (df* = ${k})`,what:'Strength of association, 0 = independent'})+mrow({n:'Chi-square test',v:X2.x,meter:false,str:false,txt:X2.x.toFixed(2),sub:`df = ${X2.df} · ${fp(p)}`,what:'Are the two variables independent?'})+mrow({n:'Contingency coefficient C',v:Cc,signed:false,str:false,what:'Older measure; its maximum is below 1'});
+ if(La.length===2&&Lb.length===2){const [[a,b],[c,d]]=T,phi=(a*d-b*c)/Math.sqrt((a+b)*(c+d)*(a+c)*(b+d));h+=mrow({n:'Phi φ (2×2)',v:phi,what:'Signed version of V for a 2×2 table'})}
+ let best=[0,0,0];X2.R.forEach((r,i)=>r.forEach((v,j)=>{if(Math.abs(v)>Math.abs(best[0]))best=[v,i,j]}));const [rv,bi,bj]=best,xn=esc(XC().name),yn=esc(YC().name);
+ const Nt=[`<b>Cramér's V = ${V.toFixed(2)}</b>: ${eff} association between ${xn} and ${yn}. For a table with df* = ${k}, small/medium/large start at ${th.map(t=>t.toFixed(2)).join(' / ')}.`,p<.05?`The association is statistically significant (${fp(p)}).`:`No significant association (${fp(p)}): the pattern could be chance.`];
+ if(Math.abs(rv)>=2)Nt.push(`<b>Where it comes from:</b> "${esc(Lb[bi])}" is ${rv>0?'over':'under'}-represented in ${esc(La[bj])}: ${T[bi][bj]} observed vs ${X2.E[bi][bj].toFixed(1)} expected (residual ${rv>0?'+':''}${rv.toFixed(1)}).`);
+ const low=X2.E.flat().filter(e=>e<5).length;if(low)Nt.push(`${low} cell${low>1?'s have':' has'} an expected count below 5: the chi-square p-value is unreliable. Merge categories or use Fisher's exact test.`);
+ Nt.push('V has no sign; read the direction from the heatmap colours.');return{h,N:Nt}}
+function aMAT(){const P=cmat('pearson'),Sp=cmat('spearman'),Pa=cmat('partial'),I=P.I,nm=I.map(i=>esc(S.D.cols[i].name)),n=nrows(),pairs=[];for(let a=0;a<I.length;a++)for(let b=a+1;b<I.length;b++)pairs.push({a,b,r:P.M[a][b],s:Sp.M[a][b],p:Pa.M[a][b]});const key=S.mm==='spearman'?'s':S.mm==='partial'?'p':'r';pairs.sort((u,v)=>Math.abs(v[key])-Math.abs(u[key]));
+ const h=`<p class="sub">Strongest pairs by ${{r:'Pearson r',s:'Spearman ρ',p:'partial r'}[key]}</p>`+pairs.slice(0,6).map(q2=>mrow({n:`${nm[q2.a]} – ${nm[q2.b]}`,v:q2[key],sub:`r ${q2.r.toFixed(2)} · ρ ${q2.s.toFixed(2)} · partial ${q2.p.toFixed(2)}`})).join('');
+ const Nt=[`<b>${pairs[0]?nm[pairs[0].a]+' – '+nm[pairs[0].b]:''}</b> is the strongest pair (${key==='r'?'r':key==='s'?'ρ':'partial r'} = ${pairs[0]?pairs[0][key].toFixed(2):'—'}).`];
+ const ind=pairs.filter(q2=>Math.abs(q2.r)>.4&&Math.abs(q2.p)<.15).sort((u,v)=>Math.abs(v.r)-Math.abs(u.r));if(ind.length){const q2=ind[0];let zi=-1,zb=0;I.forEach((_,c)=>{if(c===q2.a||c===q2.b)return;const s=Math.abs(P.M[q2.a][c]*P.M[q2.b][c]);if(s>zb){zb=s;zi=c}});Nt.push(`<b>Indirect link:</b> ${nm[q2.a]} and ${nm[q2.b]} correlate (r = ${q2.r.toFixed(2)}), but the partial r is only ${q2.p.toFixed(2)} once the others are held fixed. They move together because both follow ${zi>=0?nm[zi]:'another variable'} — a shared driver, not a direct effect.`)}
+ const dir=pairs.filter(q2=>Math.abs(q2.p)>.4).slice(0,2);if(dir.length)Nt.push(`<b>Direct links</b> (partial r stays large): ${dir.map(q2=>`${nm[q2.a]} – ${nm[q2.b]} (${q2.p.toFixed(2)})`).join(', ')}.`);
+ I.forEach((ci,a)=>{const mx=Math.max(...I.map((_,b)=>a===b?0:Math.abs(P.M[a][b])));if(mx<.15)Nt.push(`${nm[a]} is unrelated to every other column (max |r| = ${mx.toFixed(2)}).`);if(typ(S.D.cols[ci])==='bin')Nt.push(`${nm[a]} is binary (0/1), so its correlations are point-biserial r.`)});
+ const crit=Math.tanh(1.96/Math.sqrt(n-3));Nt.push(`With n = ${n}, |r| above about ${crit.toFixed(2)} is significant at 5% — but with ${pairs.length} pairs tested, expect about ${Math.max(1,Math.round(pairs.length*.05))} false alarm by chance.`);return{h,N:Nt}}
+
+/* ---------- UI ---------- */
+function listHTML(){$('#list').innerHTML=(S.custom?`<button class="ds" data-i="-1"><span class="yc">CSV</span><span><b>Your data</b><small>${S.custom.cols.length} columns</small></span></button>`:'')+DS.map((d,i)=>`<button class="ds" data-i="${i}"><canvas id="t${i}" width="60" height="42"></canvas><span><b>${d.t}</b><small>${d.tag}</small></span></button>`).join('');thumbs();listActive()}
+function listActive(){document.querySelectorAll('.ds').forEach(b=>b.classList.toggle('on',+b.dataset.i===S.ds))}
+function thumbs(){DS.forEach((d,i)=>{const el=document.getElementById('t'+i);if(!el)return;const dpr=devicePixelRatio||1,w=60,h=42;el.width=w*dpr;el.height=h*dpr;const c=el.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);R=mul(500+i*31);const D=d.gen(80),C=D.cols,nz=v=>{const [a,b]=ext(v,0);return v.map(x=>(x-a)/((b-a)||1))},px=t=>3+t*(w-6),py=t=>h-3-t*(h-6);c.fillStyle=K.s[0];c.strokeStyle=K.s[0];
+ if(D.x===-2){const I=C.map((_,j)=>j).filter(j=>typ(C[j])!=='cat').slice(0,5),k=I.length,s=(h-4)/k,x0=(w-s*k)/2;for(let a=0;a<k;a++)for(let b=0;b<k;b++){const r=a===b?1:pearson(C[I[a]].vals,C[I[b]].vals);tile(c,x0+b*s+.5,2+a*s+.5,s-1,s-1,r>=0,.1+.9*Math.abs(r))}return}
+ const X=C[D.x];if(D.y<0){if(typ(X)==='cat'){const ct=counts(X).ct.sort((a,b)=>b-a),bh=(h-4)/ct.length;ct.forEach((n,j)=>c.fillRect(3,2+j*bh+.5,(w-6)*n/ct[0],bh-1.5))}else{const v=nz(X.vals),nb=12,ct=Array(nb).fill(0);v.forEach(t=>ct[Math.min(nb-1,Math.floor(t*nb))]++);const m=Math.max(...ct);ct.forEach((n,j)=>c.fillRect(3+j*(w-6)/nb,h-3-(h-6)*n/m,(w-6)/nb-1,(h-6)*n/m))}return}
+ const Y=C[D.y];if(typ(X)==='cat'&&typ(Y)==='cat'){const La=levels(X),Lb=levels(Y),T=Lb.map(()=>La.map(()=>0));X.vals.forEach((v,j)=>T[Lb.indexOf(String(Y.vals[j]))][La.indexOf(String(v))]++);const m=Math.max(...T.flat()),cw=(w-4)/La.length,ch=(h-4)/Lb.length;T.forEach((r,a)=>r.forEach((n,b)=>{c.globalAlpha=.1+.9*n/m;c.fillRect(2+b*cw+1,2+a*ch+1,cw-2,ch-2)}));c.globalAlpha=1;return}
+ if(typ(X)==='cat'){const L=levels(X),yv=nz(Y.vals);c.globalAlpha=.65;X.vals.forEach((v,j)=>{const k=L.indexOf(String(v));c.fillStyle=K.s[k%6];c.fillRect((k+.5)*w/L.length+((j*37)%9)-5,py(yv[j])-1,2.2,2.2)});c.globalAlpha=1;return}
+ const xv=nz(X.vals),yv=nz(Y.vals);if(X.time){c.lineWidth=1.3;c.beginPath();xv.forEach((t,j)=>j?c.lineTo(px(t),py(yv[j])):c.moveTo(px(t),py(yv[j])));c.stroke();return}
+ const g=D.g>=0?C[D.g]:null,L=g?levels(g):null;c.globalAlpha=.75;xv.forEach((t,j)=>{if(g)c.fillStyle=K.s[L.indexOf(String(g.vals[j]))%6];c.fillRect(px(t)-1.1,py(yv[j])-1.1,2.3,2.3)});c.globalAlpha=1})}
+function load(keep){R=mul(S.seed*7919+(S.ds+2)*104729);const d=S.ds<0?S.custom:DS[S.ds].gen(S.n);S.D=d;if(!keep){S.x=d.x;S.y=d.y;S.g=d.g??-1;S.goal=S.ds>=0?DS[S.ds].goal:null;S.plot=null}
+ $('#dst').textContent=S.ds<0?'Your data':DS[S.ds].t;$('#dsd').textContent=S.ds<0?`${d.cols.length} columns × ${nrows()} rows from your CSV.`:DS[S.ds].d;$('#n').disabled=$('#resamp').disabled=S.ds<0;fillSel();listActive()}
+function fillSel(){const C=S.D.cols,o=(i,c)=>`<option value="${i}">${esc(lab(c))}</option>`;$('#sx').innerHTML=(numCols().length>=3?'<option value="-2">All numeric columns (matrix)</option>':'')+C.map((c,i)=>o(i,c)).join('');$('#sy').innerHTML='<option value="-1">None — one variable</option>'+C.map((c,i)=>o(i,c)).join('');$('#sg').innerHTML='<option value="-1">None</option>'+C.map((c,i)=>kind(c)==='cat'?`<option value="${i}">${esc(c.name)}</option>`:'').join('');$('#sx').value=S.x;$('#sy').value=S.y;$('#sg').value=S.g}
+function render(){if(S.x>=0&&S.y===S.x)S.y=-1;if(S.x===-2){S.y=-1;S.g=-1}const cs=getCase();if(!['NN','TN'].includes(cs))S.g=-1;$('#sy').value=S.y;$('#sg').value=S.g;$('#sy').disabled=S.x===-2;$('#sg').disabled=!['NN','TN'].includes(cs);
+ const av=GOALS.filter(g=>PL.some(p=>p.cases.includes(cs)&&p.goals.includes(g[0]))).map(g=>g[0]);if(!av.includes(S.goal)){const dg=S.ds>=0?DS[S.ds].goal:null;S.goal=av.includes(dg)?dg:av[0];S.plot=null}
+ const rk=ranked(cs);if(!S.plot||!rk.some(r=>r.p.id===S.plot))S.plot=rk[0].p.id;const pl=PL.find(p=>p.id===S.plot);
+ $('#goals').innerHTML=GOALS.map(g=>`<button class="goal${g[0]===S.goal?' on':''}" data-g="${g[0]}"${av.includes(g[0])?'':' disabled title="Not possible with these variables"'}>${g[1]}</button>`).join('');
+ $('#cards').innerHTML=rk.map((r,i)=>`<button class="card${r.p.id===S.plot?' on':''}" data-p="${r.p.id}"><span class="bd ${i===0?'b1':r.s===2?'b2':'b3'}">${i===0?'Best':r.s===2?'Good':'Possible'}</span><b>${r.p.nm}</b>${r.note?`<small>${r.note}</small>`:''}</button>`).join('');
+ $('#mmw').hidden=!(cs==='MAT'&&S.plot==='corrmat');document.querySelectorAll('#mm .goal').forEach(b=>b.classList.toggle('on',b.dataset.m===S.mm));
+ const t=c=>({num:'numeric',time:'time / sequence',cat:'categorical',bin:'binary 0/1'})[typ(c)];let s=S.x===-2?`${numCols().length} numeric columns`:`<b>X</b> ${esc(XC().name)} <i>${t(XC())}</i>`+(S.y>=0?` &nbsp;<b>Y</b> ${esc(YC().name)} <i>${t(YC())}</i>`:'');$('#struct').innerHTML=`${s} &nbsp;→&nbsp; <b>${CASEL[cs]}</b> · n = ${nrows()}`;
+ $('#cap').innerHTML=`<b>${pl.nm}.</b> ${pl.why}`;const un={};PL.filter(p=>!p.cases.includes(cs)).forEach(p=>{const k=p.cases.map(c=>CASEN[c]).join(' or ');(un[k]=un[k]||[]).push(p.nm)});$('#unfit').innerHTML='Not suitable here: '+Object.entries(un).map(([k,v])=>`${v.join(', ')} <i>(need ${k})</i>`).join(' · ');
+ draw();stats()}
+function draw(){const r=fig.getBoundingClientRect();if(!r.width)return;const d=devicePixelRatio||1;cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,r.width,r.height);hits=[];cv.style.cursor='default';
+ try{PL.find(p=>p.id===S.plot).f(c,r.width,r.height)}catch(e){c.fillStyle=K.mute;c.font='14px '+F;c.fillText('Cannot draw this plot: '+e.message,20,30);console.error(e)}}
+function stats(){const cs=getCase();let o;try{o={NN:()=>aNN(0),TN:()=>aNN(1),U_num:aUN,U_cat:aUC,CN:aCN,CC:aCC,MAT:aMAT}[cs]()}catch(e){console.error(e);o={h:'<p>Could not compute: '+esc(e.message)+'</p>',N:[]}}
+ $('#stats').innerHTML=`<h3>Correlation &amp; association</h3><p class="sub">${CASEL[cs]} · n = ${nrows()}</p>${o.h}<h4>What the numbers say</h4><ul class="notes">${o.N.map(s=>'<li>'+s+'</li>').join('')}</ul><p class="scale">Strength scale for |r|: below 0.1 negligible · 0.1–0.3 weak · 0.3–0.5 moderate · 0.5–0.7 strong · 0.7 and above very strong. Correlation shows association, not cause.</p>`}
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),2200)}
+function pickDs(i){S.ds=i;load(false);render()}
+function toggleFs(){if(document.fullscreenElement){document.exitFullscreen?.().catch(()=>{})}else{const p=document.documentElement.requestFullscreen?.();if(p)p.catch(()=>toast('Full screen is not allowed in this view'));else toast('Full screen is not available here')}}
+
+$('#list').addEventListener('click',e=>{const b=e.target.closest('.ds');if(b)pickDs(+b.dataset.i)});
+$('#sx').addEventListener('change',e=>{S.x=+e.target.value;S.plot=null;render()});
+$('#sy').addEventListener('change',e=>{S.y=+e.target.value;S.plot=null;render()});
+$('#sg').addEventListener('change',e=>{S.g=+e.target.value;render()});
+$('#goals').addEventListener('click',e=>{const b=e.target.closest('.goal');if(b&&!b.disabled){S.goal=b.dataset.g;S.plot=null;render()}});
+$('#cards').addEventListener('click',e=>{const b=e.target.closest('.card');if(b){S.plot=b.dataset.p;render()}});
+$('#mm').addEventListener('click',e=>{const b=e.target.closest('.goal');if(b){S.mm=b.dataset.m;render()}});
+$('#n').addEventListener('input',e=>{S.n=+e.target.value;$('#nv').textContent=S.n;if(S.ds>=0){load(true);render()}});
+$('#resamp').addEventListener('click',()=>{S.seed++;load(true);render();toast('New random sample drawn')});
+$('#hide').addEventListener('click',()=>{const on=$('#app').classList.toggle('nolist');$('#hide').textContent=on?'Show list':'Hide list'});
+$('#fs').addEventListener('click',toggleFs);
+document.addEventListener('fullscreenchange',()=>{$('#fs').textContent=document.fullscreenElement?'Exit full screen':'Full screen'});
+$('#copy').addEventListener('click',()=>{const C=S.D.cols,q2=v=>/[",\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':v,t=[C.map(c=>q2(lab(c))).join(','),...C[0].vals.map((_,i)=>C.map(c=>q2(c.vals[i])).join(','))].join('\n');try{navigator.clipboard.writeText(t).then(()=>toast(`Copied ${nrows()} rows as CSV`),()=>toast('Copy was blocked by the browser'))}catch(e){toast('Copy is not available here')}});
+cv.addEventListener('click',e=>{if(S.plot!=='corrmat')return;const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,h=hits.find(h=>x>=h.x&&x<h.x+h.w&&y>=h.y&&y<h.y+h.h);if(h){S.x=h.b;S.y=h.a;S.g=-1;S.goal='rel';S.plot='scatter';fillSel();render()}});
+cv.addEventListener('mousemove',e=>{if(S.plot!=='corrmat')return;const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;cv.style.cursor=hits.some(h=>x>=h.x&&x<h.x+h.w&&y>=h.y&&y<h.y+h.h)?'pointer':'default'});
+document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName||''))return;const k=e.key.toLowerCase();
+ if(k==='arrowdown'||k==='arrowup'){e.preventDefault();const lo=S.custom?-1:0,nx=Math.max(lo,Math.min(DS.length-1,S.ds+(k==='arrowdown'?1:-1)));if(nx!==S.ds)pickDs(nx);document.querySelector('.ds.on')?.scrollIntoView({block:'nearest',inline:'nearest'})}
+ else if(k==='m')$('#hide').click();else if(k==='f')toggleFs();else if(k==='r'&&S.ds>=0)$('#resamp').click()});
+$('#loadcsv').addEventListener('click',()=>{const er=$('#csverr');er.textContent='';try{const lines=$('#csv').value.trim().split(/\r?\n/).filter(l=>l.trim());if(lines.length<3)throw Error('Need a header row and at least 2 data rows.');const dl=[',','\t',';'].map(s=>[s,lines[0].split(s).length]).sort((a,b)=>b[1]-a[1])[0][0],rows=lines.map(l=>l.split(dl).map(s=>s.trim().replace(/^"|"$/g,''))),H=rows[0],B=rows.slice(1,2001);if(H.length<1)throw Error('No columns found.');
+ const cols=H.map((h,j)=>{const raw=B.map(r=>r[j]??''),num=raw.every(s=>s!==''&&isFinite(+s)),vals=num?raw.map(Number):raw.map(s=>s||'(blank)'),c=col(h||'Column '+(j+1),'',vals,false);if(num&&/time|date|day|hour|year|month|week|^t$/i.test(h)&&vals.every((v,i)=>!i||v>vals[i-1]))c.time=true;return c});
+ const lv=cols.filter(c=>typ(c)==='cat').find(c=>levels(c).length>40);if(lv)throw Error(`"${lv.name}" has ${levels(lv).length} different text values — too many categories. Remove it or make it numeric.`);
+ S.custom={cols,x:0,y:cols.length>1?1:-1,g:-1};S.ds=-1;listHTML();load(false);render();$('#app').scrollIntoView({behavior:'smooth'});toast(`Loaded ${B.length} rows × ${cols.length} columns`)}catch(err){er.textContent=err.message}});
+
+K=colors();listHTML();load(false);render();
+const ro=new ResizeObserver(()=>draw());ro.observe(fig);
+const recolor=()=>{K=colors();thumbs();draw()};
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',recolor);
+const mo=new MutationObserver(recolor);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','class','style']});
+}
+</script>
+</body>
+</html>

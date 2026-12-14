@@ -1,0 +1,787 @@
+% TOOL:    paper.tex
+% FAMILY:  technical-papers / sound-music-storage-future
+% VERSION: 1.1.1
+% DATE:    2026-11-29
+% CHAT:    Technical paper - what is sound, historical storage of sound and music, trends and future
+% CHANGES: 1.1.1 - degree signs as Unicode ° so web page and slides show °C; 1.1.0 - published version (draft label removed); 1.0.0 first full draft (IEEE-style two-column A4)
+% STATUS:  published
+\documentclass[10pt,twocolumn,a4paper]{article}
+\usepackage[a4paper,top=19mm,bottom=22mm,left=16mm,right=16mm,columnsep=6mm]{geometry}
+\usepackage{mathptmx}\usepackage[T1]{fontenc}\usepackage{textcomp}
+\usepackage{graphicx,booktabs,array,caption,titlesec,microtype,url}
+\usepackage[hidelinks]{hyperref}
+\usepackage{balance,amsmath}
+\urlstyle{same}
+\captionsetup{font=footnotesize,labelfont=bf,labelsep=period}
+\captionsetup[table]{justification=centering,labelformat=simple,labelsep=newline,font={footnotesize,sc}}
+\renewcommand{\thetable}{\Roman{table}}
+\titleformat{\section}{\normalfont\normalsize\scshape\centering}{\Roman{section}.}{0.5em}{}
+\titleformat{\subsection}{\normalfont\normalsize\itshape}{\Alph{subsection}.}{0.5em}{}
+\titlespacing*{\section}{0pt}{8pt}{4pt}
+\titlespacing*{\subsection}{0pt}{6pt}{3pt}
+\renewcommand{\thesection}{\Roman{section}}
+\renewcommand{\thesubsection}{\thesection-\Alph{subsection}}
+\setlength{\parskip}{0pt}
+\newcommand{\usd}{US\$}
+
+\begin{document}
+
+\twocolumn[{%
+\begin{center}
+{\LARGE Sound and Its Storage: From Bone Flutes and Grooves to Streaming, AI and DNA}\\[3mm]
+{\large K Vijay Anand}\\[1mm]
+{\small Technical Paper Series \quad\textbullet\quad November 2026}\\[5mm]
+\end{center}
+\begin{minipage}{\textwidth}\small
+\textbf{\textit{Abstract}}---Sound is a travelling disturbance of pressure in a medium, so small that the quietest
+audible tone at 1~kHz moves air molecules by about a tenth of an atomic diameter, yet able to carry speech, music and
+memory across generations. This paper sets out, for the engineer and the general reader, what sound is physically and
+perceptually; how musical instruments produce it, from 40\,000-year-old bone flutes to synthesisers, with the Indian and
+Western systems of classifying instruments side by side; and how humanity has stored music: first in memory and oral
+tradition, then in notation and pinned cylinders, then from 1877 as physical traces on foil, wax, shellac, vinyl and
+magnetic tape, and from the 1970s as numbers on discs, files and servers. Each storage step is examined through its
+governing engineering limit---groove velocity and stylus size, tape wavelength and head gap, sampling rate and word
+length, and perceptual masking. The state of the field in 2025--26 is reviewed: recorded-music revenue of
+\usd 31.7 billion growing for an eleventh year with streaming at 69.6\%, a 19-year vinyl revival, lossless streaming
+reaching the mass market, Bluetooth LE Audio and Auracast broadcast, and generative AI, which by June 2026 supplied more
+than half of the new tracks uploaded daily to one major streaming service while the labels moved from lawsuits to
+licences. Eight worked calculations quantify the physics, from the 74~N tension of a guitar string to the 2.2 petabytes
+needed to hold a 100-million-track library losslessly, about 10~mg if written in DNA. The paper closes with future
+possibilities---neural codecs at a few kilobits per second, sound-field reproduction, provenance standards for synthetic
+music, and glass and DNA archives---and the risks of a culture that streams rather than keeps.
+\\[2mm]
+\textbf{\textit{Index Terms}}---Acoustics, musical instruments, sound recording, phonograph, magnetic tape, vinyl,
+digital audio, PCM, perceptual coding, streaming, spatial audio, LE Audio, generative AI music, DNA data storage,
+audio preservation.
+\end{minipage}
+\vspace{5mm}
+}]
+
+\section{Introduction}
+For almost all of human history a piece of music existed only while it was being played. When the last note died
+away, the performance survived only in the memory of those who heard it. Music could be taught, and from about
+3\,400 years ago partly written down, but the sound itself---the voice of a particular singer, the touch of a
+particular player---could not be kept. That changed in 1877, when Thomas Edison spoke into a horn and a needle cut his
+words into a sheet of tinfoil. In the 150 years since, the storage of sound has passed through more than a dozen media,
+each one cheaper, longer-playing or more faithful than the last, and each one shaping what music was made, how it was
+sold and who could hear it.
+
+This paper traces that story from first principles. Section~\ref{sec:sound} asks what sound is, physically and as
+perceived. Section~\ref{sec:inst} describes how instruments make musical sound and how cultures have classified them.
+Section~\ref{sec:pre} covers the storage of music before recording: memory, notation and mechanical programmes.
+Sections~\ref{sec:analogue} and~\ref{sec:digital} examine analogue and digital recording, each through the engineering
+limit that governed it. Section~\ref{sec:trends} reviews current trends to late 2026, Section~\ref{sec:calc} collects
+worked calculations, and Section~\ref{sec:future} considers future possibilities and risks. Facts about recent markets
+and products are taken from the sources cited; historical dates are the commonly accepted ones, and performance figures
+for old formats are marked as indicative.
+
+\section{What Is Sound?}\label{sec:sound}
+\subsection{A mechanical wave}
+Sound is a mechanical wave: a small, travelling disturbance of pressure and particle motion in an elastic medium such as
+air, water or steel. Molecules do not travel with the sound; each oscillates about its rest position and passes the
+disturbance to its neighbours. In a fluid the wave is longitudinal (particles move along the direction of travel). For
+small disturbances the acoustic pressure $p$ obeys the linear wave equation~\cite{kinsler}
+\begin{equation}
+\frac{\partial^2 p}{\partial t^2} = c^2 \nabla^2 p ,
+\end{equation}
+where $c$ is the speed of sound. In an ideal gas the compressions are fast enough to be adiabatic, so
+\begin{equation}
+c = \sqrt{\frac{\gamma R T}{M}} \approx 331.3\sqrt{1+\frac{\theta}{273.15}}\ \ \text{m/s},
+\end{equation}
+with $\gamma$ the ratio of specific heats, $R$ the gas constant, $T$ the absolute temperature, $M$ the molar mass and
+$\theta$ the temperature in °C. At 20\,°C, $c = 343$~m/s. Sound travels faster in liquids and solids
+because they are far stiffer relative to their density (Table~\ref{tab:speed}); in a vacuum it does not travel at all.
+
+\begin{table}[t]
+\caption{Speed of sound in common media (approximate)}\label{tab:speed}
+\centering\footnotesize
+\begin{tabular}{@{}l r@{}}
+\toprule
+Medium & $c$ (m/s) \\
+\midrule
+Air, 0\,°C & 331 \\
+Air, 20\,°C & 343 \\
+Air, 35\,°C (a Chennai afternoon) & 352 \\
+Fresh water, 20\,°C & 1\,480 \\
+Spruce (along grain; violin tops) & $\approx$5\,500 \\
+Steel (longitudinal, thin rod) & $\approx$5\,100 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Pressure, intensity and the decibel}
+The ear responds to pressure fluctuations over an enormous range: from about $20~\mu$Pa at the threshold of hearing to
+about 20~Pa at the threshold of pain, a ratio of one million. A logarithmic scale is therefore used. The sound pressure
+level is
+\begin{equation}
+L_p = 20\log_{10}\frac{p_\text{rms}}{p_0}\ \ \text{dB},\qquad p_0 = 20~\mu\text{Pa},
+\end{equation}
+and for a plane wave the intensity (power per unit area) is
+\begin{equation}
+I = \frac{p_\text{rms}^2}{\rho c},
+\end{equation}
+where $\rho c \approx 413$~Pa\,s/m is the characteristic impedance of air. Table~\ref{tab:spl} gives typical levels.
+The motions involved are astonishingly small: Section~\ref{sec:calc} shows that at the threshold of hearing at 1~kHz air
+particles move about 11 picometres, roughly one tenth of the diameter of an atom.
+
+\begin{table}[t]
+\caption{Typical sound pressure levels}\label{tab:spl}
+\centering\footnotesize
+\begin{tabular}{@{}l r r@{}}
+\toprule
+Source & $L_p$ (dB) & $p_\text{rms}$ \\
+\midrule
+Threshold of hearing (1 kHz) & 0 & 20 $\mu$Pa \\
+Quiet bedroom at night & 25--30 & 0.4--0.6 mPa \\
+Conversation at 1 m & 60 & 20 mPa \\
+Calibrator reference & 94 & 1 Pa \\
+Symphony orchestra fortissimo & 100--110 & 2--6 Pa \\
+Threshold of pain & 120--130 & 20--63 Pa \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Frequency, pitch and hearing}
+A healthy young ear hears from about 20~Hz to 20~kHz; the upper limit falls with age. Sensitivity is far from uniform:
+the ear is most sensitive between 2 and 5~kHz, where the ear canal resonates, and much less sensitive at low
+frequencies, as the equal-loudness contours of ISO~226 show~\cite{iso226}. Pitch is the perception of frequency and is
+roughly logarithmic: each doubling of frequency is heard as the same interval, the octave. The cochlea acts as a bank of
+overlapping band-pass filters (critical bands). A loud tone raises the threshold for quieter sounds in its own and
+neighbouring bands---\emph{masking}. Masking is the single most important fact behind modern audio compression
+(Section~\ref{sec:digital}).
+
+\subsection{Timbre and the spectrum}
+Two instruments playing the same pitch at the same loudness still sound different. The difference, called timbre,
+lies in the spectrum---the strengths of the overtones above the fundamental---and in how the sound starts, sustains and
+decays. Fourier's theorem allows any periodic waveform to be written as a sum of sinusoids at the fundamental frequency
+and its integer multiples. For a string of length $L$ plucked at a distance $\beta L$ from one end, the amplitude of the
+$n$th harmonic is
+\begin{equation}
+a_n \propto \frac{\sin(n\pi\beta)}{n^2},
+\end{equation}
+so a pluck at one fifth of the length ($\beta = 1/5$) contains no 5th, 10th or 15th harmonic (Fig.~\ref{fig:pluck}).
+Players exploit this: plucking or bowing near the bridge gives a bright, thin tone, and near the middle a round, dull one.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig/fig1_plucked_string.png}
+\caption{A string tuned to G3 (196 Hz) and plucked at one fifth of its length: decaying waveform (top) and harmonic
+spectrum (bottom). The 5th, 10th and 15th harmonics are absent because the pluck point is a node for those modes.}
+\label{fig:pluck}
+\end{figure}
+
+\subsection{Sound in rooms}
+Most music is heard in an enclosure, where the direct sound is followed by thousands of reflections. Sabine's
+reverberation formula~\cite{sabine} gives the time for the sound to decay by 60~dB:
+\begin{equation}
+T_{60} = 0.161\,\frac{V}{A},
+\end{equation}
+where $V$ is the room volume (m$^3$) and $A$ the total absorption (m$^2$ Sabine). Concert halls for orchestral music
+aim for about 1.8--2.2~s, recording studios and lecture rooms for well under 1~s. Recording engineers have always had to
+decide how much of the room to store with the instrument.
+
+\section{Music from Instruments}\label{sec:inst}
+\subsection{The oldest instruments}
+The voice and the clapped hand are surely the oldest instruments, but they leave no trace. The oldest surviving
+instruments are flutes made from bird bone and mammoth ivory found in caves of the Swabian Jura in southern Germany,
+dated to about 40\,000 years ago~\cite{conard09}. Bone flutes from Jiahu in China, about 9\,000 years old, are still
+playable and produce a recognisable scale~\cite{jiahu}. The lyres of Ur (about 2500~BCE), the harps of Egypt and the
+\emph{y\={a}l} and \emph{v\={i}\d{n}a} of Tamil and Sanskrit literature show that by the Bronze Age stringed instruments
+were highly developed.
+
+\subsection{Two ways of classifying instruments}
+India produced one of the earliest systematic classifications. Bharata's \emph{N\={a}\d{t}ya\'{s}\={a}stra} (composed
+between about 200~BCE and 200~CE) divides instruments into four classes by what vibrates~\cite{natya}: \emph{tata}
+(stretched strings), \emph{su\d{s}ira} (hollow, blown), \emph{avanaddha} (covered with skin) and \emph{ghana} (solid,
+struck). In 1914 Hornbostel and Sachs published the scheme now used by museums worldwide~\cite{hs1914}, which maps
+almost exactly onto Bharata's (Table~\ref{tab:class}); electrophones were added in 1940.
+
+\begin{table}[t]
+\caption{Instrument classes: N\={a}\d{t}ya\'{s}\={a}stra and Hornbostel--Sachs}\label{tab:class}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}l l l@{}}
+\toprule
+Bharata & Hornbostel--Sachs & Examples \\
+\midrule
+\emph{Tata} & Chordophones & veena, sitar, violin, piano \\
+\emph{Su\d{s}ira} & Aerophones & bansuri, nadaswaram, organ \\
+\emph{Avanaddha} & Membranophones & mridangam, tabla, timpani \\
+\emph{Ghana} & Idiophones & ghatam, cymbals, xylophone \\
+-- & Electrophones (1940) & theremin, Hammond, synth \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{The physics of the four families}
+\emph{Strings.} A string of length $L$, tension $T$ and mass per unit length $\mu$ vibrates at~\cite{fletcher}
+\begin{equation}
+f_n = \frac{n}{2L}\sqrt{\frac{T}{\mu}},\qquad n = 1,2,3,\dots
+\end{equation}
+The overtones form a harmonic series, which is why string tones fuse into a single clear pitch. Real strings are slightly
+stiff, which stretches the upper partials sharp---the reason piano tuners ``stretch'' their octaves.
+
+\emph{Air columns.} A pipe open at both ends (flute, bansuri) and one closed at one end (clarinet, approximately) have
+resonances
+\begin{equation}
+f_n^\text{open} = \frac{n c}{2L},\qquad f_n^\text{closed} = \frac{(2n-1)\,c}{4L},
+\end{equation}
+so the closed pipe sounds an octave lower than an open pipe of the same length and has only odd harmonics, giving the
+clarinet's hollow low register. Because $c$ rises with temperature, wind instruments go sharp in warm rooms while
+strings, which slacken, go flat.
+
+\emph{Membranes and bars.} An ideal circular membrane of radius $a$ has modes
+$f_{mn} = j_{mn}\,c_m/(2\pi a)$, where $j_{mn}$ are zeros of Bessel functions and $c_m$ is the transverse wave speed in
+the membrane. The ratios (1, 1.59, 2.14, 2.30, \ldots) are not harmonic, so most drums have no definite pitch. A free
+bar is worse still (1, 2.76, 5.40). The Indian drums are a celebrated exception. C.~V.~Raman showed that the loaded
+centre patch (\emph{s\={y}\={a}hi}) of the tabla and mridangam tunes the first several modes into a near-harmonic
+series, giving these drums a clear pitch that can be tuned to the \emph{\d{s}a\d{d}ja} (tonic)~\cite{raman}. Makers of
+marimbas and xylophones achieve the same effect by carving an arch under the bar. Fig.~\ref{fig:modes} compares the
+families.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig/fig2_overtones.png}
+\caption{Mode frequencies relative to the fundamental for five kinds of vibrator. Strings and open pipes are harmonic;
+the ideal membrane and the free bar are inharmonic; the loaded head of the tabla and mridangam is close to
+harmonic~\cite{raman,fletcher}.}
+\label{fig:modes}
+\end{figure}
+
+\subsection{Tuning}
+A scale is a choice of pitches. Pythagorean and just intonation build intervals from simple frequency ratios (3:2 for
+the fifth, 5:4 for the major third). Western keyboard music since the 18th century has mostly used twelve-tone equal
+temperament, in which every semitone is a ratio of $2^{1/12}$ and, by the standard MIDI numbering,
+\begin{equation}
+f = 440 \times 2^{(m-69)/12}\ \ \text{Hz}.
+\end{equation}
+The equal-tempered fifth (700 cents) is 2 cents flat of the pure 3:2 fifth (702 cents), small enough to accept for the
+freedom to play in every key. Indian classical music keeps a movable tonic and, in theory, 22 \emph{\'{s}ruti}
+(microtonal positions) in the octave; its melodic subtleties---\emph{gamaka}, oscillations and glides between
+notes---are one reason Indian music was poorly served by notation and better served by recording.
+
+\subsection{Electrification}
+The 20th century added a fifth family. Cahill's Telharmonium (patented 1897) generated tones with rotating alternators
+and sent them down telephone lines; Theremin's instrument (about 1920) was played without touch; the Hammond organ (1935)
+used tonewheels; Moog's voltage-controlled modular synthesiser (1964) made electronic sound a performing
+instrument~\cite{pinch}; Chowning's frequency-modulation synthesis~\cite{chowning}, sold as the Yamaha DX7 in 1983,
+brought it to millions. The same year the Musical Instrument Digital Interface (MIDI) standardised a way to send note
+events, not sound, between instruments---a return, in electronic form, to storing music as instructions; MIDI~2.0
+followed in 2020~\cite{midi2}.
+
+\section{Storing Music Before Recording}\label{sec:pre}
+\subsection{Memory and oral tradition}
+The most durable store of music has been the trained human memory. The chanting of the Vedas, with its pitch accents
+and multiple recitation patterns (\emph{p\={a}\d{t}ha}) designed to detect and correct errors, has transmitted texts and
+their intonation orally for some three thousand years; UNESCO recognised the tradition as intangible cultural heritage
+in 2003~\cite{unesco}. Its error-checking recitation forms are, in engineering terms, a redundancy code. Carnatic and
+Hindustani music were likewise passed from guru to \'{s}i\d{s}ya, with notation playing a secondary role.
+
+\subsection{Notation}
+Notation stores instructions for producing sound, not the sound itself. The oldest substantial piece of notated music
+is a Hurrian hymn on clay tablets from Ugarit, about 1400~BCE~\cite{west}. Medieval European neumes recorded melodic
+contour; Guido of Arezzo's staff (about 1025) fixed pitch; Petrucci's printed part-books (1501) made music a mass-produced
+commodity. Indian notations---\emph{sargam} syllables, and the systems of Bhatkhande and Paluskar in the early
+20th century---record notes but leave ornament and timing largely to the performer. Notation is an extremely compact
+code: a three-minute song may need only a few hundred symbols. It relies on a trained human decoder, and it loses
+whatever the code cannot express.
+
+\subsection{Mechanical programmes}
+Before sound itself could be stored, performances could be stored as mechanical instructions. The Ban\={u}
+M\={u}s\={a} brothers of Baghdad described, around 850~CE, an automatic flute player driven by a pinned rotating
+cylinder---arguably the first programmable machine~\cite{koetsier}. Pinned barrels drove carillons and barrel organs;
+the Swiss music box (from 1796) plucked a steel comb. The punched paper rolls of the player piano (1890s--1930s)
+were the last and most sophisticated: the Welte-Mignon reproducing piano (1904) recorded not only which notes were
+played but how loudly, so that rolls by Mahler, Debussy and Grieg still reproduce their playing. These were, in modern
+terms, MIDI files on paper.
+
+\section{Analogue Recording, 1857--1990}\label{sec:analogue}
+\subsection{Tracing sound: the phonautograph}
+In 1857 \'{E}douard-L\'{e}on Scott de Martinville patented the phonautograph, which traced sound waves with a bristle
+onto soot-blackened paper. It was meant for study, not playback. In 2008 researchers scanned a phonautogram of 1860 and
+converted the trace into audio, recovering a voice singing \emph{Au clair de la lune}---the oldest recognisable recorded
+voice~\cite{firstsounds}.
+
+\subsection{The acoustic era (1877--1925)}
+Edison's phonograph (1877) cut a vertical (``hill-and-dale'') groove into tinfoil and later wax cylinders. Emile
+Berliner's gramophone (1887) used a lateral groove on a flat disc, which could be stamped in thousands from a metal
+master; that manufacturability won the format war~\cite{gelatt}. Recording was purely mechanical: performers crowded
+round a horn whose diaphragm drove the cutting stylus. The usable band was roughly 250~Hz to 2.5~kHz and the dynamic
+range about 30--40~dB~\cite{morton}; voices and brass recorded well, while violins and pianos sounded thin. India entered
+the record age early: in 1902 the Gramophone Company recorded the Calcutta singer Gauhar Jaan, among the first
+commercial recordings of Indian classical music, and a record factory opened at Dum Dum in 1908.
+
+\subsection{Electrical recording and sound film (1925--1948)}
+Western Electric's electrical recording system (1925), using a condenser microphone, valve amplifier and
+electromagnetic cutter, extended the band to roughly 50~Hz--6~kHz and allowed orchestras to be recorded in natural
+seating. Sound-on-film followed: the soundtrack was an optical strip read by a photocell, and Indian cinema's first
+talkie, \emph{Alam Ara}, appeared in 1931. From then on, Indian popular music would be film music, distributed on 78 r/min
+shellac discs and, from 1936, on All India Radio.
+
+\subsection{Magnetic recording (1898--1990s)}
+Valdemar Poulsen's telegraphone (1898) recorded on steel wire, but magnetic recording became high fidelity only with
+two German advances: AEG's Magnetophon (1935), using plastic tape coated with iron oxide, and the rediscovery of
+high-frequency AC bias by von Braunm\"{u}hl and Weber in 1940, which linearised the magnetisation and cut noise
+dramatically~\cite{daniel}. After 1945 the technology reached the United States (Ampex Model 200, 1948) and changed
+music production: tape could be edited with a razor blade, overdubbed and multi-tracked. Philips' Compact Cassette
+(1963), Dolby noise reduction (1965 professional, 1968 Type B consumer)~\cite{dolby} and Sony's Walkman (1979) made
+tape personal and portable. In India the cassette, cheap to duplicate, broke the near-monopoly of the record companies
+in the 1980s and gave regional and devotional music a mass market.
+
+The engineering limit of tape is the recorded wavelength $\lambda = v/f$. At 19.05~cm/s a 20~kHz tone occupies
+9.5~$\mu$m of tape; at the cassette's 4.76~cm/s only 2.4~$\mu$m, comparable to the head gap and the coating
+thickness. Losses rise steeply at short wavelengths, which is why cassettes needed narrow-gap heads, better oxide and
+chromium-dioxide or metal formulations, and noise reduction to approach high fidelity.
+
+\subsection{The microgroove disc (1948--present)}
+Columbia's 12-inch long-playing record (1948) ran at 33$\frac{1}{3}$ r/min with a fine groove cut in vinyl, giving more
+than 20 minutes a side instead of the 78's 3--4~minutes~\cite{goldmark}; RCA's 7-inch 45 followed in 1949; the RIAA
+equalisation curve standardised the cutting characteristic in 1954; and the 45/45 stereo groove, carrying left and
+right channels on the two groove walls, reached the market in 1958. The LP's limits are geometric. The groove's linear
+speed falls from about 0.51~m/s at the outer edge to 0.21~m/s at the label, so a 20~kHz wave at the inner groove is
+only 10.5~$\mu$m long---comparable to the contact radius of the stylus. This is the origin of inner-groove distortion
+and of the practice of placing quiet tracks last on a side (Section~\ref{sec:calc}). Table~\ref{tab:analogue}
+summarises the analogue formats.
+
+\begin{table}[t]
+\caption{Analogue media (indicative performance)}\label{tab:analogue}
+\centering\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}l l l l l@{}}
+\toprule
+Medium & Years & Band (Hz) & DR (dB) & Time \\
+\midrule
+Wax cylinder & 1888--1929 & 250--2.5k & 30--40 & 2--4 min \\
+Acoustic 78 & 1895--1925 & 250--2.5k & 30--40 & 3--4.5 min \\
+Electrical 78 & 1925--1960 & 50--6k & 40--50 & 3--5 min \\
+Optical film & 1927-- & 50--8k & 40--50 & reel \\
+LP, 33$\frac{1}{3}$ r/min & 1948-- & 20--20k & 60--70 & 20--30 min/side \\
+Studio tape, 38 cm/s & 1948--1995 & 20--22k & 70 (90 NR) & 16--33 min \\
+Cassette & 1963-- & 30--15k & 55 (70 NR) & 30--60 min/side \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig/fig3_timeline.png}
+\caption{Approximate periods of mainstream use of media for storing music. Grey: instructions (notation, mechanical
+programmes); light blue: mechanical and optical recording; blue: magnetic; orange: disc formats and streaming still
+growing in 2025--26; black: digital media.}
+\label{fig:timeline}
+\end{figure}
+
+\section{Digital Audio}\label{sec:digital}
+\subsection{Sampling and quantisation}
+Digital audio stores a waveform as a sequence of numbers. Two theorems govern it. First, the sampling theorem: a signal
+containing no energy above $f_\text{max}$ is completely described by samples taken at a rate~\cite{shannon}
+\begin{equation}
+f_s > 2 f_\text{max},
+\end{equation}
+provided an anti-aliasing filter removes everything above $f_s/2$ before sampling. Second, rounding each sample to one
+of $2^N$ levels adds quantisation noise; for a full-scale sine the signal-to-noise ratio is
+\begin{equation}
+\text{SNR}_q \approx 6.02\,N + 1.76\ \ \text{dB}.
+\end{equation}
+Sixteen bits give 98~dB, more than any analogue consumer medium; 24 bits give 146~dB in theory, beyond what any
+converter or room can deliver. The data rate for $C$ channels is
+\begin{equation}
+R = f_s\,N\,C\ \ \text{bit/s}.
+\end{equation}
+These same relations govern every data-acquisition system, from a studio converter to a vibration recorder on a
+gearbox test rig: the arithmetic of sampling is identical whether the signal is music or machinery.
+
+\subsection{From PCM to the compact disc}
+Alec Reeves patented pulse-code modulation in 1938~\cite{reeves}. NHK built an experimental PCM audio recorder in
+1967; Denon made the first commercial digital recordings in 1972; Soundstream and Sony followed in the late 1970s. The
+Compact Disc, developed by Philips and Sony and launched in 1982, set the parameters that still define ``CD
+quality'': 44.1~kHz, 16~bits, two channels, 1\,411.2~kbit/s~\cite{iec60908,pohlmann}. Data are stored as pits about
+0.5~$\mu$m wide on a spiral track with a 1.6~$\mu$m pitch, read by a 780~nm laser; eight-to-fourteen modulation
+shapes the bit stream for the optics, and cross-interleaved Reed--Solomon coding corrects scratches up to about 2.5~mm
+long. The CD was the first music medium on which the stored data were exact: every copy, and every playback, was
+identical. Digital Audio Tape (1987) and the MiniDisc (1992) extended digital recording to the home, the latter using
+a perceptual codec.
+
+\subsection{Perceptual coding}
+A CD stream is large: 635~MB per hour. Perceptual codecs exploit masking to discard what the ear cannot hear. The
+signal is split into frequency bands, a psychoacoustic model computes the masking threshold in each, and quantisation
+noise is shaped to stay below it. MPEG-1 Audio Layer III (MP3), developed largely at Fraunhofer IIS and standardised in
+1993~\cite{iso11172,brandenburg}, reduced CD audio about elevenfold, to 128~kbit/s, with quality acceptable to most
+listeners. AAC (1997) and Opus (2012)~\cite{opus} improved efficiency further. Small files changed distribution
+entirely: Napster (1999) showed the demand, the iPod (2001) and iTunes Store (2003) monetised downloads, and Spotify
+(2008) made access rather than ownership the norm.
+
+\subsection{Lossless and high resolution}
+Lossless codecs such as FLAC (2001) and ALAC compress PCM by about 40--50\% for typical music while restoring it bit
+for bit. ``High-resolution'' formats at 24 bits and 96 or 192~kHz exceed the CD's range on paper; well-controlled
+listening tests find the audible differences small or absent, but the formats are valuable for production headroom and
+archiving. Fig.~\ref{fig:quality} compares the measured capability of the main formats, and Table~\ref{tab:digital}
+their data rates.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig/fig4_quality.png}
+\caption{Indicative dynamic range and upper frequency limit of analogue and digital formats. The dashed line marks the
+98~dB theoretical range of 16-bit PCM.}
+\label{fig:quality}
+\end{figure}
+
+\begin{table}[t]
+\caption{Digital audio formats (stereo)}\label{tab:digital}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}l l r r@{}}
+\toprule
+Format & Type & kbit/s & MB/h \\
+\midrule
+PCM 24/192 & lossless, uncompressed & 9\,216 & 4\,147 \\
+PCM 24/96 & lossless, uncompressed & 4\,608 & 2\,074 \\
+CD, PCM 16/44.1 & lossless, uncompressed & 1\,411 & 635 \\
+FLAC 16/44.1 & lossless, compressed & $\approx$850 & $\approx$381 \\
+MP3 & perceptual & 128--320 & 58--144 \\
+AAC & perceptual & 256 & 115 \\
+Opus & perceptual & 96 & 43 \\
+LC3 (LE Audio) & perceptual & 48 & 22 \\
+Neural codec & learned & 1.5--6 & 0.7--2.7 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Current Trends, 2025--2026}\label{sec:trends}
+\subsection{A market built on streaming}
+Recorded music has recovered fully from the collapse that followed file sharing. Global recorded-music revenues grew
+6.4\% to \usd 31.7 billion in 2025, the eleventh consecutive year of growth~\cite{ifpi}, and the highest figure since
+1999 before inflation~\cite{ifpi}. Streaming accounted for 69.6\% of the total, about \usd 22 billion, and physical
+formats for 16.6\%~\cite{statista}; users of paid subscriptions reached 837 million~\cite{mbw}. In the United States,
+wholesale revenue reached a record \usd 11.5 billion, with streaming at 82\% for the fifth straight year~\cite{riaa}.
+India illustrates the gap between listening and paying: music industry revenue grew to about \usd 677 million
+(INR 59 billion) in 2025, and paid subscriptions to 14.4 million~\cite{eyindia}, a small number beside the
+country's hundreds of millions of listeners.
+
+\begin{table}[t]
+\caption{Recorded music in 2025: key figures}\label{tab:market}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}l r@{}}
+\toprule
+Item & Value \\
+\midrule
+Global recorded-music revenue & \usd 31.7 bn (+6.4\%) \\
+Streaming share of global revenue & 69.6\% \\
+Physical share of global revenue & 16.6\% \\
+Paid subscription users (global) & 837 million \\
+US wholesale revenue & \usd 11.5 bn \\
+US vinyl revenue / units & \usd 1.0 bn / 46.8 million \\
+India music revenue & \usd 677 million \\
+India paid subscriptions & 14.4 million \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{The physical revival}
+The oldest surviving mass format is growing again. US vinyl revenue rose 9.3\% in its 19th consecutive year of growth
+to pass \usd 1 billion, nearly half of the format's global value~\cite{riaa}, with units rising from 43.4 million to
+46.8 million~\cite{rsvinyl}. Buyers are not chasing fidelity, which the CD surpasses on every measured parameter, but
+ownership, artwork and ritual---evidence that a storage medium is also a cultural object.
+
+\subsection{Lossless becomes default}
+High-quality streaming reached the mass market when Spotify added lossless playback at up to 24-bit/44.1~kHz FLAC to
+its standard Premium tier in September 2025, rolling it out to more than 50 markets by October~\cite{spotify}; Apple
+Music, Amazon, Qobuz and Tidal already offered up to 24-bit/192~kHz~\cite{nbcheck}. With lossless widely available, the
+weakest link in most listening chains is now the wireless link to the earphone.
+
+\subsection{Immersive and wireless audio}
+Object-based formats such as Dolby Atmos Music store each sound as an object with a position, rendered at playback to
+whatever loudspeakers or headphones are present; binaural rendering with head tracking places sound outside the head.
+Bluetooth's LE Audio standard introduced the LC3 codec and Auracast broadcast, in which one transmitter serves an
+unlimited number of receivers---for airport announcements, silent television, cinemas and hearing aids. ABI Research
+expects Auracast to become a standard feature in most Bluetooth audio devices, with nearly 3.5 billion LE Audio devices
+shipped in 2030 alone~\cite{abi}; Android~16 supports it at platform level~\cite{sig}.
+
+\subsection{Generative AI}
+The most disruptive trend is music that no one performed. Text-to-music systems such as Suno and Udio generate complete
+songs from a prompt. The major labels sued both in 2024, then began to license: Universal settled with Udio in October
+2025 and agreed a licensed creation platform~\cite{umgudio}, and Warner settled with Udio and then, in November 2025,
+with Suno~\cite{wmgsuno}. Litigation continues: Universal and Sony filed a second suit against Suno in September 2026
+over its newest model~\cite{suno2}. The scale is new. Deezer, which detects and tags fully AI-generated tracks, reported
+about 10\,000 such uploads a day in January 2025; by June 2026 the figure averaged 90\,000 a day and exceeded half of
+all new music delivered to the service (Fig.~\ref{fig:ai})~\cite{deezerjul,tcdeezer}. Listening has not followed:
+AI-generated tracks account for only 1--3\% of streams on Deezer, and the company classified 85\% of streams on such
+tracks in 2025 as fraudulent~\cite{deezerapr}. Synthetic music is thus, for now, mainly a storage and fraud problem
+rather than a listening phenomenon.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig/fig6_ai_uploads.png}
+\caption{Fully AI-generated tracks delivered daily to Deezer and their share of all new uploads, January 2025 to
+June 2026, from the company's statements~\cite{tcdeezer,deezerjul}.}
+\label{fig:ai}
+\end{figure}
+
+\subsection{Neural codecs}
+A related development stores sound as learned tokens. Neural audio codecs such as SoundStream~\cite{soundstream} and
+EnCodec~\cite{encodec} use an encoder network, a quantised latent code and a decoder network, reaching acceptable
+quality at 1.5--6~kbit/s---one fiftieth of an MP3. The same tokens are the vocabulary in which generative music models
+``think'', so compression and generation are converging on one representation.
+
+\subsection{The preservation problem}
+Every older medium is decaying. Acetate-based lacquer discs delaminate; some polyester tapes of the 1970s--80s suffer
+binder hydrolysis (``sticky shed'') and must be baked before they can be played once more; recordable CDs lose their
+dye layer; and the machines needed to play obsolete formats are disappearing faster than the media. Archives therefore
+face a race to digitise. Digitisation itself is not preservation: digital files must be checked, migrated and
+replicated indefinitely, which brings sound archiving into the cost questions examined for computer storage in
+general~\cite{vastorage}.
+
+\section{Worked Calculations}\label{sec:calc}
+\subsection{How small is a sound?}
+For a plane wave the peak particle displacement is $\xi = \sqrt{2}\,p_\text{rms}/(\rho c\,\omega)$. At the threshold of
+hearing, $p_\text{rms} = 20~\mu$Pa and $f = 1$~kHz, with $\rho c = 413$~Pa\,s/m:
+$\xi = \sqrt{2}\times 2\times10^{-5}/(413\times 6\,283) \approx 1.1\times10^{-11}$~m, or 11~pm---about a tenth of an
+atomic diameter. At the 94~dB calibrator level (1~Pa) the displacement is still only 0.55~$\mu$m and the intensity
+2.4~mW/m$^2$.
+
+\subsection{Why wind instruments go sharp in the heat}
+From (2), $c$ rises from 343.2~m/s at 20~°C to 351.9~m/s at 35~°C. Pipe resonances scale with $c$, so the
+pitch rises by $1200\log_2(351.9/343.2) = 43$~cents, nearly half a semitone. An open pipe for C5 (523.3~Hz) is
+$L = c/2f = 0.328$~m at 20~°C; a flautist in a Chennai summer must pull out the head joint to stay in tune with a
+keyboard.
+
+\subsection{Tension in a string}
+A steel string 0.43~mm in diameter ($\rho = 7\,850$~kg/m$^3$) has
+$\mu = \rho\pi d^2/4 = 1.14\times10^{-3}$~kg/m. Tuned to G3 (196~Hz) on a 0.65~m scale, (7) gives
+$T = 4L^2f^2\mu = 74$~N, about the weight of 7.5~kg. Because $f \propto \sqrt{T}$, a 1\% change in tension shifts the
+pitch by 8.6~cents, which is why strings drift as they warm under stage lights.
+
+\subsection{Groove and tape wavelengths}
+An LP turns at $n = 33\frac{1}{3}$~r/min. The groove speed $v = 2\pi r n/60$ is 0.51~m/s at $r = 146$~mm and 0.21~m/s
+at $r = 60$~mm, so the wavelength of a 20~kHz tone is 25.5~$\mu$m outside and 10.5~$\mu$m inside. With a groove pitch
+averaging 0.1~mm, the 86~mm recorded band holds about 860 turns, or 26~minutes at 33$\frac{1}{3}$~r/min---the familiar
+LP side. A 78 r/min disc, with coarser grooves about 0.25~mm apart over a 70~mm band, holds about 3.6~minutes, which
+is why popular songs settled at about three minutes---a length set by a storage medium that outlived it. On tape,
+$\lambda = v/f$ at 20~kHz is 19.1~$\mu$m at 38.1~cm/s, 9.5~$\mu$m at 19.05~cm/s and 2.4~$\mu$m at 4.76~cm/s.
+
+\subsection{Bits, bytes and the CD}
+From (12), CD audio needs $44\,100\times16\times2 = 1.411$~Mbit/s, so 74~minutes holds
+$1.411\times10^6\times4\,440/8 = 783$~MB of audio. A 128~kbit/s MP3 is $1\,411.2/128 = 11.0$ times smaller. From (11),
+16 bits give 98~dB and 24 bits 146~dB, against about 65--70~dB for a good LP. Fig.~\ref{fig:mb} shows the storage
+needed for one hour of stereo music in each format, which spans nearly four orders of magnitude.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig/fig5_mb_per_hour.png}
+\caption{Storage needed for one hour of stereo music. Black: uncompressed PCM; blue: lossless and perceptual codecs;
+orange: low-rate wireless and neural codecs. Neural codecs at 1.5~kbit/s need about one six-thousandth of the space of
+24/192 PCM.}
+\label{fig:mb}
+\end{figure}
+
+\subsection{How big is all recorded music?}
+Spotify describes its catalogue as about 100 million tracks~\cite{tcspotify}. At an average of 3.5~minutes and FLAC at
+about 60\% of the CD rate ($\approx$850~kbit/s), the catalogue needs
+$10^8\times210\times8.5\times10^5/8 \approx 2.2\times10^{15}$~bytes, or 2.2~PB---the capacity of about fifty 44~TB hard
+disks. As 320~kbit/s MP3 it would need 0.84~PB. On CDs it would fill about 4.7 million discs. In DNA, at the
+215~PB per gram demonstrated by the DNA Fountain method~\cite{erlich}, the lossless catalogue would weigh about 10~mg.
+
+\subsection{Reverberation of a small hall}
+A recital hall of $20\times12\times6$~m has $V = 1\,440$~m$^3$ and surface area $S = 864$~m$^2$. With an average
+absorption coefficient of 0.25, $A = 216$~m$^2$ and (6) gives $T_{60} = 1.07$~s, suitable for chamber music and
+speech. Raising the average absorption to 0.40 with curtains and an audience reduces it to 0.67~s, better for
+amplified music and recording.
+
+\subsection{Equal temperament}
+From (9), A4 (MIDI 69) is 440~Hz and middle C (MIDI 60) is $440\times2^{-9/12} = 261.6$~Hz. A Carnatic singer with
+the \emph{\d{s}a\d{d}ja} on C$\sharp$ (277.2~Hz) using a harmonium in equal temperament hears fifths 2~cents narrow and
+major thirds 14~cents wide of the pure ratios---one reason many musicians prefer the drone of a tanpura or
+\'{s}ruti box to a fixed-pitch keyboard. Table~\ref{tab:calc} summarises the results.
+
+\begin{table}[t]
+\caption{Summary of worked calculations}\label{tab:calc}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}l r@{}}
+\toprule
+Quantity & Result \\
+\midrule
+Particle displacement, 0 dB at 1 kHz & 11 pm \\
+Pitch rise of a wind instrument, 20 to 35\,°C & +43 cents \\
+Tension, 0.43 mm steel string, G3, 0.65 m & 74 N \\
+LP 20 kHz wavelength, outer / inner & 25.5 / 10.5 $\mu$m \\
+Cassette 20 kHz wavelength & 2.4 $\mu$m \\
+CD data rate / 74 min payload & 1.411 Mbit/s / 783 MB \\
+16-bit / 24-bit quantisation SNR & 98 / 146 dB \\
+100 M-track library, FLAC / in DNA & 2.2 PB / $\approx$10 mg \\
+$T_{60}$, 1\,440 m$^3$ hall, $\bar\alpha$ = 0.25 / 0.40 & 1.07 / 0.67 s \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Future Possibilities}\label{sec:future}
+\subsection{Storage that outlasts the culture}
+Two media aim at archives lasting centuries without migration. In 2017 researchers from Microsoft, the University of
+Washington and Twist Bioscience encoded 140~MB of archival audio from the Montreux Jazz Festival---Miles Davis's
+\emph{Tutu} and Deep Purple's \emph{Smoke on the Water}---in synthetic DNA and read it back without error~\cite{dna17}.
+DNA is dense and stable when kept cool and dry, but writing it remains slow and costly. Laser-written glass, developed
+in Microsoft's Project Silica and reported in \emph{Nature} in 2026~\cite{silica}, stores data as nanostructures in
+quartz with no need for power or climate control. Either could become the ``master tape'' of a national sound archive.
+
+\subsection{Music as code again}
+Storage is moving back towards instructions. A neural codec at 1.5~kbit/s stores tokens that a trained network turns
+back into sound; a generative model stores, in effect, the rules of a whole style; MIDI~2.0 and stem-based releases
+store the parts separately so that listeners can remix. The wheel has turned from pinned cylinders through recordings
+to instructions decoded by a model---with the difference that today's ``performer'' is a neural network whose own
+weights must also be preserved if the music is to be heard again.
+
+\subsection{Adaptive and personal sound}
+Music is likely to become less fixed: game-style adaptive scores that follow the listener's activity, playback
+personalised to each listener's measured hearing and head-related transfer function, and hearing health built into
+earphones. Sound-field reproduction by wave-field synthesis~\cite{berkhout}, already used in some venues, can recreate
+the wavefront of an instrument across a whole room rather than at a single ``sweet spot''.
+
+\subsection{Provenance and rights}
+As synthetic music grows, its labelling becomes an engineering problem. Detection classifiers, inaudible watermarks and
+cryptographically signed provenance records (for example the C2PA content-credentials standard~\cite{c2pa}) are being
+developed so that a listener, a streaming service or a royalty collector can tell what was performed, what was
+generated, and from which licensed sources. The outcome of the US training-data cases will set the economics.
+
+\subsection{Risks}
+Four risks deserve attention. \emph{Loss of ownership}: streamed music can be withdrawn at any time, and a generation may
+own no copy of anything it loves. \emph{Format and platform obsolescence}: digital files outlive their media only if
+someone migrates them. \emph{Dilution}: a flood of low-cost synthetic tracks can drown human work in recommendation
+systems and dilute royalty pools. \emph{Loss of performance tradition}: oral traditions survived three millennia because
+people practised them; a recording preserves a sound but not the living skill that made it. Table~\ref{tab:future}
+offers an indicative outlook.
+
+\begin{table}[t]
+\caption{Outlook for sound storage and delivery (indicative)}\label{tab:future}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}l l l@{}}
+\toprule
+Technology & Status 2026 & Likely by 2035 \\
+\midrule
+Lossless streaming & Mass market & Default everywhere \\
+Object/spatial audio & Premium tiers & Common on headphones \\
+LE Audio / Auracast & Early mainstream & Standard feature \\
+Neural codecs & Research, voice & Mobile and archive use \\
+Generative music & Mass uploads & Licensed, labelled \\
+Provenance (C2PA, marks) & Early standards & Required by platforms \\
+DNA / glass archives & Demonstrations & Niche national archives \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Conclusions}
+\begin{enumerate}
+\item Sound is a pressure wave of minute amplitude, and hearing spans a millionfold range of pressure and a thousandfold
+range of frequency. The ear's logarithmic and masking behaviour has shaped every storage system, most clearly perceptual
+coding.
+\item Musical instruments are vibrators whose overtone structure sets their character: strings and pipes are naturally
+harmonic, membranes and bars are not, and Indian drum makers solved the membrane problem empirically centuries before
+Raman explained it.
+\item Music was stored for millennia as memory, notation and mechanical programmes---compact codes that rely on a
+trained decoder. Recording from 1877 stored the sound itself, but each medium was bounded by a physical wavelength
+limit: stylus against groove, head gap against tape, and finally the sampling theorem.
+\item Digital audio made copies exact and, through perceptual coding, cheap enough to stream. By 2025 streaming earned
+about 70\% of a \usd 31.7 billion industry, while vinyl, the most inefficient medium per bit, grew for a 19th year.
+\item Generative AI and neural codecs are returning music to a coded, instruction-like form. The engineering questions
+of the next decade are provenance, long-term archiving of both sound and models, and the fair valuation of human
+performance.
+\end{enumerate}
+
+\section*{Acknowledgement}
+The author drafted this paper with the assistance of Claude, a large language model by Anthropic, which helped gather
+sources, run the worked calculations and prepare figures. The author is responsible for the content and any errors.
+
+\balance
+\footnotesize
+\begin{thebibliography}{99}\setlength{\itemsep}{0pt}
+\bibitem{kinsler} L. E. Kinsler, A. R. Frey, A. B. Coppens and J. V. Sanders, \emph{Fundamentals of Acoustics}, 4th ed.
+New York: Wiley, 2000.
+\bibitem{iso226} ISO 226:2023, \emph{Acoustics---Normal equal-loudness-level contours}. Geneva: ISO, 2023.
+\bibitem{sabine} W. C. Sabine, \emph{Collected Papers on Acoustics}. Cambridge, MA: Harvard Univ. Press, 1922.
+\bibitem{conard09} N. J. Conard, M. Malina and S. C. M\"{u}nzel, ``New flutes document the earliest musical tradition
+in southwestern Germany,'' \emph{Nature}, vol. 460, pp. 737--740, 2009.
+\bibitem{jiahu} J. Zhang, G. Harbottle, C. Wang and Z. Kong, ``Oldest playable musical instruments found at Jiahu early
+Neolithic site in China,'' \emph{Nature}, vol. 401, pp. 366--368, 1999.
+\bibitem{natya} Bharata, \emph{The N\={a}\d{t}ya\'{s}\={a}stra}, chs. 28--34, transl. M. Ghosh, vol. II. Calcutta:
+Asiatic Society, 1961.
+\bibitem{hs1914} E. M. von Hornbostel and C. Sachs, ``Systematik der Musikinstrumente,'' \emph{Zeitschrift f\"{u}r
+Ethnologie}, vol. 46, pp. 553--590, 1914.
+\bibitem{fletcher} N. H. Fletcher and T. D. Rossing, \emph{The Physics of Musical Instruments}, 2nd ed. New York:
+Springer, 1998.
+\bibitem{raman} C. V. Raman, ``The Indian musical drums,'' \emph{Proc. Indian Acad. Sci. A}, vol. 1, pp. 179--188, 1934.
+\bibitem{pinch} T. Pinch and F. Trocco, \emph{Analog Days: The Invention and Impact of the Moog Synthesizer}.
+Cambridge, MA: Harvard Univ. Press, 2002.
+\bibitem{chowning} J. Chowning, ``The synthesis of complex audio spectra by means of frequency modulation,''
+\emph{J. Audio Eng. Soc.}, vol. 21, no. 7, pp. 526--534, 1973.
+\bibitem{midi2} MIDI Association and AMEI, \emph{MIDI 2.0 Specification}, adopted Feb. 2020.
+\bibitem{unesco} UNESCO, ``Tradition of Vedic chanting,'' Representative List of the Intangible Cultural Heritage of
+Humanity, proclaimed 2003, inscribed 2008.
+\bibitem{west} M. L. West, ``The Babylonian musical notation and the Hurrian melodic texts,'' \emph{Music \& Letters},
+vol. 75, no. 2, pp. 161--179, 1994.
+\bibitem{koetsier} T. Koetsier, ``On the prehistory of programmable machines: musical automata, looms, calculators,''
+\emph{Mechanism and Machine Theory}, vol. 36, pp. 589--603, 2001.
+\bibitem{firstsounds} First Sounds, ``\'{E}douard-L\'{e}on Scott de Martinville: phonautograms,'' 2008. [Online].
+Available: \url{http://www.firstsounds.org/}
+\bibitem{gelatt} R. Gelatt, \emph{The Fabulous Phonograph 1877--1977}, 2nd ed. New York: Macmillan, 1977.
+\bibitem{morton} D. L. Morton Jr., \emph{Sound Recording: The Life Story of a Technology}. Westport, CT: Greenwood, 2004.
+\bibitem{daniel} E. D. Daniel, C. D. Mee and M. H. Clark (eds.), \emph{Magnetic Recording: The First 100 Years}.
+New York: IEEE Press, 1999.
+\bibitem{dolby} R. M. Dolby, ``An audio noise reduction system,'' \emph{J. Audio Eng. Soc.}, vol. 15, no. 4,
+pp. 383--388, 1967.
+\bibitem{goldmark} P. C. Goldmark, R. Snepvangers and W. S. Bachman, ``The Columbia long-playing microgroove recording
+system,'' \emph{Proc. IRE}, vol. 37, no. 8, pp. 923--927, 1949.
+\bibitem{shannon} C. E. Shannon, ``Communication in the presence of noise,'' \emph{Proc. IRE}, vol. 37, no. 1,
+pp. 10--21, 1949.
+\bibitem{reeves} A. H. Reeves, ``Electric signaling system,'' US Patent 2\,272\,070, 1942 (French patent 852\,183, 1938).
+\bibitem{iec60908} IEC 60908:1999, \emph{Audio recording---Compact disc digital audio system}. Geneva: IEC, 1999.
+\bibitem{pohlmann} K. C. Pohlmann, \emph{Principles of Digital Audio}, 6th ed. New York: McGraw-Hill, 2011.
+\bibitem{iso11172} ISO/IEC 11172-3:1993, \emph{Coding of moving pictures and associated audio---Part 3: Audio}.
+\bibitem{brandenburg} K. Brandenburg, ``MP3 and AAC explained,'' in \emph{Proc. AES 17th Int. Conf. High-Quality Audio
+Coding}, Florence, 1999.
+\bibitem{opus} J.-M. Valin, K. Vos and T. Terriberry, ``Definition of the Opus audio codec,'' IETF RFC 6716, 2012.
+\bibitem{ifpi} IFPI, ``Global Music Report 2026: global recorded music revenues grow 6.4\% as record companies drive
+innovation,'' press release, Mar. 18, 2026. [Online]. Available: \url{https://www.ifpi.org/}
+\bibitem{statista} Statista, ``Share of global recorded music revenue by format,'' 2026 (based on IFPI Global Music
+Report 2026).
+\bibitem{mbw} Music Business Worldwide, ``Global recorded music revenues hit \$31.7B in 2025, up 6.4\% YoY; users of
+paid music subscriptions reach 837M,'' Mar. 18, 2026.
+\bibitem{riaa} RIAA, ``RIAA reports: US recorded music annual revenue achieves new high of \$11.5 billion in 2025,''
+press release and 2025 Year-End Revenue Report, Mar. 16, 2026.
+\bibitem{eyindia} Music Business Worldwide, ``India added nearly 4m paid music streaming subscriptions in 2025, taking
+its total to 14.4m,'' 2026 (citing EY--FICCI).
+\bibitem{rsvinyl} Rolling Stone, ``Taylor Swift helps U.S. vinyl sales surpass \$1 billion for first time since 1983,''
+Mar. 2026.
+\bibitem{spotify} Spotify Newsroom, ``Lossless listening arrives on Spotify Premium,'' Sep. 10, 2025 (updated Oct. 6, 2025).
+\bibitem{nbcheck} Notebookcheck, ``Spotify launches lossless music streaming with no extra cost,'' Sep. 2025.
+\bibitem{abi} ABI Research, ``The Auracast broadcast audio ecosystem broadens,'' research insight, 2025.
+\bibitem{sig} Bluetooth SIG, ``Auracast broadcast audio: the platform foundation,'' blog, 2026.
+\bibitem{umgudio} Music Business Worldwide, ``Universal Music settles Udio lawsuit, strikes deal for licensed AI music
+platform,'' Oct. 30, 2025.
+\bibitem{wmgsuno} TechCrunch, ``Warner Music signs deal with AI music startup Suno, settles lawsuit,'' Nov. 25, 2025.
+\bibitem{suno2} Variety, ``Sony Music, Universal Music Group sue Suno over label-backed model,'' Sep. 2026.
+\bibitem{deezerjul} Deezer Newsroom, ``AI music has surpassed 50\% of new music uploads for the first time,''
+Jul. 21, 2026.
+\bibitem{tcdeezer} TechCrunch, ``Music streamer Deezer says more than 50\% of daily uploads are AI-generated,''
+Jul. 21, 2026.
+\bibitem{deezerapr} Deezer Newsroom, ``AI-generated tracks now represent 44\% of all new uploaded music,'' Apr. 20, 2026.
+\bibitem{soundstream} N. Zeghidour, A. Luebs, A. Omran, J. Skoglund and M. Tagliasacchi, ``SoundStream: an end-to-end
+neural audio codec,'' \emph{IEEE/ACM Trans. Audio, Speech, Lang. Process.}, vol. 30, pp. 495--507, 2022.
+\bibitem{encodec} A. D\'{e}fossez, J. Copet, G. Synnaeve and Y. Adi, ``High fidelity neural audio compression,''
+\emph{Trans. Mach. Learn. Res.}, 2023 (arXiv:2210.13438).
+\bibitem{vastorage} K. Vijay Anand, ``Computer storage: evolution, cost per byte and the AI price shock,'' Technical
+Paper Series, Nov. 2026. [Online]. Available:
+\url{https://haivijayanand.github.io/papers/computer-storage-evolution-cost.html}
+\bibitem{tcspotify} TechCrunch, ``Spotify is finally launching support for lossless music streaming,'' Sep. 10, 2025.
+\bibitem{erlich} Y. Erlich and D. Zielinski, ``DNA Fountain enables a robust and efficient storage architecture,''
+\emph{Science}, vol. 355, no. 6328, pp. 950--954, 2017.
+\bibitem{dna17} University of Washington Allen School News, ``All that jazz: researchers preserve iconic musical
+performances in DNA,'' Sep. 29, 2017.
+\bibitem{silica} Microsoft Research, ``Project Silica's advances in glass storage technology,'' Feb. 2026; paper in
+\emph{Nature}, Feb. 18, 2026.
+\bibitem{berkhout} A. J. Berkhout, D. de Vries and P. Vogel, ``Acoustic control by wave field synthesis,''
+\emph{J. Acoust. Soc. Am.}, vol. 93, no. 5, pp. 2764--2778, 1993.
+\bibitem{c2pa} Coalition for Content Provenance and Authenticity, \emph{C2PA Technical Specification}, v2, 2024--2025.
+[Online]. Available: \url{https://c2pa.org/}
+\end{thebibliography}
+\end{document}

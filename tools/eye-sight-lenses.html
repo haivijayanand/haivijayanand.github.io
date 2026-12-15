@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<!--
+TOOL:    Eye Sight & Lenses Explorer (eye-sight-lenses.html)
+FAMILY:  haivijayanand.github.io — Science explainers / tools
+VERSION: 1.1.0
+DATE:    2026-12-15
+CHAT:    Short sight, long sight & spectacle lens explainer (claude.ai, 15 Dec 2026)
+CHANGES: 1.1.0 — published in tools/: dark styles follow html[data-theme]; uses assets/js/site-theme.js (one light / dark choice for the site) and site-progress.js; meta description; link back to all tools
+         1.0.0 — First release: ray-trace eye simulator (myopia, hyperopia, accommodation, spectacle lens),
+         "my prescription" page (RE -0.75, LE -1.00), astigmatism / cylinder fan chart, power cross, transposer, quiz.
+STATUS:  Public, educational only — not a substitute for an eye examination.
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="/assets/js/site-theme.js"></script>
+<meta name="description" content="Interactive explainer of short sight (myopia), long sight (hyperopia), accommodation and presbyopia with a ray-traced eye: how concave and convex spectacle lenses correct them, how to read an eye prescription (SPH, CYL, AXIS, ADD), and what cylinder (astigmatism) is, with a fan chart, power cross and transposition.">
+<title>Eye Sight & Lenses Explorer — Short Sight, Long Sight & Cylinder</title>
+<style>
+:root{
+  --bg:#f6f8fb; --panel:#ffffff; --ink:#14202e; --muted:#4f5d6e; --line:#d5dce5;
+  --blue:#1f5fbf; --orange:#d9730d; --purple:#6a3fb5; --navy:#0a1f4e; --eye:#e9eef5; --accent-bg:#eaf1fc;
+  --side:270px;
+}
+body.dark,html[data-theme=dark] body{
+  --bg:#0f1520; --panel:#171f2d; --ink:#eef3fa; --muted:#b4c0cf; --line:#2c3a50;
+  --blue:#5aa2ff; --orange:#ffa94d; --purple:#b892ff; --navy:#cfe0ff; --eye:#1d2839; --accent-bg:#1b2a44;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:"Segoe UI",Aptos,system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
+header{position:fixed;top:0;left:0;right:0;height:58px;display:flex;align-items:center;gap:12px;padding:0 16px;
+  background:var(--navy);color:#fff;z-index:20}
+body.dark header,html[data-theme=dark] header{background:#081226;color:#fff}
+header h1{font-size:1.1rem;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header button{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:8px;
+  padding:6px 11px;font-size:.9rem;cursor:pointer}
+header button:hover{background:rgba(255,255,255,.26)}
+nav{position:fixed;top:58px;bottom:0;left:0;width:var(--side);overflow:auto;background:var(--panel);
+  border-right:1px solid var(--line);padding:14px 10px;transition:transform .25s;z-index:10}
+nav a{display:block;padding:8px 12px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:.95rem}
+nav a:hover,nav a.active{background:var(--accent-bg);color:var(--blue);font-weight:600}
+nav .keys{margin-top:18px;font-size:.82rem;color:var(--muted);border-top:1px solid var(--line);padding:12px}
+kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;font-size:.8rem;background:var(--bg)}
+body.noside nav{transform:translateX(-100%)}
+main{margin-top:58px;margin-left:var(--side);padding:22px 32px 60px;transition:margin .25s}
+body.noside main{margin-left:0}
+section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px 26px;margin-bottom:26px;scroll-margin-top:72px}
+section h2{margin:0 0 6px;color:var(--blue);font-size:1.45rem}
+section h3{margin:18px 0 6px;font-size:1.1rem}
+p{margin:8px 0}
+.lead{color:var(--muted);font-size:1.02rem}
+.note{background:var(--accent-bg);border-left:5px solid var(--blue);padding:10px 14px;border-radius:8px;margin:12px 0}
+.warn{border-left-color:var(--orange)}
+.sim{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(260px,1fr);gap:18px;margin-top:14px}
+.svgbox{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:6px}
+.svgbox svg{width:100%;height:auto;display:block}
+.panel{display:flex;flex-direction:column;gap:10px}
+.read{border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:.92rem}
+.read div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed var(--line);padding:2px 0}
+.read div:last-child{border:0}
+.read b{font-variant-numeric:tabular-nums}
+.status{font-weight:700;padding:9px 12px;border-radius:10px;border:2px solid var(--line)}
+.status.ok{border-color:var(--blue);color:var(--blue)}
+.status.bad{border-color:var(--orange);color:var(--orange)}
+.scene{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#dfe9f5}
+.scene .cap{font-size:.8rem;color:#33414f;background:#f1f5fa;padding:3px 8px}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px 18px;margin-top:14px}
+.ctl{display:flex;flex-direction:column;font-size:.9rem}
+.ctl .lab{display:flex;justify-content:space-between;color:var(--muted)}
+.ctl .lab b{color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--blue);height:26px}
+select,input[type=number]{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-size:.95rem}
+.chk{display:flex;align-items:center;gap:8px;font-size:.92rem;cursor:pointer}
+.chk input{width:18px;height:18px;accent-color:var(--blue)}
+.btn{background:var(--blue);color:#fff;border:0;border-radius:8px;padding:7px 13px;font-size:.9rem;cursor:pointer}
+body.dark .btn,html[data-theme=dark] .btn{color:#081226}
+.btn.ghost{background:transparent;color:var(--blue);border:1.5px solid var(--blue)}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.steps{margin-top:14px;border:1.5px solid var(--blue);border-radius:12px;padding:10px 14px;background:var(--accent-bg)}
+.steps .cap{min-height:2.6em;margin-bottom:8px}
+.steps .cnt{font-size:.82rem;color:var(--muted);margin-left:auto}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:10px}
+.card{border:1px solid var(--line);border-radius:12px;padding:14px}
+.card .big{font-size:1.9rem;font-weight:700;color:var(--blue)}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:.95rem}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:center}
+th{background:var(--accent-bg)}
+td.l,th.l{text-align:left}
+.quiz .q{margin:12px 0;padding:10px 14px;border:1px solid var(--line);border-radius:10px}
+.quiz label{display:block;cursor:pointer;padding:2px 0}
+.quiz .fb{font-weight:600;margin-top:4px}
+canvas{max-width:100%;height:auto;display:block;margin:auto}
+footer{color:var(--muted);font-size:.85rem;text-align:center;margin-top:20px}
+@media (max-width:900px){
+  nav{transform:translateX(-100%)} body.showside nav{transform:none}
+  main{margin-left:0;padding:16px 10px} .sim,.two{grid-template-columns:1fr} section{padding:16px 14px}
+  header h1{font-size:.95rem}
+}
+</style>
+</head>
+<body>
+<header>
+  <button id="btnSide" title="Show / hide menu (M)">☰ Menu</button>
+  <h1>👓 Eye Sight & Lenses Explorer — short sight, long sight &amp; cylinder</h1>
+  <button id="themeBtn" title="Light / dark theme">🌙 Dark</button>
+  <button id="btnFull" title="Full screen (F)">⛶ Full screen</button>
+</header>
+
+<nav id="side">
+  <a href="./" style="font-weight:600">← All tools</a>
+  <a href="#s1">1. How a healthy eye focuses</a>
+  <a href="#s2">2. Short sight (myopia)</a>
+  <a href="#s3">3. Long sight (hyperopia)</a>
+  <a href="#s4">4. Eye &amp; Lens Lab</a>
+  <a href="#s5">5. My prescription: RE −0.75, LE −1.00</a>
+  <a href="#s6">6. Cylinder (astigmatism)</a>
+  <a href="#s7">7. Reading a prescription</a>
+  <a href="#s8">8. Quick quiz</a>
+  <div class="keys">
+    <b>Keyboard</b><br>
+    <kbd>M</kbd> menu on / off<br>
+    <kbd>P</kbd> play steps<br>
+    <kbd>S</kbd> next step<br>
+    <kbd>X</kbd> pause<br>
+    <kbd>F</kbd> full screen<br>
+    Steps act on the section you are viewing.
+  </div>
+</nav>
+
+<main>
+
+<section id="s1">
+  <h2>1. How a healthy eye focuses</h2>
+  <p class="lead">The eye works like a camera. The clear front window (<b>cornea</b>) and the <b>crystalline lens</b> bend light so that it comes to a sharp point exactly on the <b>retina</b>, the light-sensitive screen at the back.</p>
+  <p>Light from a <b>distant</b> object arrives almost parallel. Light from a <b>near</b> object spreads out (diverges), so the eye must bend it more. It does this by making the lens fatter, which is called <b>accommodation</b>. Lens power is measured in <b>dioptres (D)</b>: power = 1 / focal length in metres. A relaxed adult eye has a power of about 60 D.</p>
+  <div id="sim1"></div>
+  <div class="note">Blue lines are light rays. The <b>orange dot</b> is where the rays meet (the focus). The <b>purple arc</b> is the retina. When the focus sits on the retina, the picture is sharp.</div>
+</section>
+
+<section id="s2">
+  <h2>2. Short sight (myopia): far things blur</h2>
+  <p class="lead">In short sight the eye is <b>too strong for its length</b>. Rays from distant objects meet <b>in front of</b> the retina and have spread out again by the time they reach it, so far things look blurred. Near things still focus, because their diverging light needs more bending.</p>
+  <div class="two">
+    <div class="note"><b>Axial myopia</b> (most common): the eyeball is slightly too <b>long</b>. Every 1 D of myopia is roughly 0.35 mm of extra length.</div>
+    <div class="note"><b>Refractive myopia:</b> normal length, but the cornea or lens is too <b>strongly curved</b>.</div>
+  </div>
+  <p>The <b>far point</b> is the farthest distance you can see clearly: about 1 ÷ (myopia in D) metres. A −2.00 D eye sees sharply only up to about 0.5 m.</p>
+  <p><b>Fix:</b> a <b>concave (minus, diverging) lens</b>, thin in the middle and thick at the edges. It spreads distant light slightly, as if it came from the far point, so the eye's extra power lands the focus back on the retina.</p>
+  <div id="sim2"></div>
+</section>
+
+<section id="s3">
+  <h2>3. Long sight (hyperopia): near things blur first</h2>
+  <p class="lead">In long sight the eye is <b>too weak for its length</b> (often a slightly short eyeball). Rays meet <b>behind</b> the retina.</p>
+  <p>A young eye can hide this by accommodating all the time, even for distance. That causes tired eyes and headaches, and near work becomes hard because the extra effort runs out. <b>Fix:</b> a <b>convex (plus, converging) lens</b>, thick in the middle, which adds the missing power.</p>
+  <div class="note warn"><b>Not the same as "reading glasses" after 40 (presbyopia).</b> With age the lens stiffens and the range of accommodation shrinks from about 10 D in a child to about 1 D at 60. Then near objects blur even in a perfectly focused eye. That is fixed with a reading <b>ADD</b>, not a change in distance power. Try the <i>Max focusing power</i> slider in the Lab.</div>
+  <div id="sim3"></div>
+</section>
+
+<section id="s4">
+  <h2>4. Eye &amp; Lens Lab: try anything</h2>
+  <p class="lead">Set the eye's error, where the object is, how much the eye can accommodate, and which spectacle lens sits in front of it (about 14 mm away). The model is a simplified single-lens "reduced eye" (n = 1.336, 60 D) with paraxial ray tracing.</p>
+  <div id="sim4"></div>
+  <div class="note">Rule of thumb: the correcting lens has the <b>same power as the error</b>. For short sight it is <b>minus</b> (concave); for long sight it is <b>plus</b> (convex). Press <b>"Prescribe ideal lens"</b> and watch the focus jump onto the retina.</div>
+</section>
+
+<section id="s5">
+  <h2>5. My prescription: RE −0.75 D, LE −1.00 D, no cylinder</h2>
+  <p class="lead">Distance-only glasses were advised because distant objects blur. That means <b>mild short sight (myopia)</b>, so the powers are <b>minus</b>: right eye −0.75 D, left eye −1.00 D, written as "DS" (dioptre sphere) because there is no cylinder.</p>
+  <div class="note warn">Check that your slip shows a <b>minus (−)</b> sign. Opticians often drop it when speaking. Since your complaint is distance blur, minus is what fits.</div>
+  <div class="cards">
+    <div class="card"><div>Right eye (RE / OD)</div><div class="big">−0.75 DS</div>
+      <div>Far point ≈ <b>1.3 m</b>: beyond this, things start to soften.</div></div>
+    <div class="card"><div>Left eye (LE / OS)</div><div class="big">−1.00 DS</div>
+      <div>Far point ≈ <b>1.0 m</b>: slightly more blur than the right eye.</div></div>
+    <div class="card"><div>What it means</div>
+      <div>Reading, phone and computer distances are <b>inside</b> both far points, so they stay clear without glasses. Road signs, the board, number plates and faces across a hall (10 m and beyond) blur. The two eyes differ by only 0.25 D, which is easy to wear.</div></div>
+  </div>
+  <div id="sim5"></div>
+  <h3>Without glasses vs with glasses at the distance chosen above</h3>
+  <div class="two" id="cmp5"></div>
+  <p>A concave lens of −0.75 D has a focal length of 1 ÷ 0.75 ≈ <b>1.33 m</b>. Parallel light from a distant object leaves the lens as if it came from a point 1.33 m away, which is exactly your right eye's far point, so the eye sees it sharply without any effort. The left lens does the same with 1.0 m.</p>
+</section>
+
+<section id="s6">
+  <h2>6. Cylinder (astigmatism): what it is and how glasses handle it</h2>
+  <p class="lead">A perfect cornea is curved equally in every direction, like a football. In astigmatism it is curved <b>more in one direction than the one at right angles</b>, like the back of a spoon or a rugby ball. So the eye has two different powers in two perpendicular <b>meridians</b>, and lines in one direction look sharper than lines in the other.</p>
+  <p>A spherical lens (same power everywhere) cannot fix this. The glass needs a <b>cylindrical (toric)</b> component, with extra power in only one meridian. A prescription therefore has three numbers:</p>
+  <table>
+    <tr><th>SPH</th><td class="l">Sphere: the power common to all directions.</td></tr>
+    <tr><th>CYL</th><td class="l">Cylinder: the <i>extra</i> power added in one meridian only (usually written as minus).</td></tr>
+    <tr><th>AXIS</th><td class="l">0°–180°: the direction where the cylinder has <b>no</b> power. It is measured counter-clockwise from the 3 o'clock position as you face the patient (TABO scale). The full cylinder power acts at 90° to the axis.</td></tr>
+  </table>
+  <p>The optical lab grinds one surface of the lens as a <b>toric</b> surface (two different curvatures at right angles) and rotates it to the prescribed axis before edging it to fit the frame. Because of that, a cylinder lens cannot be rotated in the frame without changing the correction.</p>
+  <div class="sim">
+    <div class="svgbox" style="padding:12px"><canvas id="fan" width="520" height="520"></canvas>
+      <div style="text-align:center;font-size:.85rem;color:var(--muted)">Astigmatism fan chart as the eye sees it. Lines lying along one direction blur the most.</div></div>
+    <div class="panel">
+      <div class="ctl"><div class="lab">SPH <b id="cS">0.00 D</b></div><input type="range" id="iS" min="-3" max="3" step="0.25" value="-0.5"></div>
+      <div class="ctl"><div class="lab">CYL <b id="cC">−1.50 D</b></div><input type="range" id="iC" min="-3" max="0" step="0.25" value="-1.5"></div>
+      <div class="ctl"><div class="lab">AXIS <b id="cA">180°</b></div><input type="range" id="iA" min="1" max="180" step="1" value="180"></div>
+      <div class="ctl"><div class="lab">Glasses worn</div>
+        <select id="iW"><option value="0">No glasses</option><option value="1">Sphere-only lens (cylinder ignored)</option><option value="2">Full sphero-cylinder lens</option></select></div>
+      <div class="btnrow"><button class="btn ghost" id="cMine">Load my Rx (CYL 0)</button><button class="btn ghost" id="cDemo">Astigmatism demo</button></div>
+      <div class="svgbox"><svg id="cross" viewBox="0 0 300 300"></svg>
+        <div style="text-align:center;font-size:.85rem;color:var(--muted)">Power cross: the lens power in the two main meridians.</div></div>
+    </div>
+  </div>
+  <div class="note"><b>Your case: CYL 0 (often written "DS" or "sph").</b> Both arms of the power cross are equal and every line of the fan chart is equally sharp or equally blurred. You need a simple <b>spherical</b> lens: cheaper, any orientation works, and no axis to set.</div>
+  <h3>Transposition: plus-cylinder and minus-cylinder forms are the same lens</h3>
+  <div class="btnrow">SPH <input type="number" id="tS" value="-1.00" step="0.25" style="width:85px">
+    CYL <input type="number" id="tC" value="-0.50" step="0.25" style="width:85px">
+    AXIS <input type="number" id="tA" value="90" step="1" min="1" max="180" style="width:75px">
+    <b id="tOut" style="margin-left:10px"></b></div>
+  <p style="font-size:.9rem;color:var(--muted)">Rule: new SPH = SPH + CYL; new CYL = −CYL; new AXIS = AXIS ± 90°.</p>
+</section>
+
+<section id="s7">
+  <h2>7. Reading an eye prescription</h2>
+  <table>
+    <tr><th class="l">Eye</th><th>SPH</th><th>CYL</th><th>AXIS</th><th>ADD</th><th>VA</th></tr>
+    <tr><td class="l">RE (OD), right</td><td>−0.75</td><td>—</td><td>—</td><td>—</td><td>6/6</td></tr>
+    <tr><td class="l">LE (OS), left</td><td>−1.00</td><td>—</td><td>—</td><td>—</td><td>6/6</td></tr>
+  </table>
+  <ul>
+    <li><b>Minus (−) SPH</b>: short sight, concave lens. <b>Plus (+) SPH</b>: long sight, convex lens.</li>
+    <li><b>DS / sph / blank CYL</b>: no astigmatism, a purely spherical lens.</li>
+    <li><b>ADD</b>: extra plus power for reading (presbyopia). It is blank in a distance-only prescription.</li>
+    <li><b>VA 6/6</b>: the vision achieved with the glasses (20/20 in feet).</li>
+    <li><b>PD</b> (pupillary distance, e.g. 62 mm): the optician centres each lens over your pupil with it.</li>
+    <li>Powers come in <b>0.25 D</b> steps. −0.75 and −1.00 are mild; thin, light lenses work well.</li>
+  </ul>
+</section>
+
+<section id="s8" class="quiz">
+  <h2>8. Quick quiz</h2>
+  <div id="quiz"></div>
+  <button class="btn" id="qCheck">Check answers</button> <b id="qScore"></b>
+</section>
+
+<footer>Educational illustration only. Simplified optics (paraxial, single-lens reduced eye). Always get your eyes examined and your prescription made by a qualified optometrist or ophthalmologist.<br>
+K Vijay Anand · haivijayanand.github.io</footer>
+</main>
+
+<script>
+"use strict";
+/* ============ Optical model ============ */
+const N = 1.336, VTX = 14, ZE = 3.5;          // eye refractive index, vertex distance (mm), refracting plane (mm from cornea)
+const DISTS = [0.1,0.15,0.25,0.33,0.5,0.75,1,1.33,2,3,5,10,20,Infinity];
+const dLabel = d => d===Infinity ? "far away (∞)" : (d<1 ? (d*100).toFixed(0)+" cm" : d+" m");
+const fmtD = v => (v>0?"+":(v<0?"−":""))+Math.abs(v).toFixed(2)+" D";
+const ROOT = document.documentElement;
+
+function compute(st){
+  const K = st.rx/(1-0.014*st.rx);              // ocular refraction from spectacle Rx
+  const L = st.cause==="axial" ? 1336/(60+K) : 1336/60; // retina distance from refracting plane (mm)
+  const Pe = st.cause==="axial" ? 60 : 60-K;
+  const d = DISTS[st.dIdx], Ps = st.specOn ? st.spec : 0;
+  const Vs = d===Infinity ? 0 : -1/(d-0.014);
+  const Vs2 = Vs+Ps, Ve = Vs2/(1-0.014*Vs2);
+  const need = 1336/L - Pe - Ve;
+  const A = st.acc ? Math.min(Math.max(need,0), st.amax) : 0;
+  const def = Ve + Pe + A - 1336/L;             // + : focus in front of retina, − : behind
+  return {K,L,Pe,Ve,A,need,def,d,Ps};
+}
+
+/* ============ Drawing ============ */
+const SX=10, SY=10, ZMIN=-45, OY=150;
+const X = z => 20 + (z-ZMIN)*SX, Y = h => OY - h*SY;
+function css(v){return getComputedStyle(document.body).getPropertyValue(v).trim();}
+
+function drawEye(st, r){
+  const blue=css("--blue"), org=css("--orange"), pur=css("--purple"), ink=css("--ink"), eye=css("--eye"), mut=css("--muted");
+  const zr = ZE + r.L, zmax = ZMIN + 82;
+  let s = "";
+  // eyeball
+  const cx = X(zr/2), rx = (zr/2)*SX, ry = 12*SY;
+  s += `<ellipse cx="${cx}" cy="${OY}" rx="${rx}" ry="${ry}" fill="${eye}" stroke="${mut}" stroke-width="2"/>`;
+  // cornea
+  s += `<path d="M${X(1)} ${Y(6.5)} Q${X(-1.6)} ${OY} ${X(1)} ${Y(-6.5)}" fill="none" stroke="${mut}" stroke-width="2.5"/>`;
+  // iris
+  s += `<line x1="${X(ZE-0.9)}" y1="${Y(4.1)}" x2="${X(ZE-0.9)}" y2="${Y(7.5)}" stroke="${ink}" stroke-width="4"/>`;
+  s += `<line x1="${X(ZE-0.9)}" y1="${Y(-4.1)}" x2="${X(ZE-0.9)}" y2="${Y(-7.5)}" stroke="${ink}" stroke-width="4"/>`;
+  // crystalline lens (thicker when accommodating / stronger)
+  const lr = 1.6 + r.A*0.14 + Math.max(0,(r.Pe-60))*0.1;
+  s += `<ellipse cx="${X(ZE+0.6)}" cy="${OY}" rx="${lr*SX}" ry="${4.3*SY}" fill="${blue}" fill-opacity="0.13" stroke="${blue}" stroke-width="2"/>`;
+  // retina arc
+  const a=55*Math.PI/180, p1x=cx+rx*Math.cos(-a), p1y=OY+ry*Math.sin(-a), p2x=cx+rx*Math.cos(a), p2y=OY+ry*Math.sin(a);
+  s += `<path d="M${p1x} ${p1y} A${rx} ${ry} 0 0 1 ${p2x} ${p2y}" fill="none" stroke="${pur}" stroke-width="7" stroke-linecap="round"/>`;
+  s += `<text x="${X(zr)+12}" y="${Y(9.5)}" font-size="13" fill="${pur}" font-weight="700">retina</text>`;
+  // spectacle lens
+  const zs = ZE - VTX;
+  if (r.Ps!==0 || st.specOn){
+    const P = r.Ps, tc = P>0 ? 1+P*0.55 : 1, te = P<0 ? 1-P*0.55 : 1, H=9;
+    const xl = t => X(zs) - t*SX/2, xr = t => X(zs) + t*SX/2;
+    const cL = 2*xl(tc) - xl(te), cR = 2*xr(tc) - xr(te);
+    s += `<path d="M${xl(te)} ${Y(H)} Q${cL} ${OY} ${xl(te)} ${Y(-H)} L${xr(te)} ${Y(-H)} Q${cR} ${OY} ${xr(te)} ${Y(H)} Z" fill="${blue}" fill-opacity="0.18" stroke="${blue}" stroke-width="2.5"/>`;
+    s += `<text x="${X(zs)}" y="${Y(-H)+20}" text-anchor="middle" font-size="13" fill="${blue}" font-weight="700">${P<0?"concave":P>0?"convex":"plano"} ${fmtD(P)}</text>`;
+  }
+  // rays
+  const sd = r.d===Infinity ? Infinity : r.d*1000 - VTX;
+  const inv = sd===Infinity ? 0 : 1/sd;
+  const f = 1 + VTX*(inv - r.Ps/1000);
+  const Ptot = r.Pe + r.A;
+  let hrMin=1e9, hrMax=-1e9, tF=null;
+  [-3.4,-1.7,0,1.7,3.4].forEach(he0=>{
+    const hs = he0/f, u0 = hs*inv, u1 = u0 - hs*r.Ps/1000, he = hs + u1*VTX;
+    const u2 = (u1 - he*Ptot/1000)/N, hr = he + u2*r.L;
+    const hL = hs - u0*(zs-ZMIN);
+    hrMin=Math.min(hrMin,hr); hrMax=Math.max(hrMax,hr);
+    if (he0!==0 && Math.abs(u2)>1e-9) tF = -he/u2;
+    const pts = `${X(ZMIN)},${Y(hL)} ${X(zs)},${Y(hs)} ${X(ZE)},${Y(he)} ${X(zr)},${Y(hr)}`;
+    s += `<polyline points="${pts}" fill="none" stroke="${blue}" stroke-width="${he0===0?1.5:2.6}" ${he0===0?'stroke-dasharray="4 4"':''}/>`;
+    if (tF!==null && tF>r.L && he0!==0){
+      const zf = Math.min(ZE+tF, zmax);
+      const hz = he + u2*(zf-ZE);
+      s += `<line x1="${X(zr)}" y1="${Y(hr)}" x2="${X(zf)}" y2="${Y(hz)}" stroke="${blue}" stroke-width="2" stroke-dasharray="6 5" opacity="0.75"/>`;
+    }
+  });
+  if (tF!==null && ZE+tF < zmax) s += `<circle cx="${X(ZE+tF)}" cy="${OY}" r="7" fill="${org}" stroke="#fff" stroke-width="2"/>`;
+  // blur spot on retina
+  const bh = Math.max(Math.abs(hrMax-hrMin)*SY, 4);
+  s += `<rect x="${X(zr)+5}" y="${OY-bh/2}" width="7" height="${bh}" fill="${org}" rx="3"/>`;
+  // labels
+  s += `<text x="${X(ZMIN)+4}" y="22" font-size="14" fill="${ink}" font-weight="700">Object: ${dLabel(r.d)}</text>`;
+  s += `<text x="${X(ZMIN)+4}" y="40" font-size="12" fill="${mut}">${r.d===Infinity?"rays arrive parallel":r.d>=2?"rays almost parallel":"rays spread out (diverge)"}</text>`;
+  s += `<text x="${X(ZE+0.6)}" y="${Y(-11.5)}" text-anchor="middle" font-size="12" fill="${mut}">lens</text>`;
+  if (tF!==null){
+    const off = tF - r.L;
+    if (Math.abs(r.def)>0.12) s += `<text x="${X(zr)-6}" y="${Y(-13.6)}" text-anchor="end" font-size="13" fill="${org}" font-weight="700">focus ${Math.abs(off).toFixed(2)} mm ${off<0?"IN FRONT of":"BEHIND"} retina</text>`;
+  }
+  return `<svg viewBox="0 0 ${X(ZMIN+82)+20} 300" role="img" aria-label="Ray diagram of the eye">${s}</svg>`;
+}
+
+function sceneSVG(){
+  return `<svg viewBox="0 0 320 170" style="display:block;width:100%">
+  <rect width="320" height="110" fill="#cfe0f3"/><rect y="110" width="320" height="60" fill="#8a8f96"/>
+  <rect x="150" y="128" width="20" height="6" fill="#f1f1f1"/><rect x="200" y="128" width="20" height="6" fill="#f1f1f1"/><rect x="100" y="128" width="20" height="6" fill="#f1f1f1"/>
+  <rect x="18" y="20" width="150" height="62" rx="6" fill="#1f4fa8" stroke="#fff" stroke-width="3"/>
+  <text x="93" y="47" text-anchor="middle" font-size="20" font-weight="700" fill="#fff" font-family="Arial">CHENNAI</text>
+  <text x="93" y="71" text-anchor="middle" font-size="17" fill="#fff" font-family="Arial">12 km →</text>
+  <rect x="88" y="82" width="8" height="40" fill="#444"/>
+  <rect x="200" y="38" width="100" height="92" rx="8" fill="#f2b632" stroke="#222" stroke-width="2"/>
+  <rect x="210" y="46" width="80" height="20" fill="#111"/><text x="250" y="61" text-anchor="middle" font-size="14" fill="#ffd27a" font-family="Arial" font-weight="700">61  AVADI</text>
+  <rect x="210" y="72" width="80" height="30" fill="#9cc3e6"/>
+  <text x="160" y="160" text-anchor="middle" font-size="16" font-weight="700" fill="#fff" font-family="Arial">E  F  P  T  O  Z</text></svg>`;
+}
+
+/* ============ Simulator component ============ */
+const SIMS = {};
+function createSim(id, cfg){
+  const root = document.getElementById(id);
+  const st = Object.assign({rx:0,cause:"axial",dIdx:DISTS.length-1,acc:false,amax:8,spec:0,specOn:false}, cfg.state||{});
+  const C = cfg.controls || [];
+  let ctl = "";
+  const rng = (k,lab,min,max,step)=>`<div class="ctl"><div class="lab">${lab} <b data-o="${k}"></b></div><input type="range" data-k="${k}" min="${min}" max="${max}" step="${step}"></div>`;
+  if (C.includes("rx")) ctl += rng("rx","Eye's error (spectacle Rx)",-6,6,0.25);
+  if (C.includes("cause")) ctl += `<div class="ctl"><div class="lab">Cause</div><select data-k="cause"><option value="axial">Eyeball length (axial)</option><option value="refr">Lens/cornea power (refractive)</option></select></div>`;
+  if (C.includes("dist")) ctl += rng("dIdx","Object distance",0,DISTS.length-1,1);
+  if (C.includes("amax")) ctl += rng("amax","Max focusing power (falls with age)",0,10,0.5);
+  if (C.includes("acc")) ctl += `<label class="chk"><input type="checkbox" data-k="acc"> Eye tries to focus (accommodates)</label>`;
+  if (C.includes("spec")) ctl += rng("spec","Spectacle lens power",-6,6,0.25);
+  if (C.includes("specOn")) ctl += `<label class="chk"><input type="checkbox" data-k="specOn"> Wear the spectacle lens</label>`;
+  let extra = "";
+  if (C.includes("prescribe")) extra += `<button class="btn" data-a="rxbtn">Prescribe ideal lens</button>`;
+  (cfg.presets||[]).forEach((p,i)=> extra += `<button class="btn ghost" data-p="${i}">${p.label}</button>`);
+  const steps = cfg.steps||[];
+  root.innerHTML = `<div class="sim"><div class="svgbox" data-svg></div>
+     <div class="panel"><div class="status" data-st></div><div class="read" data-rd></div>
+     <div class="scene"><div data-sc style="transition:filter .3s">${sceneSVG()}</div><div class="cap">What this eye sees of the object</div></div></div></div>
+     <div class="controls">${ctl}</div>${extra?`<div class="btnrow" style="margin-top:10px">${extra}</div>`:""}
+     ${steps.length?`<div class="steps"><div class="cap" data-cap></div><div class="btnrow">
+       <button class="btn ghost" data-a="prev">◀ Back</button><button class="btn" data-a="next">Next step (S) ▶</button>
+       <button class="btn ghost" data-a="play">▶ Play (P)</button><button class="btn ghost" data-a="pause">❚❚ Pause (X)</button>
+       <span class="cnt" data-cnt></span></div></div>`:""}`;
+  const $ = s => root.querySelector(s);
+  let si = -1, timer = null;
+  function syncControls(){
+    root.querySelectorAll("[data-k]").forEach(el=>{
+      const k = el.dataset.k;
+      if (el.type==="checkbox") el.checked = !!st[k]; else el.value = st[k];
+    });
+    root.querySelectorAll("[data-o]").forEach(el=>{
+      const k = el.dataset.o;
+      el.textContent = k==="dIdx" ? dLabel(DISTS[st.dIdx]) : (k==="amax" ? st.amax.toFixed(1)+" D" : fmtD(+st[k]));
+    });
+  }
+  function render(){
+    const r = compute(st);
+    $("[data-svg]").innerHTML = drawEye(st,r);
+    const ok = Math.abs(r.def) < 0.13;
+    const stEl = $("[data-st]");
+    stEl.className = "status " + (ok ? "ok" : "bad");
+    stEl.textContent = ok ? "✓ Sharp: focus is on the retina" :
+      (r.def>0 ? "✗ Blurred: focus in front of the retina (short-sight type)" : "✗ Blurred: focus behind the retina (long-sight type)");
+    const kind = st.rx<0 ? "short sight (myopia)" : st.rx>0 ? "long sight (hyperopia)" : "normal (emmetropia)";
+    $("[data-rd]").innerHTML =
+      `<div><span>Eye type</span><b>${kind}</b></div>
+       <div><span>Eye length (cornea → retina)</span><b>${(ZE+r.L).toFixed(2)} mm</b></div>
+       <div><span>Relaxed eye power</span><b>${r.Pe.toFixed(2)} D</b></div>
+       <div><span>Spectacle lens</span><b>${st.specOn?fmtD(st.spec):"none"}</b></div>
+       <div><span>Accommodation used</span><b>${r.A.toFixed(2)} D${st.acc && r.need>st.amax+0.01?" (max: not enough)":""}</b></div>
+       <div><span>Remaining focus error</span><b>${fmtD(Math.abs(r.def)<0.005?0:r.def)}</b></div>`;
+    $("[data-sc]").style.filter = `blur(${Math.min(14,Math.abs(r.def)*3.6).toFixed(2)}px)`;
+    syncControls();
+    if (cfg.onRender) cfg.onRender(st,r);
+  }
+  root.addEventListener("input", e=>{
+    const k = e.target.dataset.k; if(!k) return;
+    st[k] = e.target.type==="checkbox" ? e.target.checked : (k==="cause" ? e.target.value : +e.target.value);
+    render();
+  });
+  root.addEventListener("click", e=>{
+    const a = e.target.dataset.a, p = e.target.dataset.p;
+    if (a==="rxbtn"){ st.spec = st.rx; st.specOn = true; render(); }
+    if (p!==undefined){ Object.assign(st, cfg.presets[+p].state); render(); }
+    if (a==="next") api.next(); if (a==="prev") api.prev(); if (a==="play") api.play(); if (a==="pause") api.pause();
+  });
+  function goStep(i){
+    if (!steps.length) return;
+    si = Math.max(0, Math.min(steps.length-1, i));
+    Object.assign(st, steps[si].state); render();
+    $("[data-cap]").innerHTML = `<b>Step ${si+1}:</b> ${steps[si].text}`;
+    $("[data-cnt]").textContent = `${si+1} / ${steps.length}`;
+  }
+  const api = {
+    st, render,
+    next(){ if(!steps.length) return; if (si>=steps.length-1){ api.pause(); goStep(0);} else goStep(si+1); },
+    prev(){ goStep(si-1); },
+    play(){ if(!steps.length||timer) return; api.next(); timer = setInterval(()=>{ if(si>=steps.length-1){api.pause();return;} api.next(); }, 3200); },
+    pause(){ clearInterval(timer); timer=null; }
+  };
+  if (steps.length){ goStep(0); } else render();
+  SIMS[id.replace("sim","s")] = api;
+  return api;
+}
+
+/* ============ Sections ============ */
+const INF = DISTS.length-1, idx = d => DISTS.indexOf(d);
+createSim("sim1",{controls:["dist","acc","amax"],
+  state:{rx:0},
+  steps:[
+    {text:"A distant object. Its rays arrive parallel and the relaxed eye focuses them exactly on the retina.",state:{dIdx:INF,acc:false,amax:8}},
+    {text:"Bring the object to 50 cm. Its rays now diverge. If the eye stays relaxed, the focus moves <b>behind</b> the retina.",state:{dIdx:idx(0.5),acc:false}},
+    {text:"The eye <b>accommodates</b>: the lens gets fatter (stronger) by about 2 D and the image is sharp again.",state:{dIdx:idx(0.5),acc:true}},
+    {text:"At 25 cm a young eye uses about 4 D of accommodation, which is easy with an 8 D range.",state:{dIdx:idx(0.25),acc:true,amax:8}},
+    {text:"Same 25 cm with an older eye that has only 1.5 D range (presbyopia): it cannot focus, so the person needs a reading ADD.",state:{dIdx:idx(0.25),acc:true,amax:1.5}}
+  ]});
+createSim("sim2",{controls:["rx","cause","dist","acc","spec","specOn","prescribe"],
+  state:{rx:-2,amax:8},
+  steps:[
+    {text:"A −2.00 D short-sighted eye looking far away. The eyeball is a little long, so the focus falls <b>in front of</b> the retina and the view blurs.",state:{rx:-2,cause:"axial",dIdx:INF,acc:false,specOn:false,spec:-2}},
+    {text:"Accommodation cannot help. It only <b>adds</b> power, and this eye already has too much.",state:{dIdx:INF,acc:true}},
+    {text:"Move the object to 50 cm (the far point for −2 D): sharp without any effort. That is why short-sighted people read easily.",state:{dIdx:idx(0.5),acc:false}},
+    {text:"The same blur can come from a normal-length eye whose lens/cornea is too strong (refractive myopia).",state:{cause:"refr",dIdx:INF,acc:false}},
+    {text:"Put on a <b>−2.00 D concave</b> lens. It spreads the parallel rays just enough and the focus lands on the retina.",state:{cause:"axial",dIdx:INF,specOn:true,spec:-2,acc:false}},
+    {text:"With the glasses on, near objects still focus because the eye accommodates normally.",state:{dIdx:idx(0.33),specOn:true,acc:true}}
+  ]});
+createSim("sim3",{controls:["rx","cause","dist","acc","amax","spec","specOn","prescribe"],
+  state:{rx:2,amax:8},
+  steps:[
+    {text:"A +2.00 D long-sighted (short) eye, relaxed, looking far away. The focus falls <b>behind</b> the retina.",state:{rx:2,cause:"axial",dIdx:INF,acc:false,specOn:false,spec:2,amax:8}},
+    {text:"A young eye hides it: it accommodates 2 D even for distance. The view is sharp but the eye is always working.",state:{acc:true}},
+    {text:"Reading at 33 cm needs 3 + 2 = 5 D of effort. With only 4 D left (age about 35) it fails, so near blurs first.",state:{dIdx:idx(0.33),acc:true,amax:4}},
+    {text:"A <b>+2.00 D convex</b> lens supplies the missing power, so distance is sharp with a relaxed eye.",state:{dIdx:INF,acc:false,specOn:true,spec:2}},
+    {text:"With the plus lens, reading at 33 cm needs only 3 D of accommodation again, which is comfortable.",state:{dIdx:idx(0.33),acc:true,specOn:true,amax:4}}
+  ]});
+createSim("sim4",{controls:["rx","cause","dist","acc","amax","spec","specOn","prescribe"],
+  state:{rx:-1.5,acc:true,amax:6},
+  presets:[
+    {label:"Normal eye",state:{rx:0,specOn:false}},
+    {label:"Short sight −3.00",state:{rx:-3,specOn:false,dIdx:INF}},
+    {label:"Long sight +2.50",state:{rx:2.5,specOn:false,acc:false,dIdx:INF}},
+    {label:"Wrong lens (too strong −)",state:{rx:-1,spec:-2,specOn:true,dIdx:INF,acc:false}}
+  ]});
+
+/* My prescription */
+const cmp = document.getElementById("cmp5");
+cmp.innerHTML = ["Without glasses","With glasses"].map((t,i)=>
+  `<div class="scene"><div data-c="${i}" style="transition:filter .3s">${sceneSVG()}</div><div class="cap" data-cc="${i}">${t}</div></div>`).join("");
+createSim("sim5",{controls:["dist","specOn"],
+  state:{rx:-0.75,spec:-0.75,acc:true,amax:5,dIdx:idx(10)},
+  presets:[
+    {label:"Right eye −0.75",state:{rx:-0.75,spec:-0.75}},
+    {label:"Left eye −1.00",state:{rx:-1,spec:-1}}
+  ],
+  onRender(st){
+    const a = compute(Object.assign({},st,{specOn:false})), b = compute(Object.assign({},st,{specOn:true}));
+    [a,b].forEach((r,i)=>{
+      cmp.querySelector(`[data-c="${i}"]`).style.filter = `blur(${Math.min(14,Math.abs(r.def)*3.6).toFixed(2)}px)`;
+      cmp.querySelector(`[data-cc="${i}"]`).textContent = `${i?"With glasses":"Without glasses"} (${st.rx===-1?"left":"right"} eye, ${dLabel(r.d)}): error ${fmtD(Math.abs(r.def)<0.005?0:r.def)}`;
+    });
+  },
+  steps:[
+    {text:"Right eye, −0.75 D, looking at a sign 10 m away without glasses. The focus is slightly in front of the retina, a mild blur.",state:{rx:-0.75,spec:-0.75,dIdx:idx(10),specOn:false}},
+    {text:"Right eye at 1.33 m, its far point: sharp without glasses.",state:{dIdx:idx(1.33),specOn:false}},
+    {text:"Left eye, −1.00 D, at 20 m without glasses: a little more blur than the right eye.",state:{rx:-1,spec:-1,dIdx:idx(20),specOn:false}},
+    {text:"Left eye with its −1.00 D concave lens: sharp at 20 m.",state:{specOn:true}},
+    {text:"Reading distance (33 cm) with the distance glasses on: still sharp, because the eye accommodates about 3 D.",state:{dIdx:idx(0.33),specOn:true}}
+  ]});
+
+/* ============ Astigmatism ============ */
+const fan = document.getElementById("fan"), fx = fan.getContext("2d");
+const iS=document.getElementById("iS"), iC=document.getElementById("iC"), iA=document.getElementById("iA"), iW=document.getElementById("iW");
+function drawCyl(){
+  const S=+iS.value, Cc=+iC.value, Ax=+iA.value, W=+iW.value;
+  document.getElementById("cS").textContent = fmtD(S);
+  document.getElementById("cC").textContent = Cc===0 ? "0.00 D (DS: no cylinder)" : fmtD(Cc);
+  document.getElementById("cA").textContent = Ax+"°";
+  const ink=css("--ink"), mut=css("--muted"), bg=css("--panel");
+  const w=fan.width, c=w/2, R=w*0.40;
+  fx.filter="none"; fx.fillStyle=bg; fx.fillRect(0,0,w,w);
+  const P = th => S + Cc*Math.pow(Math.sin((th-Ax)*Math.PI/180),2);  // eye error in meridian th
+  for (let phi=0; phi<180; phi+=15){
+    const th = phi+90;
+    let e = P(th);
+    if (W===1) e = P(th) - S;
+    if (W===2) e = 0;
+    fx.filter = `blur(${Math.min(9,Math.abs(e)*3.5).toFixed(2)}px)`;
+    const a = phi*Math.PI/180;
+    fx.strokeStyle = ink; fx.lineWidth = 7; fx.lineCap="round";
+    fx.beginPath(); fx.moveTo(c+R*0.15*Math.cos(a), c-R*0.15*Math.sin(a)); fx.lineTo(c+R*Math.cos(a), c-R*Math.sin(a)); fx.stroke();
+    fx.beginPath(); fx.moveTo(c-R*0.15*Math.cos(a), c+R*0.15*Math.sin(a)); fx.lineTo(c-R*Math.cos(a), c+R*Math.sin(a)); fx.stroke();
+  }
+  fx.filter="none"; fx.fillStyle=mut; fx.font="bold 16px Segoe UI, Arial"; fx.textAlign="center"; fx.textBaseline="middle";
+  for (let d=0; d<=180; d+=30){ const a=d*Math.PI/180; fx.fillText(d+"°", c+(R+30)*Math.cos(a), c-(R+30)*Math.sin(a)); }
+  fx.fillText("TABO axis scale (as you face the patient)", c, w-18);
+  // power cross
+  const blue=css("--blue"), org=css("--orange"), cr=document.getElementById("cross");
+  const p1 = W===0?S:(W===1?S:S), p2 = S+Cc;
+  const rot = -Ax;
+  const lab = (v)=> fmtD(v);
+  cr.innerHTML = `<circle cx="150" cy="150" r="118" fill="none" stroke="${mut}" stroke-dasharray="4 5"/>
+   <g transform="rotate(${rot} 150 150)">
+    <line x1="30" y1="150" x2="270" y2="150" stroke="${blue}" stroke-width="8" stroke-linecap="round"/>
+    <line x1="150" y1="30" x2="150" y2="270" stroke="${org}" stroke-width="8" stroke-linecap="round"/>
+   </g>
+   <text x="150" y="22" text-anchor="middle" font-size="14" fill="${blue}" font-weight="700">Along axis ${Ax}°: ${lab(p1)}</text>
+   <text x="150" y="292" text-anchor="middle" font-size="14" fill="${org}" font-weight="700">At ${(Ax+90)>180?Ax-90:Ax+90}°: ${lab(p2)}</text>`;
+}
+[iS,iC,iA,iW].forEach(el=>el.addEventListener("input",drawCyl));
+document.getElementById("cMine").onclick=()=>{iS.value=-1; iC.value=0; iA.value=180; iW.value=0; drawCyl();};
+document.getElementById("cDemo").onclick=()=>{iS.value=-0.5; iC.value=-1.5; iA.value=180; iW.value=0; drawCyl();};
+function transpose(){
+  const S=+document.getElementById("tS").value, Cc=+document.getElementById("tC").value, A=+document.getElementById("tA").value;
+  let A2 = A>90 ? A-90 : A+90;
+  const f = v => (v>0?"+":v<0?"−":"")+Math.abs(v).toFixed(2);
+  document.getElementById("tOut").textContent = `=  ${f(S+Cc)} / ${f(-Cc)} × ${A2}°   (same lens)`;
+}
+["tS","tC","tA"].forEach(i=>document.getElementById(i).addEventListener("input",transpose));
+transpose();
+
+/* ============ Quiz ============ */
+const QZ = [
+  {q:"In short sight (myopia), light from a distant object focuses…",o:["in front of the retina","on the retina","behind the retina"],a:0},
+  {q:"Which lens corrects short sight?",o:["Convex (plus), thick in the middle","Concave (minus), thin in the middle","Cylindrical only"],a:1},
+  {q:"A −1.00 D eye without glasses sees clearly up to about…",o:["10 cm","1 m","10 m"],a:1},
+  {q:"CYL 0 / 'DS' on a prescription means…",o:["no astigmatism: a plain spherical lens","the lens has no power","reading glasses"],a:0},
+  {q:"The AXIS in a prescription tells…",o:["how thick the lens is","the direction where the cylinder has no power","the distance between the pupils"],a:1},
+  {q:"Why can a young long-sighted person often see distance clearly?",o:["The eye keeps accommodating to add power","The pupil gets smaller","Long sight only affects near"],a:0}
+];
+document.getElementById("quiz").innerHTML = QZ.map((x,i)=>`<div class="q"><b>${i+1}. ${x.q}</b>${x.o.map((o,j)=>
+  `<label><input type="radio" name="q${i}" value="${j}"> ${o}</label>`).join("")}<div class="fb" id="fb${i}"></div></div>`).join("");
+document.getElementById("qCheck").onclick=()=>{
+  let sc=0;
+  QZ.forEach((x,i)=>{
+    const sel = document.querySelector(`input[name=q${i}]:checked`), fb=document.getElementById("fb"+i);
+    if (!sel){ fb.textContent="— not answered"; fb.style.color=css("--muted"); return; }
+    const ok = +sel.value===x.a; if (ok) sc++;
+    fb.textContent = ok ? "✓ Correct" : "✗ Answer: "+x.o[x.a];
+    fb.style.color = ok ? css("--blue") : css("--orange");
+  });
+  document.getElementById("qScore").textContent = `Score: ${sc} / ${QZ.length}`;
+};
+
+/* ============ UI: sidebar, theme, full screen, keys ============ */
+function toggleSide(){
+  if (window.innerWidth<=900) document.body.classList.toggle("showside");
+  else document.body.classList.toggle("noside");
+}
+document.getElementById("btnSide").onclick=toggleSide;
+function setTheme(dark){
+  document.body.classList.toggle("dark",dark);
+  document.getElementById("themeBtn").textContent = dark ? "☀ Light" : "🌙 Dark";
+  Object.values(SIMS).forEach(s=>s.render()); drawCyl();
+}
+document.getElementById("themeBtn").onclick=()=>{
+  const d=!document.body.classList.contains("dark");
+  if (window.SiteTheme) SiteTheme.set(d?"dark":"light"); else setTheme(d);
+};
+new MutationObserver(()=>{ const d=ROOT.getAttribute("data-theme")==="dark"; if(d!==document.body.classList.contains("dark")) setTheme(d); })
+  .observe(ROOT,{attributes:true,attributeFilter:["data-theme"]});
+function toggleFull(){
+  if (!document.fullscreenElement) ROOT.requestFullscreen && ROOT.requestFullscreen().catch(()=>{});
+  else document.exitFullscreen && document.exitFullscreen();
+}
+document.getElementById("btnFull").onclick=toggleFull;
+document.querySelectorAll("nav a").forEach(a=>a.addEventListener("click",()=>document.body.classList.remove("showside")));
+
+function activeSection(){
+  let best=null, bestD=1e9;
+  document.querySelectorAll("main section").forEach(s=>{
+    const r=s.getBoundingClientRect(); const d=Math.abs(r.top-80);
+    if (r.top<window.innerHeight*0.6 && r.bottom>100 && d<bestD){best=s;bestD=d;}
+  });
+  return best;
+}
+window.addEventListener("scroll",()=>{
+  const s=activeSection(); if(!s) return;
+  document.querySelectorAll("nav a").forEach(a=>a.classList.toggle("active",a.getAttribute("href")==="#"+s.id));
+},{passive:true});
+document.addEventListener("keydown",e=>{
+  if (e.ctrlKey||e.altKey||e.metaKey) return;
+  const t=e.target; if (t.tagName==="INPUT" && (t.type==="number"||t.type==="text")) return;
+  const k=e.key.toLowerCase();
+  if (k==="m"){ toggleSide(); e.preventDefault(); return; }
+  if (k==="f"){ toggleFull(); e.preventDefault(); return; }
+  const s=activeSection(); const sim = s && SIMS[s.id];
+  if (!sim) return;
+  if (k==="s"){ sim.pause(); sim.next(); e.preventDefault(); }
+  if (k==="p"){ sim.play(); e.preventDefault(); }
+  if (k==="x"){ sim.pause(); e.preventDefault(); }
+});
+
+setTheme(window.SiteTheme ? SiteTheme.get()==="dark" : ROOT.getAttribute("data-theme")==="dark");
+</script>
+<script type="module" src="/assets/js/site-progress.js"></script>
+</body>
+</html>

@@ -1,10 +1,12 @@
 /*
 TOOL:    diploma-mech/assets/dm.js — shared engine for the Diploma Mechanical Course: page shell, progress, quiz, exam, certificate and interactive labs
 FAMILY:  diploma-mech
-VERSION: 1.3.0
+VERSION: 1.4.0
 DATE:    2026-12-16
 CHAT:    Diploma mechanical syllabus summary and GitHub course
-CHANGES: 1.3.0 - course length 108 lessons (Semester VI)
+CHANGES: 1.4.0 - first year added: lessons carry a label (F1-F59), contents list shows the current semester, next and previous follow the
+                 semester order, Continue goes on from the last finished lesson
+         1.3.0 - course length 108 lessons (Semester VI)
          1.2.0 - helpers shared as SW.lib for dm5.js (Semester V labs); certificate can count core lessons plus one elective
          1.1.0 - Semester IV: 17 new labs (gas processes, air cycles, compressor, combustion, valve timing, engine trial, tool life,
                  quick return, indexing, process chooser, batch cost, DC, AC, stepper, rectifier, logic + ladder, fits) and two record checkers
@@ -15,8 +17,10 @@ STATUS:  working
 (function () {
 'use strict';
 const SW = window.SW = window.SW || {};
-SW.version = '1.2.0';
-const ND = () => (window.SW_DAYS ? SW_DAYS.length : 108);
+SW.version = '1.4.0';
+const ND = () => (window.SW_DAYS ? SW_DAYS.length : 168);
+/* lesson numbers are permanent (they key the saved progress); SW_NAV gives the teaching order and the label on show */
+const lbl = n => (window.SW_DAYS && SW_DAYS[n - 1] && SW_DAYS[n - 1][2]) || String(n), ORDER = () => (window.SW_NAV ? SW_NAV.order : window.SW_DAYS ? SW_DAYS.map((_, i) => i + 1) : []);
 const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 const store = {
   get(k, d) { try { const v = localStorage.getItem('dme:' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -43,7 +47,8 @@ function buildToc() {
   hs.forEach((h2, i) => { const s = h2.parentElement; if (!s.id) s.id = 's' + (i + 1); h += `<a href="#${s.id}">${esc(h2.textContent.replace(/^\d+/, '').trim())}</a>`; });
   if (window.SW_DAYS) {
     const dm = doneMap();
-    h += '<b style="margin-top:16px">' + SW_DAYS.length + ' lessons</b><div class="days">' + SW_DAYS.map((d, i) => `<a href="${d[0]}" title="Lesson ${i + 1}: ${esc(d[1])}" class="${dm[i + 1] ? 'done' : ''} ${DAY === i + 1 ? 'cur' : ''}">${i + 1}</a>`).join('') + '</div>';
+    const sem = window.SW_NAV && SW_NAV.sems.find(q => DAY >= q[1] && DAY <= q[2]), ids = sem ? ORDER().filter(n => n >= sem[1] && n <= sem[2]) : ORDER();
+    h += '<b style="margin-top:16px">' + (sem ? sem[0] + ': ' : '') + ids.length + (ids.length === 1 ? ' lesson' : ' lessons') + '</b><div class="days">' + ids.map(n => `<a href="${SW_DAYS[n - 1][0]}" title="Lesson ${lbl(n)}: ${esc(SW_DAYS[n - 1][1])}" class="${dm[n] ? 'done' : ''} ${DAY === n ? 'cur' : ''}">${lbl(n)}</a>`).join('') + '</div>';
     h += '<p class="hint" style="font-size:12.5px;color:var(--soft);margin-top:12px">Keys: <kbd>M</kbd> contents · <kbd>F</kbd> full screen · <kbd>T</kbd> theme · <kbd>P</kbd> play · <kbd>S</kbd> step · <kbd>X</kbd> pause · <kbd>[</kbd> <kbd>]</kbd> previous / next lesson</p>';
   }
   toc.innerHTML = h;
@@ -53,7 +58,7 @@ function buildToc() {
 }
 function doneBar() {
   $$('.donebar').forEach(b => {
-    const btn = $('button', b), upd = () => { const on = !!doneMap()[DAY]; btn.classList.toggle('on', on); btn.textContent = on ? '✓ Lesson ' + DAY + ' completed — click to undo' : 'Mark Lesson ' + DAY + ' as complete'; };
+    const btn = $('button', b), upd = () => { const on = !!doneMap()[DAY]; btn.classList.toggle('on', on); btn.textContent = on ? '✓ Lesson ' + lbl(DAY) + ' completed — click to undo' : 'Mark Lesson ' + lbl(DAY) + ' as complete'; };
     btn.onclick = () => { const m = doneMap(); if (m[DAY]) delete m[DAY]; else m[DAY] = new Date().toISOString().slice(0, 10); store.set('done', m); $$('.donebar button').forEach(() => { }); refreshAll(); };
     b._upd = upd; upd();
   });
@@ -75,7 +80,7 @@ function hub() {
   const n = Object.keys(dm).length, pb = $('#hubprog');
   if (pb) pb.innerHTML = `<div class="pbar"><i style="width:${n / ND() * 100}%"></i></div><p>${n} of ${ND()} lessons complete${n ? ' · next: <a href="' + nextDay(dm) + '">continue</a>' : ''}</p>`;
 }
-function nextDay(dm) { if (!window.SW_DAYS) return '#'; for (let i = 0; i < SW_DAYS.length; i++) if (!dm[i + 1]) return SW_DAYS[i][0]; return SW_DAYS[SW_DAYS.length - 1][0]; }
+function nextDay(dm) { const O = ORDER(); if (!O.length) return '#'; let k = -1; O.forEach((n, i) => { if (dm[n]) k = i; }); const n = O.slice(k + 1).find(q => !dm[q]) || O.find(q => !dm[q]) || O[O.length - 1]; return SW_DAYS[n - 1][0]; }
 SW.resetProgress = () => { if (confirm('Clear all progress, ticks and quiz scores stored in this browser?')) { try { Object.keys(localStorage).filter(k => k.startsWith('dme:')).forEach(k => localStorage.removeItem(k)); } catch (e) { } location.reload(); } };
 
 /* ---------------- quiz ---------------- */
@@ -110,7 +115,7 @@ document.addEventListener('keydown', e => {
   else if (k === 'f') fullscreen();
   else if (k === 't') setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
   else if (k === 'p' || k === 's' || k === 'x') { const a = visibleAnim(); if (a) { if (k === 'p') a.play(); else if (k === 's') a.step(); else a.pause(); } }
-  else if ((k === '[' || k === ']') && window.SW_DAYS && DAY) { const n = DAY + (k === ']' ? 1 : -1); if (n >= 1 && n <= SW_DAYS.length) location.href = SW_DAYS[n - 1][0]; }
+  else if ((k === '[' || k === ']') && window.SW_DAYS && DAY) { const O = ORDER(), n = O[O.indexOf(DAY) + (k === ']' ? 1 : -1)]; if (n) location.href = SW_DAYS[n - 1][0]; }
 });
 function animCtl(host, el, tick, stepFn) {
   let on = false, last = 0;
@@ -180,7 +185,7 @@ W.cert = el => {
   const nmIn = document.createElement('input'); nmIn.type = 'text'; nmIn.placeholder = 'Your name'; nmIn.value = store.get('name', ''); nmIn.style.maxWidth = '300px';
   const c = div(el, 'ctl'); c.appendChild(nmIn); const pb = document.createElement('button'); pb.textContent = '🖨 Print certificate'; c.appendChild(pb);
   const card = div(el, 'cert');
-  const d0 = +(el.dataset.from || 1), d1 = +(el.dataset.to || 108), el2 = JSON.parse(el.dataset.electives || '[]'), inEl = i => el2.some(q => i >= q[1] && i <= q[2]), tot = d1 - d0 + 1 - el2.reduce((a, q) => a + q[2] - q[1] + 1, 0) + (el2.length ? el2[0][2] - el2[0][1] + 1 : 0), key = el.dataset.key || 'exam';
+  const d0 = +(el.dataset.from || 1), d1 = +(el.dataset.to || 168), el2 = JSON.parse(el.dataset.electives || '[]'), inEl = i => el2.some(q => i >= q[1] && i <= q[2]), tot = d1 - d0 + 1 - el2.reduce((a, q) => a + q[2] - q[1] + 1, 0) + (el2.length ? el2[0][2] - el2[0][1] + 1 : 0), key = el.dataset.key || 'exam';
   const title = el.dataset.title || 'Diploma Mechanical Course: Semester III', topics = el.dataset.topics || 'Strength of Materials, Manufacturing Technology I, Fluid Mechanics and Fluid Power, and the four Semester III practicals';
   el._upd = () => {
     const dm = doneMap(); let n = 0; for (let i = d0; i <= d1; i++) if (dm[i] && !inEl(i)) n++;
@@ -490,7 +495,7 @@ W.job = el => setup(el, [R('d', 'Raw bar Ø', 32, 12, 80, 'mm'), R('L', 'Cut len
 });
 
 /* ================= SEMESTER IV ================= */
-const show = (s, map, m) => Object.entries(map).forEach(([k, ms]) => s._el[k].parentElement.style.display = ms.includes(m) ? '' : 'none');
+const show = (s, map, m) => Object.entries(map).forEach(([k, ms]) => (s._el[k].tagName === 'LABEL' ? s._el[k] : s._el[k].parentElement).style.display = ms.includes(m) ? '' : 'none');
 
 /* L21 gas processes */
 W.gasproc = el => setup(el, [Sel('m', 'Process', 'T', [['V', 'Constant volume'], ['P', 'Constant pressure'], ['T', 'Isothermal'], ['S', 'Adiabatic (isentropic)'], ['N', 'Polytropic, n = 1.25']]), Nn('mass', 'Mass', 0.25, 'kg'), Nn('p', 'p₁', 1, 'bar'), Nn('T', 'T₁', 145, '°C'), R('r', 'Ratio (T₂/T₁ for V and P, V₂/V₁ for the rest)', 3, 0.2, 5, '', 0.1)], (s, box, out) => {

@@ -1,0 +1,286 @@
+#!/usr/bin/env python3
+"""
+TOOL:    diploma-mech/_src/build.py — builds the lesson pages and the hub of the Diploma Mechanical Course from the _src/s3-*.txt sources
+FAMILY:  diploma-mech
+VERSION: 1.0.0
+DATE:    2026-12-16
+CHAT:    Diploma mechanical syllabus summary and GitHub course
+CHANGES: 1.0.0 - first version, page shell adapted from machine-design/_src/build.py 1.1.0; Semester III (20 lessons),
+                 hub with the subject map of Semesters III-VI and links to pages already on the site
+STATUS:  working
+
+Source format (one block per lesson, starts with "@@ n"):
+  summary: / goals: a | b      ## section     - bullet     1. step     | table | row     $ formula     > worked example
+  ! warning    lab: name       Qm: question || answer (m marks, 0 = viva)
+  ? quiz question | right answer | wrong | wrong | wrong || explanation      (the page shuffles the options)
+Run:  python3 diploma-mech/_src/build.py
+"""
+import html, json, os, re
+__version__ = "1.0.0"
+HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.dirname(HERE); ROOT = os.path.dirname(OUT)
+DATE = "2026-12-16"; CHAT = "Diploma mechanical syllabus summary and GitHub course"; COURSE = "Diploma Mechanical Course"
+SUBJ = [("MEN31", "Strength of Materials", "Theory", "Materials and testing, stress and strain, sections and shells, torsion and springs, beams"),
+        ("MEN32", "Manufacturing Technology I", "Theory", "Casting, welding, forming and heat treatment, plastics and powder metallurgy, centre lathe and measurement"),
+        ("MEN33", "Fluid Mechanics and Fluid Power", "Theory", "Fluid pressure, flow and meters, turbines and pumps, hydraulic and pneumatic systems"),
+        ("LAB", "Semester III practicals", "Practical", "Solid modelling and 3D printing, metrology, strength of materials and fluid mechanics laboratory, lathe, foundry and welding"),
+        ("EXAM", "Revision, exam and certificate", "Assessment", "Formula sheet, a 30-question mixed exam and the Semester III certificate")]
+# subject, unit label, slug, title, lab shown on the card, deeper links
+SYL = [
+ ("MEN31", "Unit I", "materials-forces", "Engineering Materials, Forces and Friction", "Virtual tensile test, force resultant", ["/machine-design/day-02-materials.html"]),
+ ("MEN31", "Unit II", "stress-strain", "Stress, Strain and Elastic Constants", "Simple, composite, heated and struck bars", ["/machine-design/day-04-stresses.html"]),
+ ("MEN31", "Unit III", "sections-shells", "Properties of Sections and Thin Shells", "Centroid and moment of inertia", ["/machine-design/day-27-cylinders.html"]),
+ ("MEN31", "Unit IV", "torsion-springs", "Torsion of Shafts and Springs", "Shaft and spring calculator", ["/machine-design/day-13-shafts.html", "/machine-design/day-16-springs.html", "/tools/spring-rate-calculator.html"]),
+ ("MEN31", "Unit V", "beams", "Shear Force, Bending Moment and Bending Stress", "SFD and BMD plotter", ["/tools/frame-modes-explorer.html"]),
+ ("MEN32", "Unit I", "casting", "Casting Processes", "Pattern allowance calculator", ["/machine-design/day-03-manufacturing-cost.html"]),
+ ("MEN32", "Unit II", "joining", "Joining Processes", "Arc heat input and gas flames", ["/machine-design/day-11-welded-riveted.html"]),
+ ("MEN32", "Unit III", "forming-heat-treatment", "Forming, Press Work and Heat Treatment", "Iron–carbon diagram", ["/machine-design/day-02-materials.html"]),
+ ("MEN32", "Unit IV", "plastics-powder", "Plastics, Powder Metallurgy and 3D Printing", "Injection moulding cycle", []),
+ ("MEN32", "Unit V", "lathe-measurement", "Centre Lathe, Force and Torque Measurement", "Speed, taper and thread calculator", []),
+ ("MEN33", "Unit I", "fluid-pressure", "Properties of Fluids and Fluid Pressure", "Manometer and immersed plate", []),
+ ("MEN33", "Unit II", "fluid-flow", "Fluid Flow, Pipes and Impact of Jet", "Venturi, orifice and pipe friction", []),
+ ("MEN33", "Unit III", "turbines-pumps", "Hydraulic Turbines and Pumps", "Pump slip, power and flow", []),
+ ("MEN33", "Unit IV", "hydraulics", "Hydraulic Systems", "Working cylinder circuit", []),
+ ("MEN33", "Unit V", "pneumatics", "Pneumatic Systems", "5/2 valve and air consumption", []),
+ ("LAB", "MEN34", "solid-modeling-lab", "Solid Modeling and 3D Printing Practical", "Gear profile and print estimate", ["/tools/spur-gear-explorer.html"]),
+ ("LAB", "MEN35", "metrology-lab", "Metrology and Measurements Practical", "Vernier and micrometer trainer, sine bar", ["/tools/gdt-academy.html", "/manufacturing/day-16-msa-sampling.html"]),
+ ("LAB", "MEN36", "strength-fluid-lab", "Strength of Materials and Fluid Mechanics Practical", "Tensile test and record checker", []),
+ ("LAB", "MEN37", "workshop-lab", "Manufacturing Technology I Practical", "Lathe settings and job cost", ["/manufacturing/day-22-safety.html"]),
+ ("EXAM", "Semester III", "semester-3-exam", "Semester III Revision, Exam and Certificate", "30-question exam and certificate", []),
+]
+# later semesters: code, name, kind, units, pages on the site that already cover part of it
+LATER = {
+ "Semester IV": [
+  ("MEN41", "Thermal Engineering I", "Theory", "Thermodynamic processes · air cycles and SFEE · compressors and gas turbines · fuels and IC engines · engine testing and heat transfer", []),
+  ("MEN42", "Manufacturing Technology II", "Theory", "Metal cutting, drilling and grinding · planer, shaper, slotter and broaching · milling and gear generation · unconventional machining · capstan, turret and automatic lathes", []),
+  ("MEN43", "Electrical Drives and Control", "Theory", "DC circuits and machines · AC circuits and machines · special machines and drives · power supplies and safety · displays, logic gates and PLC", []),
+  ("MEN44", "Computer Aided Machine Drawing Practical", "Practical", "Limits, fits and fasteners · bearings, joints, couplings, screw jack, machine vice, crane hook", ["/solidworks/", "/creo/", "/machine-design/day-09-fits.html"]),
+  ("MEN45", "Thermal Engineering Practical", "Practical", "Flash point and viscosity · valve and port timing · engine, compressor and refrigeration tests", []),
+  ("MEN46", "Electrical Drives and Control Practical", "Practical", "Motor load tests · relays, contactors, MCB and ELCB · rectifiers, logic gates, stepper and servo drives", []),
+  ("MEN47", "Manufacturing Technology II Practical", "Practical", "Shaping, milling, gear cutting, slotting, grinding and tool grinding", ["/tools/spur-gear-explorer.html"])],
+ "Semester V": [
+  ("MEN51", "Design of Machine Elements", "Theory", "Materials and joints · shafts, keys and couplings · belts · bearings and brakes · clutches and gears", ["/machine-design/"]),
+  ("MEN52", "Thermal Engineering II", "Theory", "Steam · boilers · power plant, turbines and condensers · refrigeration and air conditioning · energy sources and nuclear plant", []),
+  ("MEN53", "Automobile Engineering", "Theory", "Engines · fuel systems and alternative fuels · transmission · chassis · electrical equipment and pollution control", []),
+  ("MEN54", "Production and Quality Management (elective)", "Theory", "Process planning · TQM · quality tools · statistics and control charts · lean manufacturing", ["/manufacturing/day-14-spc.html", "/manufacturing/day-19-lean-5s.html"]),
+  ("MEN55", "Material Science and Engineering (elective)", "Theory", "Mechanical behaviour and fracture · phase diagrams · metals and alloys · non-metallic materials · composites", []),
+  ("MEN56", "Smart Technologies (elective)", "Theory", "Industry 4.0 and IoT · blockchain and AI · metal and 4D printing, AR and VR · digital twins and smart sensors · smart manufacturing", ["/manufacturing/day-27-industry40.html"]),
+  ("MEN57", "Automobile Engineering Practical", "Practical", "Engine, fuel pump, clutch, gearbox, final drive, steering and electrical circuits", []),
+  ("MEN58", "Industrial Process Automation Practical", "Practical", "Pneumatic, hydraulic and PLC circuits", []),
+  ("MEN59", "Robotics Practical", "Practical", "Position recording, pick and place, stacking, painting, welding and assembly programs", [])],
+ "Semester VI": [
+  ("MEN61", "Industrial Engineering and Management", "Theory", "Plant engineering and safety · method study and QC · management and personnel · entrepreneurship · ethics", ["/manufacturing/", "/business-admin/"]),
+  ("EEN44", "E-Vehicle Technology and Policy", "Theory", "Types of EV · propulsion · energy storage and charging · national policy · Tamil Nadu EV policy", []),
+  ("MEN62", "Computer Integrated Manufacturing", "Theory", "CAD · CAM · CNC · FMS, AGV, AS/RS and robots · concurrent engineering, QFD and FMEA", ["/manufacturing/day-18-fmea.html"]),
+  ("MEN63", "Green Energy and Energy Conservation (elective)", "Theory", "Wind · solar · photovoltaics · biomass and geothermal · energy conservation", ["/manufacturing/day-24-energy-utilities.html"]),
+  ("MEN64", "Tool Engineering (elective)", "Theory", "Metal cutting, location and clamping · jigs and fixtures · press tools · drawing and forging dies · moulds", []),
+  ("MEN65", "Mechatronics (elective)", "Theory", "Sensors · actuators · system models · PLC · design examples", []),
+  ("MEN66", "Computer Integrated Manufacturing Practical", "Practical", "CNC turning and milling programs, manual and with CAM software", []),
+  ("MEN67", "Welding Processes Practical", "Practical", "Arc, gas, TIG, MIG and spot welds · ultrasonic and strength tests", []),
+  ("MEN68", "Project Work and Internship", "Practical", "Two reviews, report, presentation, viva and a two-week internship", [])],
+}
+N = len(SYL); NAME = {s[0]: s[1] for s in SUBJ}
+def fn(n): return "lesson-%02d-%s.html" % (n, SYL[n - 1][2])
+E = html.escape
+def plain(s): return re.sub("<[^>]+>", "", s)
+
+def title_of(url):
+    p = os.path.join(ROOT, url.strip("/"), "index.html") if url.endswith("/") else os.path.join(ROOT, url.strip("/"))
+    assert os.path.exists(p), "missing link target " + url
+    t = html.unescape(re.search(r"<title>(.*?)</title>", open(p, encoding="utf-8").read(), re.S).group(1))
+    return re.split(r"\s+[—|]\s+", t)[0].strip()
+def course_of(url):
+    return {"machine-design": "Machine Design", "manufacturing": "Manufacturing", "solidworks": "SolidWorks", "creo": "Creo", "tools": "Tool", "business-admin": "Business Administration"}[url.split("/")[1]]
+def linkname(url): return course_of(url) + (": " + re.sub(r"^Day \d+: ", "", title_of(url)) if not url.endswith("/") else " course" if url != "/business-admin/" else " series")
+
+FONTS = '''<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/dm.css">'''
+def header(file, what):
+    return f'''<!DOCTYPE html>
+<!--
+TOOL:    diploma-mech/{file} — {what}
+FAMILY:  diploma-mech
+VERSION: {__version__}
+DATE:    {DATE}
+CHAT:    {CHAT}
+CHANGES: {__version__} - generated by _src/build.py
+STATUS:  working
+-->'''
+TOOLBAR = '''<div class="toolbar">
+  <a href="./">← All lessons</a>
+  <button id="sbBtn" title="Show / hide contents (M)">☰ Contents</button>
+  <button id="themeBtn" title="Light / dark (T)">◐ Theme</button>
+  <button id="fsBtn" title="Full screen (F)">⤢ Full screen</button>
+  <span class="sp"></span><span class="prog"></span>{extra}
+</div>'''
+DAYS_JS = "<script>window.SW_DAYS=" + json.dumps([[fn(i + 1), s[3]] for i, s in enumerate(SYL)], ensure_ascii=False) + ";</script>"
+FOOT = '<footer>Diploma Mechanical Course · K Vijay Anand · <a href="/">haivijayanand.github.io</a> · Independent study notes arranged to the published N-Scheme topic list; not issued or approved by any college or board. Follow your teacher, the machine manual and your laboratory rules first.</footer>'
+
+def quizline(s):
+    q, e = s.split(" || "); p = [x.strip() for x in q.split(" | ")]
+    assert len(p) == 5, s
+    return {"q": p[0], "o": p[1:], "a": 0, "e": e.strip()}
+
+def render(lines):
+    """Source lines of one lesson → (meta, list of (heading, html), quiz)."""
+    meta, secs, quiz, buf = {}, [], [], []; cur = None; state = None
+    def flush():
+        nonlocal state, buf
+        if not buf: state = None; return
+        if state == "ul": h = "<ul>" + "".join("<li>%s</li>" % b for b in buf) + "</ul>"
+        elif state == "ol": h = '<ol class="steps">' + "".join("<li>%s</li>" % b for b in buf) + "</ol>"
+        elif state == "fx": h = '<div class="fx" style="white-space:pre-wrap">' + "\n".join(buf) + "</div>"
+        elif state == "eg": h = '<div class="eg"><b>%s</b><span class="mono">%s</span></div>' % (buf[0], "\n".join(buf[1:]))
+        elif state == "tb":
+            rows = [[c.strip() for c in b.split(" | ")] for b in buf]; w = len(rows[0])
+            assert all(len(r) == w for r in rows), buf
+            h = '<div class="wrapt"><table><tr>' + "".join("<th>%s</th>" % c for c in rows[0]) + "</tr>" + "".join("<tr>" + "".join("<td>%s</td>" % c for c in r) + "</tr>" for r in rows[1:]) + "</table></div>"
+        cur[1].append(h); buf = []; state = None
+    def push(st, s):
+        nonlocal state
+        if state != st: flush(); state = st
+        buf.append(s)
+    for ln in lines:
+        m = re.match(r"(summary|goals): (.*)", ln)
+        if m: meta[m[1]] = m[2]; continue
+        if ln.startswith("## "): 
+            if cur: flush()
+            cur = [ln[3:], []]; secs.append(cur); continue
+        if ln.startswith("? "): flush(); quiz.append(quizline(ln[2:])); continue
+        if ln.startswith("- "): push("ul", ln[2:]); continue
+        if re.match(r"\d+\. ", ln): push("ol", ln.split(". ", 1)[1]); continue
+        if ln.startswith("$ "): push("fx", ln[2:]); continue
+        if ln.startswith(">"): push("eg", ln[2:] if len(ln) > 1 else ""); continue
+        if ln.startswith("| "): push("tb", ln[1:]); continue
+       
+        flush()
+        m = re.match(r"Q(\d+): (.*)", ln)
+        if m:
+            q, a = m[2].split(" || ", 1); mk = "viva" if m[1] == "0" else m[1] + (" mark" if m[1] == "1" else " marks")
+            cur[1].append('<details class="qa"><summary>%s <i>(%s)</i></summary><div>%s</div></details>' % (q, mk, a)); continue
+        if ln.startswith("! "): cur[1].append('<div class="warn"><b>⚠ Take care.</b> %s</div>' % ln[2:]); continue
+        if ln.startswith("lab: "): cur[1].append('<h3>🧪 Interactive lab</h3><div class="widget" data-w="%s"></div>' % ln[5:].strip()); continue
+        if ln.startswith("exam:"): cur[1].append('<script type="application/json" id="exam-data">@@EXAM@@</script><div class="widget" data-w="exam" data-src="exam-data" data-key="exam"></div>'); continue
+        if ln.startswith("cert:"): cur[1].append('<p>Type your name. The certificate counts the lessons you have marked complete and your best exam score. Print it or save it as PDF.</p><div class="widget" data-w="cert" data-from="1" data-to="%d" data-key="exam"></div>' % N); continue
+        cur[1].append("<p>%s</p>" % ln)
+    flush()
+    return meta, secs, quiz
+
+def load():
+    out = {}
+    for f in ("s3-som.txt", "s3-mt1.txt", "s3-fm.txt", "s3-lab.txt"):
+        raw = open(os.path.join(HERE, f), encoding="utf-8").read()
+        for m in re.finditer(r"^@@ (\d+)\n(.*?)(?=^@@ |\Z)", raw, re.S | re.M):
+            # an answer may run over several lines inside a <span class="mono"> block
+            body = re.sub(r'<span class="mono">.*?</span>', lambda k: k.group(0).replace("\n", "\x01"), m[2], flags=re.S)
+            out[int(m[1])] = [l.rstrip() for l in body.split("\n") if l.strip()]
+    return out
+
+def page(n, lines):
+    sub, unit, slug, title, labname, links = SYL[n - 1]; meta, secs, quiz = render(lines); exam = slug.endswith("exam")
+    if not exam: assert len(quiz) == 5, (n, len(quiz))
+    summ = meta["summary"]; goals = "".join("<li>%s</li>" % g.strip() for g in meta["goals"].split(" | "))
+    if links: secs.append(("Go deeper on this site", ["<ul>" + "".join('<li><a href="%s">%s</a></li>' % (u, E(linkname(u))) for u in links) + "</ul>"]))
+    body = "\n".join('<section><h2><span class="n">%d</span>%s</h2>\n%s</section>' % (i + 2, s[0], "\n".join(s[1])) for i, s in enumerate(secs))
+    if exam: body = body.replace("@@EXAM@@", json.dumps(quiz, ensure_ascii=False)); qh = ""
+    else: qh = '<section id="quiz"><h2><span class="n">%d</span>Quick quiz</h2><p>Five questions. Click an answer to see the explanation.</p><div class="quizbox" data-src="quiz-data"></div><script type="application/json" id="quiz-data">%s</script></section>' % (len(secs) + 2, json.dumps(quiz, ensure_ascii=False))
+    body = body.replace("\x01", "\n")
+    pv = f'<a class="pv" href="{fn(n-1)}"><small>← Lesson {n-1}</small>{E(SYL[n-2][3])}</a>' if n > 1 else '<a class="pv" href="./"><small>← Course home</small>All lessons</a>'
+    nx = f'<a class="nx" href="{fn(n+1)}"><small>Lesson {n+1} →</small>{E(SYL[n][3])}</a>' if n < N else '<a class="nx" href="./"><small>Course home →</small>All lessons</a>'
+    nav = (f'<a href="{fn(n-1)}" title="Previous lesson ([)">◀ {n-1}</a>' if n > 1 else "") + (f'<a href="{fn(n+1)}" title="Next lesson (])">{n+1} ▶</a>' if n < N else "")
+    where = NAME[sub] + " · " + unit if sub.startswith("MEN") else unit + (" · Practical" if sub == "LAB" else "")
+    return header(fn(n), f"{COURSE}, Lesson {n:02d}: {title}") + f'''
+<html lang="en" data-theme="light">
+<head>
+<script src="/assets/js/site-theme.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson {n}: {E(title)} — {COURSE} — K Vijay Anand</title>
+<meta name="description" content="{E(plain(summ))}">
+{FONTS}
+  <script type="module" src="/assets/js/site-progress.js"></script>
+</head>
+<body data-day="{n}">
+{TOOLBAR.format(extra=nav)}
+<header class="hero">
+  <div class="series">{COURSE} · Semester III · Lesson {n:02d}</div>
+  <h1>{E(title)}</h1>
+  <p>{summ}</p>
+  <div class="meta"><span>📘 {E(where)}</span><span>🧪 {E(labname)}</span><span>❓ {len(quiz)} questions</span></div>
+</header>
+<div class="wrap">
+<aside id="toc"></aside>
+<main>
+<section id="goals"><h2><span class="n">1</span>What you will learn</h2><ul class="goals">{goals}</ul></section>
+{body}
+{qh}
+<div class="donebar"><button>Mark Lesson {n} as complete</button><span class="hint">Progress is kept in this browser (and in your account when signed in).</span></div>
+<div class="pager">{pv}{nx}</div>
+</main>
+</div>
+{FOOT}
+{DAYS_JS}
+<script src="assets/dm.js"></script>
+</body>
+</html>
+'''
+
+def hub():
+    blocks = ""
+    for code, name, kind, txt in SUBJ:
+        cards = "".join(f'<a class="dcard" data-day="{i+1}" href="{fn(i+1)}"><div class="no">Lesson {i+1:02d} · {s[1]}</div><b>{E(s[3])}</b><span>🧪 {E(s[4])}</span></a>' for i, s in enumerate(SYL) if s[0] == code)
+        blocks += f'<div class="week"><h2>{E(name)}</h2><p>{kind}{" · " + code if code.startswith("MEN") else ""}. {E(txt)}.</p><div class="dgrid">{cards}</div></div>'
+    later = ""
+    for sem, subs in LATER.items():
+        cards = "".join(f'<div class="scard"><b>{E(n)}</b><span>{c} · {k}</span><span>{E(u)}</span>' + ("<span>On the site now: " + " · ".join(f'<a href="{l}">{E(linkname(l))}</a>' for l in ls) + "</span>" if ls else "") + "</div>" for c, n, k, u, ls in subs)
+        later += f'<div class="week"><h2>{sem}</h2><div class="dgrid">{cards}</div></div>'
+    nl = len(re.findall(r'data-w="(?!exam|cert)', "".join(page(i, L[i]) for i in L)))
+    return header("index.html", COURSE + ": hub page with the subject map and progress") + f'''
+<html lang="en" data-theme="light">
+<head>
+<script src="/assets/js/site-theme.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{COURSE}: theory and practicals — K Vijay Anand</title>
+<meta name="description" content="Free interactive course for diploma mechanical engineering students, arranged to the Tamil Nadu N-Scheme topics. Semester III: Strength of Materials, Manufacturing Technology I, Fluid Mechanics and Fluid Power, and four practicals, with labs, solved exam questions and viva answers.">
+{FONTS}
+  <script type="module" src="/assets/js/site-progress.js"></script>
+</head>
+<body>
+{TOOLBAR.format(extra='')}
+<header class="hero">
+  <div class="series">Free · interactive · N-Scheme topics</div>
+  <h1>{COURSE}</h1>
+  <p>Theory and practicals for diploma mechanical students. Each theory lesson covers one unit of the syllabus: the ideas, the formulas, worked sums, a lab to try and exam questions with answers. Each practical lesson covers procedures, safety, the marks split and viva questions. Semester III is ready; the other semesters are mapped below.</p>
+  <div class="meta"><span>Semester III: {N} lessons</span><span>{nl} interactive labs</span><span>15 theory units · 4 practicals</span><span>30-question exam and certificate</span></div>
+</header>
+<div class="hubw">
+<div id="hubprog"></div>
+<div class="cols" style="margin-top:18px">
+<div class="box"><b class="t">How to use a lesson</b>Read the unit, follow the worked example with a calculator, change the lab values, then open the exam answers only after you have tried them. Finish with the quiz and mark the lesson complete.</div>
+<div class="box"><b class="t">For practical classes</b>Read the lesson the day before. Note the aim, formula and safety points, then use the calculators to check your own readings after the class.</div>
+<div class="box"><b class="t">Keyboard</b><kbd>M</kbd> contents · <kbd>F</kbd> full screen · <kbd>T</kbd> light/dark · <kbd>P</kbd> play · <kbd>S</kbd> step · <kbd>X</kbd> pause · <kbd>[</kbd> <kbd>]</kbd> previous / next lesson.</div>
+</div>
+<div class="part" id="sem3"><h2>Semester III</h2><p>Ready to study</p></div>
+{blocks}
+<div class="part" id="later"><h2>Semesters IV, V and VI</h2><p>Subject map. These lessons are not written yet; links show what the site already has on the topic.</p></div>
+{later}
+<p style="margin-top:30px" class="hint">Subject names and unit topics follow the N-Scheme (Regulations 2021) diploma syllabus. Colleges revise their syllabus, so check the current copy with yours.</p>
+<p class="hint">Your progress, ticks and quiz scores are stored in this browser. <button class="btn" onclick="SW.resetProgress()">Reset my progress</button></p>
+</div>
+{FOOT}
+{DAYS_JS}
+<script src="assets/dm.js"></script>
+</body>
+</html>
+'''
+
+if __name__ == "__main__":
+    L = load(); assert sorted(L) == list(range(1, N + 1)), sorted(L)
+    js = open(os.path.join(OUT, "assets", "dm.js"), encoding="utf-8").read()
+    for n in range(1, N + 1):
+        h = page(n, L[n])
+        for w in re.findall(r'data-w="(\w+)"', h): assert "W.%s = " % w in js, (n, w)
+        open(os.path.join(OUT, fn(n)), "w", encoding="utf-8").write(h)
+    open(os.path.join(OUT, "index.html"), "w", encoding="utf-8").write(hub())
+    print("built %d lessons + index" % N)

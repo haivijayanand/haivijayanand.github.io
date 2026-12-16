@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<!--
+TOOL:    100 Maths Symbols (math-symbols.html)
+FAMILY:  maths-explainers
+VERSION: 1.0.0
+DATE:    2026-12-16
+CHAT:    100 maths symbols quiz page (offline HTML for GitHub)
+CHANGES: 1.0.0 — first release: 100 symbols in 10 rounds; Guess (timed, auto-play), Quiz (4 choices) and All 100 (search, print on A4); voice, missed-symbols practice, light / dark, keyboard P / S / X / M / F
+STATUS:  working; built by _scripts/math-symbols/build.mjs, edit there and rebuild
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!--SITE--><script src="/assets/js/site-theme.js"></script><!--/SITE-->
+<title>100 Maths Symbols: guess the name and meaning</title>
+<meta name="description" content="See a maths symbol, guess it before the timer runs out, then read its name, how to say it, what it means and a worked example. 100 symbols in 10 rounds, from ≈ and ± to ∇², ζ(s) and ℵ₀, with a quiz and a printable chart. Works offline.">
+<style>
+/*FONTS*/
+:root{
+  --bg:#eef2f8; --panel:#ffffff; --ink:#14203a; --muted:#3f4b64; --line:#c9d2e1; --rule:#b9cdf0;
+  --blue:#17479e; --blue-soft:#e3ecfb; --on-blue:#ffffff; --amber:#7d3500; --amber-soft:#fff0df; --amber-line:#c96a12;
+  --ui:"Segoe UI",Aptos,Roboto,system-ui,-apple-system,sans-serif;
+  --serif:"SymText","STIX Two Text",Cambria,Georgia,serif;
+  --math:"SymMath","STIX Two Math","Cambria Math",math,serif;
+  --side:256px; --gut:max(16px,env(safe-area-inset-left,0px));
+}
+html[data-theme=dark]{
+  --bg:#0c1322; --panel:#141d31; --ink:#eef2fb; --muted:#bcc7dc; --line:#2d3a56; --rule:#2d4370;
+  --blue:#9cc0ff; --blue-soft:#1b2b4d; --on-blue:#0b1428; --amber:#ffbf80; --amber-soft:#33230f; --amber-line:#e0913f; color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.5 var(--ui)}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--amber-line);outline-offset:2px}
+math{font-family:var(--math);font-style:normal;font-weight:400;line-height:normal}
+math :is(msqrt,mroot){font-family:SymRoot,var(--math)}
+math :is(msqrt,mroot)>*{font-family:var(--math)}
+math mtd{padding:.12em .35em}
+math mover>mo{math-style:normal}
+a{color:var(--blue)}
+
+/* header */
+.top{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:8px;height:56px;padding-left:var(--gut);padding-right:max(12px,env(safe-area-inset-right,0px));background:var(--panel);border-bottom:1px solid var(--line)}
+.top h1{flex:1;min-width:0;margin:0;font:600 1.3rem/1.1 var(--serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--panel);white-space:nowrap}
+.btn:hover{border-color:var(--blue)}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:var(--on-blue);font-weight:600}
+.btn.miss{border-color:var(--amber-line);color:var(--amber);font-weight:600}
+.btn.sq{padding:0;width:40px;flex:none}
+
+/* sidebar */
+.shell{display:flex;align-items:flex-start}
+aside{position:sticky;top:56px;flex:none;width:var(--side);height:calc(100vh - 56px);overflow:auto;padding:16px 12px 24px var(--gut);background:var(--panel);border-right:1px solid var(--line)}
+body.noside aside{display:none}
+aside h2{margin:18px 0 6px;font:600 .95rem var(--ui);color:var(--muted)}
+aside>h2:first-child{margin-top:0}
+.rounds{display:grid;gap:2px}
+.rounds button{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;min-height:40px;padding:6px 10px;border:0;border-radius:8px;background:none;text-align:left;font-size:.95rem;line-height:1.25}
+.rounds button:hover{background:var(--bg)}
+.rounds button[aria-pressed=true]{background:var(--blue-soft);color:var(--blue);font-weight:600}
+.rounds small{font-size:.82rem;font-variant-numeric:tabular-nums;color:var(--muted);font-weight:400}
+.rounds i{grid-column:1/-1;height:3px;border-radius:2px;background:linear-gradient(90deg,var(--blue) var(--p,0%),var(--line) 0)}
+.set label{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:40px;font-size:.95rem}
+.set select{min-height:36px;padding:0 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+.set input{width:20px;height:20px;accent-color:var(--blue)}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;font-size:.88rem;color:var(--muted)}
+kbd{justify-self:start;padding:0 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;background:var(--bg);font:.82rem ui-monospace,Consolas,monospace;color:var(--ink)}
+.scrim{display:none}
+
+/* main */
+main{flex:1;min-width:0;padding:16px max(20px,env(safe-area-inset-right,0px)) 32px 20px}
+body.noside main{padding-left:var(--gut)}
+.tabs{display:flex;gap:4px;margin-bottom:14px;border-bottom:1px solid var(--line)}
+.tabs button{min-height:44px;padding:0 16px;border:0;border-bottom:3px solid transparent;background:none;font-weight:600;color:var(--muted)}
+.tabs button[aria-selected=true]{color:var(--blue);border-color:var(--blue)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,430px);gap:20px;align-items:start}
+
+/* the specimen card */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.card .hd{display:flex;justify-content:space-between;gap:12px;padding:10px 18px;font-size:.92rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.card .hd b{color:var(--ink)}
+.glyph{position:relative;display:flex;align-items:center;justify-content:center;height:clamp(170px,34vh,360px);overflow:hidden;border-block:1px solid var(--line)}
+/* two type-specimen rules: every maths symbol is centred on the upper one (maths axis) and letters stand on the lower one (baseline) */
+.glyph .fit{display:inline-block;white-space:nowrap;line-height:1.2}
+.glyph .ax{display:inline-block;position:relative;width:0;height:0;vertical-align:baseline}
+.glyph .ax::before,.glyph .ax::after{content:"";position:absolute;left:-200vw;width:400vw;height:0;border-top:1px solid var(--rule)}
+.glyph .ax::before{top:0}
+.glyph .ax::after{top:-.258em;border-top-style:dashed}
+.glyph math{position:relative;z-index:1}
+.glyph .asname{position:relative;max-width:92%;text-align:center;font:600 clamp(1.7rem,4.4vw,3.1rem)/1.15 var(--serif);text-wrap:balance}
+.info{min-height:268px;padding:16px 18px 18px}
+.ask{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;min-height:234px;text-align:center}
+.ask p{margin:0;font:600 1.5rem/1.2 var(--serif)}
+.ask small{color:var(--muted);font-size:.95rem}
+.count{display:flex;gap:6px;width:min(340px,100%)}
+.count i{flex:1;height:12px;border-radius:6px;background:linear-gradient(90deg,var(--blue) var(--f,100%),var(--blue-soft) 0)}
+.name{margin:0;font:600 clamp(1.6rem,3.4vw,2.3rem)/1.15 var(--serif);text-wrap:balance}
+.say{margin:4px 0 0;color:var(--muted)}
+.mean{margin:10px 0 0;font-size:1.12rem;max-width:60ch}
+.ex{margin:12px 0 0;padding:12px 14px;border-radius:8px;background:var(--bg);font-size:1.3rem;overflow-x:auto;overflow-y:hidden}
+.ex math{display:inline-block;white-space:nowrap}
+.note{margin:12px 0 0;max-width:62ch}
+.note b{color:var(--blue)}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;padding:12px 18px;border-top:1px solid var(--line);background:var(--panel)}
+.ctl .gap{flex:1}
+
+/* mini chart */
+.mini{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
+.mini button{position:relative;aspect-ratio:1;min-width:0;padding:0;border:1px solid var(--line);border-radius:6px;background:var(--panel);font-size:.8rem;overflow:hidden;font-variant-numeric:tabular-nums;color:var(--muted)}
+.mini .k,.leg .k{background:var(--blue);border-color:var(--blue);color:var(--on-blue)}
+.mini .m,.leg .m{background:var(--amber-soft);border:2px dashed var(--amber-line);color:var(--amber)}
+.mini .now{outline:3px solid var(--ink);outline-offset:1px;z-index:1}
+.mini math{font-size:.95rem}
+.mini .w math{font-size:.62rem}
+.mini .off{opacity:.42}
+.leg{display:flex;flex-wrap:wrap;gap:6px 16px;margin:10px 0 0;font-size:.9rem;color:var(--muted)}
+.leg span{display:flex;align-items:center;gap:6px}
+.leg i{width:16px;height:16px;border:1px solid var(--line);border-radius:4px;background:var(--panel)}
+.score{margin:0 0 10px;font:600 1.2rem var(--serif)}
+
+/* quiz */
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.opts button{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);text-align:left;font-size:1.05rem;line-height:1.25}
+.opts button:not(:disabled):hover{border-color:var(--blue);background:var(--blue-soft)}
+.opts button:disabled{color:var(--ink);cursor:default}
+.opts button.right:disabled{color:var(--on-blue)}
+.opts button.wrong:disabled{color:var(--amber)}
+.opts kbd{flex:none}
+.opts .sym{font-size:1.7rem}
+.opts .right{background:var(--blue);border-color:var(--blue);color:var(--on-blue);font-weight:600}
+.opts .wrong{background:var(--amber-soft);border:2px dashed var(--amber-line);color:var(--amber)}
+.opts .tag{margin-left:auto;font-size:.88rem;font-weight:600;white-space:nowrap}
+.why{margin-top:14px}
+.why .name{font-size:1.5rem}
+.done{padding:28px 22px}
+.done .big{margin:0;font:600 clamp(2.4rem,7vw,4rem)/1 var(--serif)}
+.done .big+p{font-size:1.1rem;margin:8px 0 18px}
+.done .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+
+/* all 100 */
+.find{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.find input{flex:1 1 220px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.grp h2{margin:20px 0 8px;font:600 1.2rem var(--serif)}
+.tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.tile{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;min-height:118px;padding:20px 8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);text-align:center}
+.tile:hover{border-color:var(--blue)}
+.tile .s{flex:1;display:flex;align-items:center;font-size:1.75rem}
+.tile .w{font-size:1.25rem}
+.tile .n{font-size:.88rem;line-height:1.25}
+.tile .no{position:absolute;top:5px;left:9px;font-size:.78rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.tile .st{position:absolute;top:3px;right:8px;font-size:.85rem;font-weight:700;color:var(--blue)}
+.tile .st.m{color:var(--amber)}
+dialog{width:min(620px,calc(100vw - 24px));max-height:calc(100vh - 24px);padding:0;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);overflow:auto}
+dialog::backdrop{background:rgba(8,14,28,.6)}
+dialog .glyph{height:190px;border-top:0}
+dialog .info{min-height:0}
+
+@media (max-width:1080px){.two{grid-template-columns:minmax(0,1fr)}.mini{max-width:560px}}
+@media (max-width:800px){
+  aside{position:fixed;top:56px;left:0;z-index:25;width:min(300px,86vw);height:calc(100dvh - 56px)}
+  .scrim{display:block;position:fixed;inset:56px 0 0;z-index:24;background:rgba(8,14,28,.5)}
+  body.noside .scrim{display:none}
+  main{padding:8px 12px 24px}
+  body.noside main{padding-left:12px}
+  .tabs{margin-bottom:10px}
+  .tabs button{flex:1;padding:0 6px}
+  .top h1{font-size:1.1rem}
+  .lbl{display:none}
+  .top .btn{padding:0;width:40px;flex:none}
+  .glyph{height:clamp(150px,25vh,220px)}
+  .card .hd{padding:8px 14px}
+  .info{min-height:262px;padding:14px}
+  .ask{min-height:234px}
+  .ex{font-size:1.12rem}
+  .ctl{position:sticky;bottom:0;z-index:5;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px))}
+  .ctl .btn{flex:1 1 auto;min-height:46px}
+  .ctl .btn.sq{flex:none;width:46px}
+  .ctl .gap,.ctl [data-open]{display:none}
+  .card{overflow:visible}
+  .opts button{min-height:56px;padding:8px 10px;gap:8px;font-size:.98rem}
+  .opts .tag{display:none}
+  .opts kbd{display:none}
+  .tiles{grid-template-columns:repeat(auto-fill,minmax(102px,1fr))}
+}
+@media print{
+  @page{size:A4 landscape;margin:8mm}
+  html,html[data-theme=dark]{--bg:#fff;--panel:#fff;--ink:#000;--muted:#333;--line:#999;color-scheme:light!important}
+  html.st-inv{filter:none!important}
+  body{background:#fff;color:#000}
+  .top,aside,.scrim,.tabs,.find,dialog,#guess,#quiz,.tile .st,#st-btn,.sp-chip,[id^=sp-]{display:none!important}
+  main{padding:0!important}
+  #all{display:block!important}
+  #all .ptitle{display:block!important;margin:0 0 2mm;font:600 14pt var(--serif)}
+  .grp{display:grid;grid-template-columns:22mm 1fr;gap:1.5mm;margin-bottom:1mm;break-inside:avoid}
+  .grp h2{margin:0;font:600 8.5pt/1.15 var(--serif);align-self:center}
+  .tiles{grid-template-columns:repeat(10,1fr);gap:1mm}
+  .tile{min-height:0;height:17mm;padding:2.4mm .6mm .8mm;border-radius:1mm;gap:0}
+  .tile .s{font-size:12.5pt}.tile .w{font-size:9pt}
+  .tile .n{font-size:6.2pt;line-height:1.05}
+  .tile .no{top:.3mm;left:.8mm;font-size:5.5pt}
+}
+</style>
+<!--SITE--><script type="module" src="/assets/js/site-progress.js"></script><!--/SITE-->
+</head>
+<body>
+<header class="top">
+  <button class="btn sq" id="menu" aria-label="Show or hide the rounds list" title="Rounds and settings (M)">☰</button>
+  <h1>100 Maths Symbols</h1>
+  <button class="btn" id="fs" title="Full screen (F)"><span aria-hidden="true">⛶</span><span class="lbl">Full screen</span></button>
+  <button class="btn" id="themeBtn" title="Light or dark"><span aria-hidden="true" id="thI">☾</span><span class="lbl" id="thL">Dark</span></button>
+</header>
+<div class="shell">
+<aside aria-label="Rounds and settings">
+  <h2>Rounds</h2>
+  <div class="rounds" id="rounds"></div>
+  <div class="set">
+    <h2>Settings</h2>
+    <label>Time to guess <select id="secs"><option value="3">3 s</option><option value="5">5 s</option><option value="10">10 s</option></select></label>
+    <label>Time to read <select id="hold"><option value="4">4 s</option><option value="7">7 s</option><option value="12">12 s</option></select></label>
+    <label>Mixed order <input type="checkbox" id="mix"></label>
+    <label>Speak the answer <input type="checkbox" id="voice"></label>
+    <button class="btn" id="reset" style="width:100%;margin-top:6px">Clear my marks</button>
+  </div>
+  <h2>Keys</h2>
+  <div class="keys">
+    <kbd>P</kbd><span>play</span><kbd>S</kbd><span>next step</span><kbd>X</kbd><span>pause</span>
+    <kbd>1</kbd><span>I knew it</span><kbd>2</kbd><span>I missed it</span><kbd>← →</kbd><span>previous, next</span>
+    <kbd>1–4</kbd><span>answer in the quiz</span><kbd>M</kbd><span>this panel</span><kbd>F</kbd><span>full screen</span>
+  </div>
+  <p style="margin:18px 0 0"><a href="https://haivijayanand.github.io/tools/">All tools</a></p>
+</aside>
+<div class="scrim" id="scrim"></div>
+<main>
+  <div class="tabs" role="tablist">
+    <button role="tab" data-v="guess">Guess</button><button role="tab" data-v="quiz">Quiz</button><button role="tab" data-v="all">All 100</button>
+  </div>
+
+  <section id="guess" class="two">
+    <div>
+      <div class="card" id="gcard">
+        <div class="hd"><span id="gno"></span><span id="grd"></span></div>
+        <div class="glyph" id="gg"></div>
+        <div class="info" id="gi" aria-live="polite"></div>
+        <div class="ctl" id="gc"></div>
+      </div>
+      <div class="card done" id="gdone" hidden></div>
+    </div>
+    <div>
+      <p class="score" id="score"></p>
+      <div class="mini" id="mini"></div>
+      <div class="leg"><span><i class="k"></i>knew it</span><span><i class="m"></i>missed it</span><span><i></i>not marked yet</span></div>
+    </div>
+  </section>
+
+  <section id="quiz" hidden></section>
+
+  <section id="all" hidden>
+    <p class="ptitle" hidden>100 Maths Symbols</p>
+    <div class="find"><input id="q" type="search" placeholder="Find a symbol by name or meaning" aria-label="Find a symbol" autocomplete="off"><button class="btn" id="print">Print on one A4 sheet</button></div>
+    <div id="wall"></div>
+    <p id="none" hidden>No symbol matches. Try a shorter word, such as “set” or “mean”.</p>
+  </section>
+</main>
+</div>
+<dialog id="dlg" aria-label="Symbol details"></dialog>
+
+<script>
+"use strict";
+const R=/*ROUNDS*/, D=/*DATA*/;
+const $=id=>document.getElementById(id), ROOT=document.documentElement;
+const rnd=i=>Math.floor(i/10);
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+/* ---- saved state (per browser; the page works without it) ---- */
+const KEY="math-symbols-v1";
+let S={marks:{},secs:3,hold:4,mix:false,voice:false,scope:"all"};
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const mark=(i,ok)=>{S.marks[i]=ok?1:0;save();paintMarks()};
+const missed=()=>D.map((_,i)=>i).filter(i=>S.marks[i]===0);
+const known=()=>D.filter((_,i)=>S.marks[i]===1).length;
+
+/* ---- drawing helpers ---- */
+const glyph=(el,i)=>{el.innerHTML=`<span class="fit"><i class="ax"></i>${D[i].s}</span>`;fit(el)};
+function fit(el){const f=el.querySelector(".fit");if(!f||!el.clientWidth)return;
+  f.style.fontSize="100px";const m=f.querySelector("math").getBoundingClientRect();
+  if(!m.width)return;f.style.fontSize=Math.min(145,100*el.clientWidth*.82/m.width,100*el.clientHeight*.72/m.height).toFixed(1)+"px"}
+const facts=(i,h="h2")=>{const d=D[i];return `<${h} class="name">${d.n}</${h}><p class="say">Say “${d.y}”</p><p class="mean">${d.m}</p><div class="ex" tabindex="0" aria-label="Example">${d.x}</div>${d.t?`<p class="note"><b>Remember:</b> ${d.t}</p>`:""}`};
+const wide=i=>D[i].w?" w":"";
+function speak(i){if(!S.voice||!("speechSynthesis" in window))return;speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(D[i].n+". "+D[i].m.replace(/[“”]/g,""));u.lang="en-IN";u.rate=.95;speechSynthesis.speak(u)}
+const hush=()=>{try{speechSynthesis.cancel()}catch(e){}};
+
+/* ---- scope: all, one round, or the missed ones ---- */
+function scopeList(){if(S.scope==="miss")return missed();if(S.scope==="all")return D.map((_,i)=>i);const r=+S.scope;return D.map((_,i)=>i).filter(i=>rnd(i)===r)}
+function drawRounds(){
+  const n=known(),mi=missed().length;
+  const row=(k,name,a,b)=>`<button data-s="${k}" aria-pressed="${String(S.scope)===String(k)}"><span>${name}</span><small>${b===null?a:a+"/"+b}</small>${b===null?"":`<i style="--p:${100*a/b}%"></i>`}</button>`;
+  $("rounds").innerHTML=row("all","All 100",n,100)+R.map((r,k)=>row(k,(k+1)+". "+r,D.filter((_,i)=>rnd(i)===k&&S.marks[i]===1).length,10)).join("")+(mi||S.scope==="miss"?row("miss","Only the ones I missed",mi,null):"")}
+$("rounds").onclick=e=>{const b=e.target.closest("button");if(!b)return;S.scope=b.dataset.s;save();drawRounds();if(innerWidth<=800)side(false);
+  if(view==="all"){const g=document.querySelector(`.grp[data-r="${S.scope}"]`);if(g)g.scrollIntoView({behavior:"smooth",block:"start"});else if(S.scope==="miss")show("guess")}
+  newGuess();newQuiz()};
+
+/* ---- Guess ---- */
+let G={list:[],at:0,open:false,play:false,left:0,raf:0,last:0};
+function newGuess(list){stopClock();G.play=false;G.list=list||scopeList();if(S.mix)G.list=shuffle(G.list);G.at=0;G.open=false;drawGuess()}
+function drawGuess(){
+  $("gdone").hidden=true;$("gcard").hidden=false;
+  if(!G.list.length){finish();return}
+  const i=G.list[G.at];
+  $("gno").innerHTML=`<b>${G.at+1}</b> of ${G.list.length}`;$("grd").textContent=R[rnd(i)];
+  glyph($("gg"),i);G.left=G.open?S.hold:S.secs;drawInfo();paintMarks()}
+function drawInfo(){const i=G.list[G.at];
+  $("gi").innerHTML=G.open?facts(i):`<div class="ask"><p>What is it called?</p><div class="count" aria-hidden="true">${"<i></i>".repeat(Math.min(S.secs,10))}</div><small>${G.play?"Say it aloud before the bars run out.":"Press Play for the timed round, or take your time."}</small></div>`;
+  $("gi").scrollTop=0;drawCtl();bars()}
+function drawCtl(){
+  const p=G.play?`<button class="btn" data-a="x">Pause</button>`:`<button class="btn${G.open?"":" pri"}" data-a="p">Play</button>`;
+  $("gc").innerHTML=`<button class="btn sq" data-a="b" aria-label="Previous symbol" ${G.at?"":"disabled"}>←</button>`+p+`<span class="gap"></span>`+
+   (G.open?`<button class="btn miss" data-a="2">Missed it</button><button class="btn pri" data-a="1">Knew it</button>`:`<button class="btn" data-a="s">Show answer</button>`)+
+   `<button class="btn sq" data-a="n" aria-label="Next symbol"${G.open?' data-open':""}>→</button>`}
+function bars(){const b=$("gi").querySelectorAll(".count i");b.forEach((e,k)=>{const v=Math.max(0,Math.min(1,G.left-(b.length-1-k)));e.style.setProperty("--f",v*100+"%")})}
+function tick(t){if(!G.play)return;G.left-=Math.min(.25,(t-G.last)/1000);G.last=t;if(!G.open)bars();
+  if(G.left<=0){if(!G.open)reveal();else if(!(S.voice&&"speechSynthesis" in window&&speechSynthesis.speaking&&G.left>-12)){go(1);if(!G.play)return}}
+  G.raf=requestAnimationFrame(tick)}
+function stopClock(){cancelAnimationFrame(G.raf);hush()}
+function play(){if(view!=="guess")show("guess");if($("gcard").hidden){newGuess()}if(G.play||!G.list.length)return;G.play=true;drawInfo();G.last=performance.now();G.raf=requestAnimationFrame(tick)}
+function pause(){if(!G.play){hush();return}G.play=false;stopClock();drawInfo()}
+function reveal(){G.open=true;G.left=S.hold;drawInfo();paintMarks();speak(G.list[G.at])}
+function go(d){hush();const n=G.at+d;if(n<0)return;if(n>=G.list.length){finish();return}G.at=n;G.open=false;drawGuess()}
+function step(){if($("gcard").hidden)return;if(G.play){G.play=false;cancelAnimationFrame(G.raf)}G.open?go(1):reveal()}
+function judge(ok){if($("gcard").hidden||!G.open)return;mark(G.list[G.at],ok);go(1)}
+function finish(){G.play=false;stopClock();$("gcard").hidden=true;const el=$("gdone");el.hidden=false;
+  const n=G.list.length,k=G.list.filter(i=>S.marks[i]===1).length,m=G.list.filter(i=>S.marks[i]===0);
+  el.innerHTML=n?`<p class="big">${k} of ${n}</p><p>${k===n?"You knew every one.":m.length?`${m.length} to practise again.`:"Tap “Knew it” or “Missed it” after each answer to keep score."}</p>${chips(m)}<div class="row">${m.length?`<button class="btn pri" data-d="miss">Practise the missed ones</button>`:""}<button class="btn${m.length?"":" pri"}" data-d="again">Start again</button><button class="btn" data-d="quiz">Take the quiz</button></div>`
+   :`<p class="big">None missed</p><p>There is nothing to practise here. Pick a round, or go through all 100.</p><div class="row"><button class="btn pri" data-d="all">Start all 100</button></div>`;
+  el.onclick=e=>{const c=e.target.closest("[data-i]");if(c){detail(+c.dataset.i);return}const b=e.target.closest("[data-d]");if(!b)return;const a=b.dataset.d;
+    if(a==="miss")newGuess(m);else if(a==="again")newGuess(G.list);else if(a==="quiz")show("quiz");else{S.scope="all";save();drawRounds();newGuess();newQuiz()}};paintMarks()}
+const chips=l=>l.length?`<div class="tiles">${l.map(tile).join("")}</div>`:"";
+$("gc").onclick=e=>{const b=e.target.closest("button");if(!b)return;({p:play,x:pause,s:step,b:()=>go(-1),n:()=>go(1),1:()=>judge(true),2:()=>judge(false)})[b.dataset.a]()};
+$("gg").onclick=()=>{if(!G.open)step()};
+
+/* ---- chart of 100 beside the card ---- */
+$("mini").innerHTML=D.map((d,i)=>`<button data-i="${i}" class="${wide(i).trim()}"></button>`).join("");
+const tiny=[...$("mini").children];
+let seen=new Set();
+function paintMarks(){
+  const cur=view==="guess"&&!$("gcard").hidden?G.list[G.at]:-1,inS=new Set(G.list);if(cur>=0&&G.open)seen.add(cur);
+  tiny.forEach((b,i)=>{const m=S.marks[i],vis=(m!==undefined||seen.has(i))&&!(i===cur&&!G.open),key=`${m}|${vis}|${i===cur}|${inS.has(i)}`;if(b.dataset.k===key)return;b.dataset.k=key;
+    b.className=wide(i).trim()+(m===1?" k":m===0?" m":"")+(i===cur?" now":"")+(inS.has(i)?"":" off");b.innerHTML=vis?D[i].s:i+1;
+    b.setAttribute("aria-label",`Symbol ${i+1}${vis?": "+D[i].n:""}${m===1?", known":m===0?", missed":""}`)});
+  $("score").textContent=`${known()} of 100 known`;drawRounds()}
+$("mini").onclick=e=>{const b=e.target.closest("button");if(!b)return;const i=+b.dataset.i;let k=G.list.indexOf(i);stopClock();G.play=false;
+  if(k<0){S.scope="all";save();G.list=D.map((_,j)=>j);k=i;newQuiz()}G.at=k;G.open=false;drawGuess()};
+
+/* ---- Quiz ---- */
+let Q=null;
+function newQuiz(list){Q=null;if(view==="quiz")quizHome();if(list)startQuiz(list.length,list)}
+const scopeName=()=>S.scope==="all"?"all 100 symbols":S.scope==="miss"?"the ones you missed":"round "+(+S.scope+1)+", "+R[+S.scope];
+function quizHome(){const n=scopeList().length,o=[10,25,100].filter(k=>k<n);o.push(n);
+  $("quiz").innerHTML=n?`<div class="card done"><h2 class="name">Pick the right answer</h2><p class="mean">Four choices each time. Half the questions show a symbol and ask its name; the other half give the name and ask for the symbol. Questions come from ${scopeName()}.</p><div class="row">${o.map((k,j)=>`<button class="btn${j?"":" pri"}" data-n="${k}">${k===1?"1 question":k+" questions"}</button>`).join("")}</div></div>`
+   :`<div class="card done"><h2 class="name">None missed</h2><p class="mean">There is nothing to practise here. Choose a round from the panel (☰).</p></div>`;
+  $("quiz").onclick=e=>{const b=e.target.closest("[data-n]");if(b)startQuiz(+b.dataset.n)}}
+function startQuiz(n,list){const l=shuffle(list||scopeList()).slice(0,n);
+  Q={at:0,ok:0,wrong:[],qs:l.map((i,k)=>{const r=rnd(i),near=shuffle(D.map((_,j)=>j).filter(j=>j!==i&&rnd(j)===r)).slice(0,3);return{i,back:k%2===1,o:shuffle([i,...near]),pick:-1}})};drawQ()}
+function drawQ(){const q=Q.qs[Q.at],d=D[q.i],dn=q.pick>=0;
+  const opt=(j,k)=>`<button data-o="${j}" ${dn?"disabled":""} class="${dn&&j===q.i?"right":dn&&j===q.pick?"wrong":""}"><kbd>${k+1}</kbd><span class="${q.back?"sym":""}">${q.back?D[j].s:D[j].n}</span>${dn&&j===q.i?`<span class="tag">✓ right answer</span>`:dn&&j===q.pick?`<span class="tag">✗ your answer</span>`:""}</button>`;
+  $("quiz").innerHTML=`<div class="card" style="max-width:900px"><div class="hd"><span><b>${Q.at+1}</b> of ${Q.qs.length}</span><span>${Q.ok} right so far</span></div><div class="glyph" id="qg"></div><div class="info"><div class="opts">${q.o.map(opt).join("")}</div>${dn?`<div class="why" aria-live="polite"><h2 class="name">${q.pick===q.i?"Right":"Not this time"}: ${d.n}</h2><p class="mean">${d.m}</p><div class="ex">${d.x}</div></div>`:""}</div>${dn?`<div class="ctl"><span class="gap"></span><button class="btn pri" data-next>${Q.at+1<Q.qs.length?"Next question":"See my score"}</button></div>`:""}</div>`;
+  if(q.back)$("qg").innerHTML=`<div class="asname">${d.n}</div>`;else glyph($("qg"),q.i);
+  $("quiz").onclick=e=>{const b=e.target.closest("[data-o]");if(b&&!b.disabled)answer(+b.dataset.o);else if(e.target.closest("[data-next]"))nextQ()}}
+function answer(j){const q=Q.qs[Q.at];if(q.pick>=0)return;q.pick=j;const ok=j===q.i;if(ok)Q.ok++;else Q.wrong.push(q.i);mark(q.i,ok);drawQ();speak(q.i)}
+function nextQ(){hush();if(Q.qs[Q.at].pick<0)return;if(++Q.at<Q.qs.length){drawQ();if(innerWidth<=800)scrollTo(0,0);return}
+  const n=Q.qs.length,w=Q.wrong.slice(),ok=Q.ok;Q=null;
+  $("quiz").innerHTML=`<div class="card done"><p class="big">${ok} of ${n}</p><p>${w.length?"Look these over, then try them again.":"Every answer right."}</p>${chips(w)}<div class="row">${w.length?`<button class="btn pri" data-r>Quiz me on these</button>`:""}<button class="btn${w.length?"":" pri"}" data-h>New quiz</button></div></div>`;
+  $("quiz").onclick=e=>{const c=e.target.closest("[data-i]");if(c)detail(+c.dataset.i);else if(e.target.closest("[data-r]"))startQuiz(w.length,w);else if(e.target.closest("[data-h]"))quizHome()}}
+
+/* ---- All 100 ---- */
+function tile(i){const d=D[i],m=S.marks[i];return `<button class="tile" data-i="${i}"><span class="no">${i+1}</span>${m===1?`<span class="st" aria-label="known">✓</span>`:m===0?`<span class="st m" aria-label="missed">✗</span>`:""}<span class="s${wide(i)}">${d.s}</span><span class="n">${d.n}</span></button>`}
+function drawWall(){const q=$("q").value.trim().toLowerCase();let n=0;
+  $("wall").innerHTML=R.map((r,k)=>{const l=D.map((_,i)=>i).filter(i=>rnd(i)===k&&(!q||(D[i].n+" "+D[i].y+" "+D[i].m+" "+D[i].t+" "+r).toLowerCase().includes(q)));n+=l.length;return l.length?`<div class="grp" data-r="${k}" style="scroll-margin-top:64px"><h2>${k+1}. ${r}</h2><div class="tiles">${l.map(tile).join("")}</div></div>`:""}).join("");
+  $("none").hidden=n>0}
+$("q").oninput=drawWall;
+$("wall").onclick=e=>{const b=e.target.closest("[data-i]");if(b)detail(+b.dataset.i)};
+const toPrint=()=>{$("q").value="";drawWall()};
+$("print").onclick=()=>{toPrint();window.print()};addEventListener("beforeprint",toPrint);
+let dAt=0;
+function detail(i){dAt=i;const g=$("dlg");g.innerHTML=`<div class="hd card" style="border:0;border-radius:0;display:flex;align-items:center;justify-content:space-between;padding:8px 8px 8px 18px"><span><b>${i+1}</b> &nbsp;${R[rnd(i)]}</span><button class="btn sq" data-c aria-label="Close">✕</button></div><div class="glyph"></div><div class="info">${facts(i)}</div><div class="ctl"><button class="btn" data-g="-1" ${i?"":"disabled"}>← Previous</button><span class="gap"></span><button class="btn" data-g="1" ${i<99?"":"disabled"}>Next →</button></div>`;
+  if(!g.open)g.showModal();glyph(g.querySelector(".glyph"),i);g.scrollTop=0;speak(i)}
+$("dlg").onclick=e=>{const b=e.target.closest("[data-g]");if(b)detail(dAt+ +b.dataset.g);else if(e.target===$("dlg")||e.target.closest("[data-c]"))$("dlg").close()};
+$("dlg").addEventListener("close",hush);
+
+/* ---- views, panel, theme, full screen, keys ---- */
+let view="guess";
+function show(v){if(view==="guess"&&v!=="guess")pause();view=v;["guess","quiz","all"].forEach(k=>$(k).hidden=k!==v);
+  document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.v===v));
+  if(v==="guess"){if(!$("gcard").hidden)fit($("gg"));paintMarks()}else if(v==="quiz"){Q?drawQ():quizHome()}else drawWall();hush()}
+document.querySelector(".tabs").onclick=e=>{const b=e.target.closest("button");if(b)show(b.dataset.v)};
+function side(on){document.body.classList.toggle("noside",on===undefined?!document.body.classList.contains("noside"):!on);refit()}
+$("menu").onclick=()=>side();$("scrim").onclick=()=>side(false);
+function refit(){document.querySelectorAll(".glyph").forEach(fit)}
+addEventListener("resize",refit);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(refit);
+const isDark=()=>ROOT.getAttribute("data-theme")==="dark";
+function themeLabel(){$("thI").textContent=isDark()?"☀":"☾";$("thL").textContent=isDark()?"Light":"Dark"}
+$("themeBtn").onclick=()=>{const t=isDark()?"light":"dark";if(window.SiteTheme)SiteTheme.set(t);else{ROOT.setAttribute("data-theme",t);S.theme=t;save()}themeLabel()};
+if(!window.SiteTheme)ROOT.setAttribute("data-theme",S.theme==="dark"?"dark":"light");
+new MutationObserver(themeLabel).observe(ROOT,{attributes:true,attributeFilter:["data-theme"]});
+function full(){try{const d=document,e=ROOT;(d.fullscreenElement||d.webkitFullscreenElement)?(d.exitFullscreen||d.webkitExitFullscreen).call(d):(e.requestFullscreen||e.webkitRequestFullscreen).call(e)}catch(e){}}
+$("fs").onclick=full;
+["secs","hold"].forEach(k=>{$(k).value=S[k];$(k).onchange=()=>{S[k]=+$(k).value;save();if(!G.play&&!$("gcard").hidden)drawGuess()}});
+["mix","voice"].forEach(k=>{$(k).checked=S[k];$(k).onchange=()=>{S[k]=$(k).checked;save();if(k==="mix")newGuess();else if(!S.voice)hush()}});
+$("reset").onclick=()=>{if(confirm("Clear every “knew it” and “missed it” mark?")){S.marks={};S.scope="all";seen=new Set();save();newGuess();newQuiz();show(view)}};
+document.addEventListener("keydown",e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey||e.target.matches("input,select,textarea"))return;
+  const k=e.key.toLowerCase(),dl=$("dlg").open;let hit=true;
+  if(dl){if(k==="arrowright"&&dAt<99)detail(dAt+1);else if(k==="arrowleft"&&dAt)detail(dAt-1);else hit=false}
+  else if(k==="m")side();else if(k==="f")full();
+  else if(k==="p")play();else if(k==="x")pause();
+  else if(view==="guess"&&k==="s")step();
+  else if(view==="guess"&&k==="arrowright"&&!$("gcard").hidden)go(1);
+  else if(view==="guess"&&k==="arrowleft"&&!$("gcard").hidden)go(-1);
+  else if(view==="guess"&&(k==="1"||k==="2"))judge(k==="1");
+  else if(view==="quiz"&&Q&&/^[1-4]$/.test(k)){const o=Q.qs[Q.at].o[+k-1];answer(o)}
+  else if(view==="quiz"&&Q&&(k==="s"||k==="arrowright"))nextQ();
+  else hit=false;
+  if(hit)e.preventDefault()});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)pause()});
+
+/* ---- start ---- */
+if(S.scope==="miss"&&!missed().length)S.scope="all";
+if(innerWidth<=800)document.body.classList.add("noside");
+newGuess();show("guess");themeLabel();
+</script>
+</body>
+</html>

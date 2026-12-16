@@ -1,0 +1,123 @@
+/*
+TOOL:    _scripts/math-symbols/symbols.mjs — the 100 symbols of tools/math-symbols.html
+FAMILY:  maths-explainers
+VERSION: 1.0.0
+DATE:    2026-12-16
+CHAT:    100 maths symbols quiz page (offline HTML for GitHub)
+CHANGES: 1.0.0 — first release: 10 rounds of 10 symbols
+*/
+const t = String.raw;
+export const ROUNDS = ["Everyday signs","Algebra","Geometry","Sets","Logic","Numbers","Functions & calculus","Statistics & chance","Vectors, matrices & i","The tough ten"];
+/* [symbol (TeX), name, how to say it, meaning, example (TeX), remember] */
+export const SYMBOLS = [
+/* 1 Everyday signs */
+[t`\ne`,"Not equal to","is not equal to","The two sides have different values.",t`7 \ne 5+1`,""],
+[t`\approx`,"Approximately equal to","is approximately equal to","Close enough for the job, but not exact.",t`\pi \approx 3.14`,"After rounding, write ≈ and not =."],
+[t`\pm`,"Plus or minus","plus or minus","Two values at once, or a tolerance on either side.",t`x^2=9 \;\Rightarrow\; x=\pm 3`,"On a drawing, 25 ± 0.1 mm allows anything from 24.9 to 25.1 mm."],
+[t`\%`,"Per cent","per cent","So many out of every hundred.",t`15\%\text{ of }200=30`,""],
+[t`\sqrt{x}`,"Square root","the square root of x","The number, zero or positive, whose square is x.",t`\sqrt{49}=7`,"√49 is only +7. Write ±√49 when you want both answers."],
+[t`\infty`,"Infinity","infinity","Growing without any end.",t`1,\,2,\,3,\,4,\,\ldots\;\to\;\infty`,"It is not a number you can reach, so ∞ − ∞ has no fixed answer."],
+[t`\le`,"Less than or equal to","is less than or equal to","The left side is smaller than the right side, or the same: “at most”.",t`x \le 5`,""],
+[t`\ge`,"Greater than or equal to","is greater than or equal to","The left side is bigger than the right side, or the same: “at least”.",t`\text{age}\ge 18`,""],
+[t`a:b`,"Ratio","a is to b","Compares two amounts of the same kind by division.",t`2:3=4:6`,"Use the same unit on both sides before you write a ratio."],
+[t`\therefore`,"Therefore","therefore","What follows is the conclusion.",t`x+2=5\;\;\therefore\;\; x=3`,"Two dots on the floor. Turn it upside down and it means “because”."],
+/* 2 Algebra */
+[t`x^n`,"Power (exponent)","x to the power n","n copies of x multiplied together.",t`2^5=2\times2\times2\times2\times2=32`,"Any non-zero number to the power 0 is 1."],
+[t`\sqrt[3]{x}`,"Cube root","the cube root of x","The number whose cube is x.",t`\sqrt[3]{-8}=-2`,"Unlike the square root, it works for negative numbers too."],
+[t`|x|`,"Absolute value","mod x, or the absolute value of x","The distance of x from zero, never negative.",t`\lvert -6\rvert=6`,""],
+[t`n!`,"Factorial","n factorial","Multiply every whole number from n down to 1.",t`5!=5\times4\times3\times2\times1=120`,"0! is 1, because there is exactly one way to arrange nothing."],
+[t`\propto`,"Proportional to","is proportional to","One quantity is always a fixed multiple of the other.",t`F\propto x \;\Rightarrow\; F=kx`,"Doubling the stretch x of a spring doubles the force F."],
+[t`\equiv`,"Identical to","is identically equal to","True for every value of the letters, not just for some.",t`(a+b)^2\equiv a^2+2ab+b^2`,""],
+[t`\log_b x`,"Logarithm","log of x to the base b","The power you must raise b to, to get x.",t`\log_2 8=3\;\text{ because }\;2^3=8`,""],
+[t`a_n`,"nth term","a n, or a sub n","The term at position n of a sequence.",t`a_n=2n+1\;\Rightarrow\;a_4=9`,"The small n is a label, not a multiplication."],
+[t`\sum`,"Summation","the sum of","Add up all the terms between the two limits.",t`\sum_{k=1}^{4}k=1+2+3+4=10`,"It is the Greek capital S, sigma: S for Sum."],
+[t`\prod`,"Product","the product of","Multiply together all the terms between the two limits.",t`\prod_{k=1}^{4}k=1\times2\times3\times4=24`,"It is the Greek capital P, pi: P for Product."],
+/* 3 Geometry */
+[t`\angle`,"Angle","angle","The turn between two lines that meet at a point.",t`\angle ABC=60^\circ`,"The middle letter is always the corner."],
+[t`x^\circ`,"Degree","x degrees","One degree is 1/360 of a full turn.",t`90^\circ=\frac{\pi}{2}\text{ rad}`,""],
+[t`\perp`,"Perpendicular to","is perpendicular to","The lines meet at a right angle.",t`AB\perp CD`,""],
+[t`\parallel`,"Parallel to","is parallel to","Lines in the same plane that never meet.",t`AB\parallel CD`,""],
+[t`\triangle`,"Triangle","triangle","Names the triangle with the corners that follow.",t`\triangle ABC:\;\;\angle A+\angle B+\angle C=180^\circ`,"Do not mix it up with Δ (delta), which means a change."],
+[t`\cong`,"Congruent to","is congruent to","Same shape and same size: one fits exactly on the other.",t`\triangle ABC\cong\triangle PQR \;\Rightarrow\; AB=PQ`,""],
+[t`\sim`,"Similar to","is similar to","Same shape, though the size may differ.",t`\triangle ABC\sim\triangle DEF \;\Rightarrow\; \frac{AB}{DE}=\frac{BC}{EF}`,""],
+[t`\pi`,"Pi","pi","Circumference divided by diameter, the same for every circle.",t`C=2\pi r`,"22/7 is only an approximation. Pi never ends or repeats."],
+[t`\overline{AB}`,"Line segment","line segment A B","The straight piece from A to B, with both ends included.",t`M\text{ is the midpoint of }\overline{AB}\;\Rightarrow\;AM=MB`,""],
+[t`\overset{\frown}{AB}`,"Arc","arc A B","The curved piece of a circle between A and B.",t`\text{arc length}=r\theta`,"This formula needs θ in radians."],
+/* 4 Sets */
+[t`\in`,"Element of","belongs to","The item is a member of the set.",t`3\in\{1,2,3\}`,""],
+[t`\notin`,"Not an element of","does not belong to","The item is not a member of the set.",t`5\notin\{1,2,3\}`,""],
+[t`\subseteq`,"Subset of","is a subset of","Every member of the first set is also in the second.",t`\{1,2\}\subseteq\{1,2,3\}`,"∈ is for one member. ⊆ is for a whole set."],
+[t`\cup`,"Union","A union B","Everything that is in either set, or in both.",t`\{1,2\}\cup\{2,3\}=\{1,2,3\}`,"∪ looks like a U, for Union."],
+[t`\cap`,"Intersection","A intersection B","Only what the two sets share.",t`\{1,2\}\cap\{2,3\}=\{2\}`,""],
+[t`\varnothing`,"Empty set","the empty set","The set with nothing in it.",t`\{1,2\}\cap\{3,4\}=\varnothing`,"{0} is not empty. It has one member, the number 0."],
+[t`A'`,"Complement","A complement","Everything in the universal set that is not in A.",t`U=\{1,2,3,4\},\;A=\{1,2\}\;\Rightarrow\;A'=\{3,4\}`,""],
+[t`A\setminus B`,"Set difference","A minus B","What is left of A after removing everything in B.",t`\{1,2,3\}\setminus\{3,4\}=\{1,2\}`,"Many school books write it as A − B."],
+[t`A\times B`,"Cartesian product","A cross B","All ordered pairs: first from A, second from B.",t`\{1,2\}\times\{x\}=\{(1,x),\,(2,x)\}`,""],
+[t`\mathcal{P}(A)`,"Power set","the power set of A","The set of all subsets of A.",t`\mathcal{P}(\{1,2\})=\{\varnothing,\{1\},\{2\},\{1,2\}\}`,"A set with n members has 2ⁿ subsets."],
+/* 5 Logic */
+[t`\forall`,"For all","for all","The statement holds for every case.",t`\forall x\in\mathbb{R},\;\;x^2\ge 0`,"An upside-down A, for All."],
+[t`\exists`,"There exists","there exists","At least one case makes it true.",t`\exists x\in\mathbb{Z}:\;x^2=16`,"A reversed E, for Exists."],
+[t`\exists!`,"There exists exactly one","there exists a unique","One case makes it true, and only one.",t`\exists!\,x:\;x+3=7`,"The ! here means “unique”, not factorial."],
+[t`\Rightarrow`,"Implies","implies","If the left side is true, the right side must be true.",t`x=2\;\Rightarrow\;x^2=4`,"It may not work backwards: if x² = 4, x could be −2."],
+[t`\Leftrightarrow`,"If and only if","if and only if","Each side implies the other, so both are true or both are false.",t`2x=6\;\Leftrightarrow\;x=3`,""],
+[t`\neg`,"Not (negation)","not","Turns true into false, and false into true.",t`\neg(x>3)\;\Leftrightarrow\;x\le 3`,""],
+[t`\land`,"Logical and","and","True only when both parts are true.",t`(x>0)\land(x<5)`,""],
+[t`\lor`,"Logical or","or","True when at least one part is true.",t`(x<0)\lor(x>5)`,"It includes the case where both are true."],
+[t`\because`,"Because","because","What follows is the reason.",t`\because\;a=b,\;\;\;a+1=b+1`,"Two dots on top. Turn it over and it means “therefore”."],
+[t`\blacksquare`,"End of proof","Q E D","The proof is finished.",t`\ldots\text{ so }n^2\text{ is even.}\;\;\blacksquare`,"Older books end with Q.E.D. instead."],
+/* 6 Numbers */
+[t`\mathbb{N}`,"Natural numbers","the natural numbers","The counting numbers.",t`\mathbb{N}=\{1,2,3,4,\ldots\}`,"Some books also put 0 in this set."],
+[t`\mathbb{Z}`,"Integers","the integers","Whole numbers: negative, zero and positive.",t`\mathbb{Z}=\{\ldots,-2,-1,0,1,2,\ldots\}`,"Z comes from Zahlen, German for numbers."],
+[t`\mathbb{Q}`,"Rational numbers","the rational numbers","Numbers that can be written as a fraction of two integers.",t`0.75=\frac{3}{4}\in\mathbb{Q}`,"Q is for Quotient."],
+[t`\mathbb{R}`,"Real numbers","the real numbers","Every point on the number line, rational or irrational.",t`\sqrt{2}\in\mathbb{R}\;\text{ but }\;\sqrt{2}\notin\mathbb{Q}`,""],
+[t`\mathbb{C}`,"Complex numbers","the complex numbers","Numbers of the form a + bi, with a real and an imaginary part.",t`3+4i\in\mathbb{C}`,""],
+[t`a\mid b`,"Divides","a divides b","b can be divided by a with nothing left over.",t`3\mid 12\;\text{ but }\;5\nmid 12`,"It is a statement, not a fraction: the smaller number comes first."],
+[t`\gcd(a,b)`,"Greatest common divisor","the G C D of a and b","The largest number that divides both.",t`\gcd(12,18)=6`,"School books call it the HCF."],
+[t`a\equiv b\;(\mathrm{mod}\;n)`,"Congruent modulo n","a is congruent to b, modulo n","a and b leave the same remainder when divided by n.",t`17\equiv 5\;(\mathrm{mod}\;12)`,"A clock does this: 17:00 is 5 o’clock."],
+[t`\lfloor x\rfloor`,"Floor","the floor of x","Round down to the nearest integer.",t`\lfloor 3.7\rfloor=3,\;\;\;\lfloor -3.7\rfloor=-4`,"The feet of the brackets are at the floor."],
+[t`\lceil x\rceil`,"Ceiling","the ceiling of x","Round up to the nearest integer.",t`\lceil 3.2\rceil=4`,"25 people in cars of 4 need ⌈25/4⌉ = 7 cars."],
+/* 7 Functions & calculus */
+[t`f\circ g`,"Composition of functions","f of g, or f composed with g","Do g first, then do f to the result.",t`(f\circ g)(x)=f(g(x))`,""],
+[t`f^{-1}`,"Inverse function","f inverse","Undoes whatever f does.",t`f(x)=2x\;\Rightarrow\;f^{-1}(x)=\frac{x}{2}`,"The −1 is not a power here: f⁻¹ is not 1/f."],
+[t`e`,"Euler’s number","e","The base of natural growth: the curve eˣ is its own slope.",t`e\approx 2.71828`,""],
+[t`\ln x`,"Natural logarithm","natural log of x","The power you must raise e to, to get x.",t`\ln e^3=3`,""],
+[t`\lim`,"Limit","the limit as x tends to a","The value a function closes in on.",t`\lim_{x\to 0}\frac{\sin x}{x}=1`,"The function need not have that value at the point itself."],
+[t`\Delta x`,"Change in x","delta x","Final value minus starting value.",t`\Delta x=x_2-x_1`,""],
+[t`\frac{dy}{dx}`,"Derivative","d y by d x","How fast y changes as x changes: the slope of the curve.",t`y=x^3\;\Rightarrow\;\frac{dy}{dx}=3x^2`,""],
+[t`\int`,"Integral","the integral of","Adds up infinitely many thin slices, and undoes a derivative.",t`\int 2x\,dx=x^2+C`,"It is a stretched S, for Sum. Do not forget + C."],
+[t`\partial`,"Partial derivative","partial, or del","The slope in one variable while the others are held fixed.",t`f=x^2y\;\Rightarrow\;\frac{\partial f}{\partial x}=2xy`,""],
+[t`\dot{x}`,"Time derivative","x dot","The rate of change of x with time: Newton’s way of writing it.",t`v=\dot{x}=\frac{dx}{dt}`,"Two dots mean acceleration."],
+/* 8 Statistics & chance */
+[t`P(A)`,"Probability","the probability of A","How likely A is, from 0 (never) to 1 (certain).",t`P(\text{six on a die})=\frac{1}{6}`,""],
+[t`P(A\mid B)`,"Conditional probability","the probability of A given B","How likely A is once you know B has happened.",t`P(A\mid B)=\frac{P(A\cap B)}{P(B)}`,"P(A | B) and P(B | A) are usually different."],
+[t`{}^nP_r`,"Permutations","n P r","Ways to arrange r things out of n. Order matters.",t`{}^5P_2=5\times 4=20`,""],
+[t`{}^nC_r`,"Combinations","n C r, or n choose r","Ways to choose r things out of n. Order does not matter.",t`{}^5C_2=\frac{5\times 4}{2}=10`,""],
+[t`\bar{x}`,"Sample mean","x bar","The average: total divided by how many.",t`\bar{x}=\frac{2+4+9}{3}=5`,""],
+[t`E[X]`,"Expected value","the expected value of X","The long-run average of a random quantity.",t`\text{one die: }E[X]=\frac{1+2+3+4+5+6}{6}=3.5`,"It need not be a value you can actually get."],
+[t`\sigma`,"Standard deviation","sigma","The typical distance of the data from its mean.",t`\sigma=\sqrt{\frac{\sum(x_i-\mu)^2}{N}}`,"It has the same unit as the data. In mechanics σ is stress."],
+[t`\sigma^2`,"Variance","sigma squared","The average squared distance from the mean.",t`\sigma=3\;\Rightarrow\;\sigma^2=9`,""],
+[t`r`,"Correlation coefficient","r","How closely two quantities follow a straight line.",t`-1\le r\le 1`,"r near 0 rules out a straight line only. A curve can still be there."],
+[t`\mathcal{N}(\mu,\sigma^2)`,"Normal distribution","normal, with mean mu and variance sigma squared","The bell curve centred on μ, with spread σ.",t`X\sim\mathcal{N}(170,\,6^2)`,"About 68% of values fall within one σ of the mean."],
+/* 9 Vectors, matrices & i */
+[t`\vec{v}`,"Vector","vector v","A quantity with both size and direction.",t`\vec{v}=3\hat{\imath}+4\hat{\jmath}`,""],
+[t`\|\vec{v}\|`,"Magnitude of a vector","the magnitude, or norm, of v","The length of the arrow.",t`\|3\hat{\imath}+4\hat{\jmath}\|=\sqrt{3^2+4^2}=5`,""],
+[t`\vec{a}\cdot\vec{b}`,"Dot product","a dot b","Multiplies two vectors to give a plain number.",t`\vec{a}\cdot\vec{b}=\|\vec{a}\|\,\|\vec{b}\|\cos\theta`,"It is zero when the vectors are perpendicular."],
+[t`\vec{a}\times\vec{b}`,"Cross product","a cross b","Multiplies two vectors to give a third, perpendicular to both.",t`\hat{\imath}\times\hat{\jmath}=\hat{k}`,"Swap the order and the sign flips."],
+[t`A^{T}`,"Transpose","A transpose","Turn the rows of a matrix into columns.",t`\begin{pmatrix}1&2\\3&4\end{pmatrix}^{T}=\begin{pmatrix}1&3\\2&4\end{pmatrix}`,""],
+[t`A^{-1}`,"Inverse matrix","A inverse","The matrix that undoes A.",t`A\,A^{-1}=I`,"It exists only when det A is not zero."],
+[t`\det A`,"Determinant","the determinant of A","How much the matrix scales area or volume.",t`\begin{vmatrix}1&2\\3&4\end{vmatrix}=1\cdot4-2\cdot3=-2`,"A negative value means the shape is also flipped over."],
+[t`\lambda`,"Eigenvalue","lambda","The stretch factor along a direction the matrix does not turn.",t`A\vec{v}=\lambda\vec{v}`,"In physics λ is also the wavelength."],
+[t`i`,"Imaginary unit","i","The number whose square is −1.",t`i^2=-1`,"Electrical engineers write j, because i is current."],
+[t`\bar{z}`,"Complex conjugate","z bar","Flip the sign of the imaginary part.",t`z=3+4i\;\Rightarrow\;\bar{z}=3-4i`,"z times its conjugate is always real: here, 25."],
+/* 10 The tough ten */
+[t`\nabla f`,"Gradient","grad f, or del f","The vector that points straight uphill, as long as the slope is steep.",t`f=x^2+y^2\;\Rightarrow\;\nabla f=(2x,\,2y)`,""],
+[t`\nabla\cdot\vec{F}`,"Divergence","div F, or del dot F","How much a field spreads out from a point.",t`\vec{F}=(x,y,z)\;\Rightarrow\;\nabla\cdot\vec{F}=3`,"Positive at a source, negative at a sink."],
+[t`\nabla\times\vec{F}`,"Curl","curl F, or del cross F","How much a field swirls around a point.",t`\vec{F}=(-y,x,0)\;\Rightarrow\;\nabla\times\vec{F}=(0,0,2)`,""],
+[t`\nabla^2`,"Laplacian","del squared","Compares a point with the average around it: the divergence of the gradient.",t`\nabla^2 f=\frac{\partial^2 f}{\partial x^2}+\frac{\partial^2 f}{\partial y^2}+\frac{\partial^2 f}{\partial z^2}`,"It runs heat flow, waves and vibrating plates."],
+[t`\oint`,"Closed-loop integral","the integral around a closed loop","Adds up along a path that returns to its start.",t`\oint\vec{F}\cdot d\vec{r}=0\;\text{ for a conservative force}`,""],
+[t`\Gamma(n)`,"Gamma function","gamma of n","The factorial, stretched to work between whole numbers.",t`\Gamma(5)=4!=24`,"Note the shift by one: Γ(n) = (n − 1)!"],
+[t`\zeta(s)`,"Riemann zeta function","zeta of s","Adds 1/nˢ over all whole numbers n, for s greater than 1.",t`\zeta(2)=1+\frac{1}{4}+\frac{1}{9}+\cdots=\frac{\pi^2}{6}`,"The Riemann hypothesis is about where this function is zero."],
+[t`\delta_{ij}`,"Kronecker delta","delta i j","1 when i and j are the same, 0 when they differ.",t`\delta_{11}=1,\;\;\;\delta_{12}=0`,"Written as a grid, it is the identity matrix."],
+[t`\aleph_0`,"Aleph-null","aleph null","The size of the smallest infinity: how many counting numbers there are.",t`|\mathbb{N}|=|\mathbb{Q}|=\aleph_0`,"The real numbers are a bigger infinity."],
+[t`\langle\varphi|\psi\rangle`,"Bra-ket inner product","phi psi bracket","The overlap of two quantum states.",t`\langle\psi|\psi\rangle=1`,"The left half is a “bra”, the right half a “ket”."],
+];

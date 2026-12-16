@@ -1,18 +1,20 @@
 /*
 TOOL:    diploma-mech/assets/dm.js — shared engine for the Diploma Mechanical Course: page shell, progress, quiz, exam, certificate and interactive labs
 FAMILY:  diploma-mech
-VERSION: 1.0.0
+VERSION: 1.1.0
 DATE:    2026-12-16
 CHAT:    Diploma mechanical syllabus summary and GitHub course
-CHANGES: 1.0.0 - first version; page shell, quiz, certificate, forms and charts adapted from machine-design/assets/md.js 1.0.0;
+CHANGES: 1.1.0 - Semester IV: 17 new labs (gas processes, air cycles, compressor, combustion, valve timing, engine trial, tool life,
+                 quick return, indexing, process chooser, batch cost, DC, AC, stepper, rectifier, logic + ladder, fits) and two record checkers
+         1.0.0 - first version; page shell, quiz, certificate, forms and charts adapted from machine-design/assets/md.js 1.0.0;
                  22 new Semester III labs
 STATUS:  working
 */
 (function () {
 'use strict';
 const SW = window.SW = window.SW || {};
-SW.version = '1.0.0';
-const ND = () => (window.SW_DAYS ? SW_DAYS.length : 20);
+SW.version = '1.1.0';
+const ND = () => (window.SW_DAYS ? SW_DAYS.length : 40);
 const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 const store = {
   get(k, d) { try { const v = localStorage.getItem('dme:' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -176,7 +178,7 @@ W.cert = el => {
   const nmIn = document.createElement('input'); nmIn.type = 'text'; nmIn.placeholder = 'Your name'; nmIn.value = store.get('name', ''); nmIn.style.maxWidth = '300px';
   const c = div(el, 'ctl'); c.appendChild(nmIn); const pb = document.createElement('button'); pb.textContent = '🖨 Print certificate'; c.appendChild(pb);
   const card = div(el, 'cert');
-  const d0 = +(el.dataset.from || 1), d1 = +(el.dataset.to || 20), tot = d1 - d0 + 1, key = el.dataset.key || 'exam';
+  const d0 = +(el.dataset.from || 1), d1 = +(el.dataset.to || 40), tot = d1 - d0 + 1, key = el.dataset.key || 'exam';
   const title = el.dataset.title || 'Diploma Mechanical Course: Semester III', topics = el.dataset.topics || 'Strength of Materials, Manufacturing Technology I, Fluid Mechanics and Fluid Power, and the four Semester III practicals';
   el._upd = () => {
     const dm = doneMap(); let n = 0; for (let i = d0; i <= d1; i++) if (dm[i]) n++;
@@ -483,6 +485,208 @@ W.job = el => setup(el, [R('d', 'Raw bar Ø', 32, 12, 80, 'mm'), R('L', 'Cut len
   box.innerHTML = svg(460, 190, b.map((q, i) => text(90, 45 + i * 50, q[0], '', 'end') + rect(100, 25 + i * 50, 280 * q[1] / (Math.max(m, l, o) || 1), 30, q[2]) + text(108 + 280 * q[1] / (Math.max(m, l, o) || 1), 45 + i * 50, '₹ ' + fmt(q[1], 0), '', 'start')).join(''));
   out.textContent = `Mass = π/4·d²·L·ρ = ${fmt(kg, 3)} kg\nMaterial   ₹ ${fmt(m)}\nMachining  ₹ ${fmt(l)}\nOverheads  ₹ ${fmt(o)}\nJob cost   ₹ ${fmt(T)}\n\nThe rates are examples: enter your own.`;
 });
+
+/* ================= SEMESTER IV ================= */
+const show = (s, map, m) => Object.entries(map).forEach(([k, ms]) => s._el[k].parentElement.style.display = ms.includes(m) ? '' : 'none');
+
+/* L21 gas processes */
+W.gasproc = el => setup(el, [Sel('m', 'Process', 'T', [['V', 'Constant volume'], ['P', 'Constant pressure'], ['T', 'Isothermal'], ['S', 'Adiabatic (isentropic)'], ['N', 'Polytropic, n = 1.25']]), Nn('mass', 'Mass', 0.25, 'kg'), Nn('p', 'p₁', 1, 'bar'), Nn('T', 'T₁', 145, '°C'), R('r', 'Ratio (T₂/T₁ for V and P, V₂/V₁ for the rest)', 3, 0.2, 5, '', 0.1)], (s, box, out) => {
+  const Rg = 0.287, cv = 0.718, cp = 1.005, p1 = s.p * 100, T1 = s.T + 273, V1 = s.mass * Rg * T1 / p1, n = { T: 1, S: 1.4, N: 1.25 }[s.m]; let p2, V2, T2, Wk;
+  if (s.m === 'V') { T2 = T1 * s.r; V2 = V1; p2 = p1 * s.r; Wk = 0; } else if (s.m === 'P') { T2 = T1 * s.r; p2 = p1; V2 = V1 * s.r; Wk = p1 * (V2 - V1); }
+  else { V2 = V1 * s.r; p2 = p1 * Math.pow(s.r, -n); T2 = T1 * Math.pow(s.r, 1 - n); Wk = n === 1 ? p1 * V1 * Math.log(s.r) : (p1 * V1 - p2 * V2) / (n - 1); }
+  const dU = s.mass * cv * (T2 - T1), dS = s.mass * (cv * Math.log(T2 / T1) + Rg * Math.log(V2 / V1)), xm = Math.max(V1, V2) * 1.2, ym = Math.max(p1, p2) / 100 * 1.15, path = n ? lin(V1, V2, 60).map(v => [v, p1 / 100 * Math.pow(V1 / v, n)]) : [[V1, p1 / 100], [V2, p2 / 100]];
+  box.innerHTML = chart({ x: [0, xm], y: [0, ym], xl: 'volume, m³', yl: 'pressure, bar', series: [{ p: path }], extra: (X, Y) => `<polygon class="fo" style="stroke:none" points="${X(V1)},${Y(0)} ${path.map(q => X(q[0]) + ',' + Y(q[1])).join(' ')} ${X(V2)},${Y(0)}"/>`, pts: [[V1, p1 / 100], [V2, p2 / 100, 6, 'fp']], labels: [[V1, p1 / 100, '1', 9, -8, 'ot'], [V2, p2 / 100, '2', 9, -8]] });
+  out.textContent = `Air: R 0.287, Cv 0.718, Cp 1.005 kJ/kgK\n\nState 1: ${fmt(p1 / 100, 3)} bar, ${fmt(V1, 4)} m³, ${fmt(T1, 1)} K\nState 2: ${fmt(p2 / 100, 3)} bar, ${fmt(V2, 4)} m³, ${fmt(T2, 1)} K\n\nWork done W        = ${fmt(Wk)} kJ  (shaded area)\nChange in U = mCvΔT = ${fmt(dU)} kJ\nHeat Q = W + ΔU    = ${fmt(Wk + dU)} kJ\nChange in entropy  = ${fmt(dS, 4)} kJ/K\n\n+ W is work done by the gas, + Q is heat added.`;
+});
+
+/* L22 air cycles */
+W.cycle = el => setup(el, [{ k: 'm', t: 'seg', v: 'O', o: [['O', 'Otto'], ['D', 'Diesel'], ['J', 'Joule'], ['C', 'Carnot']] }, R('r', 'Compression ratio', 8, 3, 24, '', 0.5), R('c', 'Cut-off, % of stroke', 6, 1, 20, '%', 0.5), R('rp', 'Pressure ratio', 6, 2, 20, '', 0.5), R('t1', 'Cold temperature', 27, 0, 60, '°C'), R('t3', 'Hot temperature', 1500, 300, 2200, '°C', 50)], (s, box, out) => {
+  show(s, { r: 'OD', c: 'D', rp: 'J', t1: 'OJC', t3: 'OJC' }, s.m); const g = 1.4, T1 = s.t1 + 273, T3 = s.t3 + 273; let eta, o, path = [], f;
+  const adi = (v1, p1, v2) => lin(v1, v2, 30).map(v => [v, p1 * Math.pow(v1 / v, g)]), iso = (v1, p1, v2) => lin(v1, v2, 30).map(v => [v, p1 * v1 / v]);
+  if (s.m === 'O') { const r = s.r, p2 = Math.pow(r, g), T2 = T1 * Math.pow(r, g - 1), p3 = p2 * T3 / T2; eta = 1 - Math.pow(r, 1 - g); path = [...adi(1, 1, 1 / r), ...adi(1 / r, p3, 1), [1, 1]]; f = x => 1 - Math.pow(x, 1 - g); o = `η = 1 − 1/r^(γ−1)\n  = 1 − 1/${r}^0.4 = ${fmt(eta * 100)} %\n\nT₂ = T₁·r^0.4 = ${fmt(T2, 0)} K (${fmt(T2 - 273, 0)} °C)\np₂ = p₁·r^1.4 = ${fmt(p2, 1)} × p₁${T3 <= T2 ? '\n⚠ The hot temperature is below T₂: no heat can be added.' : ''}`; }
+  else if (s.m === 'D') { const r = s.r, rc = 1 + s.c / 100 * (r - 1), e = (x, q) => 1 - (Math.pow(q, g) - 1) / (Math.pow(x, g - 1) * g * (q - 1)); eta = e(r, rc); const p2 = Math.pow(r, g); path = [...adi(1, 1, 1 / r), [rc / r, p2], ...adi(rc / r, p2, 1), [1, 1]]; f = x => e(x, 1 + s.c / 100 * (x - 1)); o = `Cut-off ratio ρ = 1 + ${s.c / 100}(r − 1) = ${fmt(rc, 3)}\n\nη = 1 − (ρ^γ − 1)/[r^(γ−1)·γ(ρ − 1)]\n  = ${fmt(eta * 100)} %\n\nOtto at the same r would give ${fmt((1 - Math.pow(r, 1 - g)) * 100)} %.\nDiesel engines win in practice because they\nrun at a much higher r.`; }
+  else if (s.m === 'J') { const q = s.rp, v2 = Math.pow(q, -1 / g), T2 = T1 * Math.pow(q, (g - 1) / g), v3 = v2 * T3 / T2; eta = 1 - Math.pow(q, (1 - g) / g); path = [...adi(1, 1, v2), [v3, q], ...adi(v3, q, v3 * Math.pow(q, 1 / g)), [1, 1]]; f = x => 1 - Math.pow(x, (1 - g) / g); o = `Gas turbine (Brayton) cycle\nη = 1 − 1/rp^((γ−1)/γ)\n  = ${fmt(eta * 100)} %\n\nT₂ = ${fmt(T2, 0)} K after compression\nT₄ = ${fmt(T3 * Math.pow(q, (1 - g) / g), 0)} K at exhaust`; }
+  else { eta = 1 - T1 / T3; const q = Math.pow(T3 / T1, 1 / (g - 1)), x = 2; const v3 = 1, v2 = 1 / x, p2 = x * 100, v4 = v3 * q, v1 = v2 * q; path = [...iso(v2, p2, v3), ...adi(v3, 100, v4), ...iso(v4, 100 * Math.pow(1 / q, g), v1), ...adi(v1, 100 * Math.pow(1 / q, g) * v4 / v1, v2)]; f = null; o = `η = 1 − T₂/T₁ = 1 − ${T1}/${T3}\n  = ${fmt(eta * 100)} %  (kelvin, always)\n\nNo engine working between these two\ntemperatures can do better.\n\nAdiabatic expansion ratio = ${fmt(q, 1)}`; }
+  const xm = Math.max(...path.map(p => p[0])), ym = Math.max(...path.map(p => p[1])), xr = s.m === 'J' ? [2, 20] : [3, 24];
+  const a = chart({ x: s.m === 'C' ? [0.4, xm * 1.2] : [0, xm * 1.08], logx: s.m === 'C', logy: s.m === 'C', y: s.m === 'C' ? [Math.min(...path.map(p => p[1])) * 0.8, ym * 1.2] : [0, ym * 1.08], h: 250, xl: s.m === 'C' ? 'volume (log scale, relative)' : 'volume ÷ V₁', yl: 'pressure ÷ p₁', series: [{ p: path.concat([path[0]]) }] });
+  box.innerHTML = a + (f ? chart({ x: xr, y: [0, 80], h: 190, xl: s.m === 'J' ? 'pressure ratio' : 'compression ratio', yl: 'efficiency, %', series: [{ p: lin(xr[0], xr[1], 50).map(x => [x, f(x) * 100]), c: 'o' }], pts: [[s.m === 'J' ? s.rp : s.r, eta * 100]] }) : ''); out.textContent = o;
+});
+
+/* L23 compressor */
+W.compressor = el => setup(el, [R('V', 'Free air', 3, 0.5, 20, 'm³/min', 0.5), R('p2', 'Delivery pressure (absolute)', 7, 2, 30, 'bar', 0.5), R('T1', 'Inlet temperature', 15, 0, 45, '°C'), R('n', 'Index n', 1.3, 1.05, 1.4, '', 0.05), R('c', 'Clearance', 5, 0, 12, '%', 0.5)], (s, box, out) => {
+  const p1 = 1, r = s.p2 / p1, V = s.V / 60, T1 = s.T1 + 273, iso = 100 * V * Math.log(r), pw = (n, st) => st * n / (n - 1) * 100 * V * (Math.pow(r, (n - 1) / n / st) - 1), a = pw(1.4, 1), p = pw(s.n, 1), two = pw(s.n, 2), pi = Math.sqrt(r), ve = 1 + s.c / 100 - s.c / 100 * Math.pow(r, 1 / s.n), vs = (st, n) => lin(1, Math.pow(1 / st, 1 / n), 40).map(v => [v, Math.pow(1 / v, n)]);
+  const v2 = Math.pow(1 / pi, 1 / s.n), l2 = lin(1 / pi, 1 / pi * v2, 30).map(v => [v, pi * Math.pow(1 / pi / v, s.n)]);
+  box.innerHTML = chart({ x: [0, 1.05], y: [0, r * 1.1], xl: 'volume ÷ V₁', yl: 'pressure, bar', series: [{ p: vs(r, 1), c: 'd' }, { p: vs(r, s.n) }, { p: [...vs(pi, s.n), ...l2], c: 'o' }] }) + '<div class="legend"><span><i style="background:var(--pri)"></i>single stage</span><span><i style="background:var(--acc)"></i>two stage with intercooling</span><span><i style="background:var(--soft)"></i>isothermal (ideal)</span></div>';
+  out.textContent = `Inlet 1 bar (100 kN/m²), pressure ratio ${fmt(r, 1)}\n\nIsothermal power = p₁V₁·ln r  = ${fmt(iso)} kW\n${('Polytropic, n = ' + s.n).padEnd(30)}= ${fmt(p)} kW\nAdiabatic, n = 1.4            = ${fmt(a)} kW\nIsothermal efficiency         = ${fmt(iso / p * 100, 1)} %\nDelivery temperature          = ${fmt(T1 * Math.pow(r, (s.n - 1) / s.n) - 273, 0)} °C\n\nTWO STAGE, perfect intercooling\nBest middle pressure √(p₁p₂)  = ${fmt(pi, 2)} bar\nPower ${fmt(two)} kW: saves ${fmt((1 - two / p) * 100, 1)} %\n\nVolumetric efficiency (single)\n= 1 + c − c·r^(1/n) = ${fmt(ve * 100, 1)} %`;
+});
+
+/* L24 combustion */
+W.burn = el => setup(el, [R('C', 'Carbon', 92, 0, 100, '%', 0.5), R('H', 'Hydrogen', 4, 0, 25, '%', 0.5), R('S', 'Sulphur', 2, 0, 6, '%', 0.5), R('O', 'Oxygen', 1.5, 0, 45, '%', 0.5), R('x', 'Excess air', 50, 0, 100, '%', 5)], (s, box, out) => {
+  const C = s.C / 100, H = s.H / 100, S = s.S / 100, O = s.O / 100, Hn = Math.max(0, H - O / 8), o2 = 8 / 3 * C + 8 * Hn + S, th = o2 / 0.23, ac = th * (1 + s.x / 100), g = [['CO₂', 11 / 3 * C], ['H₂O', 9 * H], ['SO₂', 2 * S], ['O₂', 0.23 * (ac - th)], ['N₂', 0.77 * ac]], t = g.reduce((a, b) => a + b[1], 0), sum = s.C + s.H + s.S + s.O, hcv = 33800 * C + 144000 * Hn + 9270 * S;
+  box.innerHTML = svg(460, 240, g.map((q, i) => text(60, 38 + i * 42, q[0], '', 'end') + rect(70, 20 + i * 42, t ? 290 * q[1] / t : 0, 26, i === 4 ? 'fg' : i % 2 ? 'fo' : 'fb') + text(76 + (t ? 290 * q[1] / t : 0), 38 + i * 42, t ? fmt(q[1] / t * 100, 1) + ' %' : '', '', 'start')).join('') + text(230, 234, 'products of combustion, % by mass', 's'));
+  out.textContent = `${sum > 100 ? '⚠ The fuel adds up to ' + fmt(sum) + ' %. Keep it at 100 or less.\n\n' : ''}O₂ needed = 8C/3 + 8(H − O/8) + S = ${fmt(o2, 3)} kg/kg\nTheoretical air = O₂ × 100/23 = ${fmt(th, 2)} kg/kg\nActual air = ${fmt(ac, 2)} kg/kg\n\nProducts, kg per kg of fuel\n${g.map(q => `  ${q[0]}  ${fmt(q[1], 3)}`).join('\n')}\n  total ${fmt(t, 2)}\n\nDulong: HCV = ${fmt(hcv, 0)} kJ/kg\nLCV = HCV − 9H × 2466 = ${fmt(hcv - 9 * H * 2466, 0)} kJ/kg\nAsh and inerts ${fmt(Math.max(0, 100 - sum))} %`;
+});
+
+/* valve and port timing, L24 and L37 */
+W.timing = el => {
+  let a = 0; const api = setup(el, [{ k: 'm', t: 'seg', v: 'p', o: [['p', '4-stroke petrol'], ['d', '4-stroke diesel'], ['t', '2-stroke petrol']] }], (s, box, out) => {
+    const two = s.m === 't', T = { p: [['Inlet valve', -15, 215, 92, 'b'], ['Compression', 215, 330, 74, 'd'], ['Power', 360, 495, 74, 'o'], ['Exhaust valve', 495, 735, 110, 'ob']], d: [['Inlet valve', -20, 215, 92, 'b'], ['Compression', 215, 345, 74, 'd'], ['Power', 360, 495, 74, 'o'], ['Exhaust valve', 495, 735, 110, 'ob']], t: [['Inlet port', 300, 420, 74, 'b'], ['Exhaust port', 110, 250, 110, 'ob'], ['Transfer port', 120, 240, 92, 'o']] }[s.m];
+    const X = (d, r) => [170 + r * Math.sin(rad(d)), 150 - r * Math.cos(rad(d))], cyc = two ? 360 : 720, A = ((a % cyc) + cyc) % cyc; let g = circ(170, 150, 60, 'd') + line(170, 20, 170, 280, 'cl') + text(170, 14, 'TDC') + text(170, 296, 'BDC');
+    T.forEach(q => { const p = lin(q[1], q[2], 40).map(d => X(d, q[3])); g += `<polyline points="${pts(p)}" style="fill:none;stroke:${q[4] === 'b' ? 'var(--pri)' : q[4] === 'd' ? 'var(--soft)' : 'var(--acc)'};stroke-width:8${q[4] === 'ob' ? ';stroke-dasharray:6 4' : ''}"/>`; });
+    const e = X(A, 60); g += line(170, 150, e[0], e[1], 'k') + circ(e[0], e[1], 5, 'fi'); const act = T.filter(q => [A - cyc, A, A + cyc].some(v => v >= q[1] && v <= q[2])).map(q => q[0]);
+    const y = 70 + 55 * (1 - Math.cos(rad(A))); g += rect(345, 40, 80, 200, 'fg') + rect(347, y, 76, 40, 'fb') + text(385, 262, 'piston', 's'); box.innerHTML = svg(460, 305, g);
+    out.textContent = `Crank angle ${fmt(A, 0)}° ${A % 360 < 180 ? '(piston going down)' : '(piston going up)'}\nNow: ${act.join(' and ') || '—'}${act.length ? (two ? ' open' : '') : ''}\n\n${two ? 'Typical port timing (symmetrical)\nInlet opens and closes 60° either side of TDC\nExhaust opens 70° before BDC, closes 70° after\nTransfer opens 60° before BDC, closes 60° after' : `Typical valve timing\nInlet opens ${s.m === 'p' ? 15 : 20}° before TDC, closes 35° after BDC\nExhaust opens 45° before BDC, closes 15° after TDC\n${s.m === 'p' ? 'Spark about 30° before TDC' : 'Fuel injection starts about 15° before TDC'}\nOverlap = ${s.m === 'p' ? 30 : 35}°`}\n\nBlue = inlet, dashed orange = exhaust.\nReal engines differ: follow the engine plate.`;
+  });
+  animCtl($('.ctl', el), el, dt => { a += dt * 90; api.go(); }, () => { a += 15; api.go(); });
+};
+
+/* L25, L37 engine trial */
+W.engine = el => setup(el, [Sel('st', 'Engine', '4', [['4', 'Four stroke'], ['2', 'Two stroke']]), Nn('d', 'Bore', 80, 'mm'), Nn('L', 'Stroke', 110, 'mm'), Nn('k', 'Cylinders', 1, ''), Nn('N', 'Speed', 1500, 'rpm'), Nn('pm', 'Indicated mean effective pressure', 6.5, 'bar'), Nn('T', 'Brake torque', 22, 'N·m'), Nn('mf', 'Fuel used', 1.1, 'kg/h'), Nn('cv', 'Calorific value', 43000, 'kJ/kg'), Nn('mw', 'Cooling water', 4.5, 'kg/min'), Nn('dt', 'Water temperature rise', 12, '°C'), Nn('me', 'Exhaust gas', 35, 'kg/h'), Nn('te', 'Exhaust above room', 320, '°C')], (s, box, out) => {
+  const n = s.N / (+s.st === 4 ? 2 : 1) / 60, ip = s.pm * 100 * PI / 4 * (s.d / 1e3) ** 2 * s.L / 1e3 * n * s.k, bp = 2 * PI * s.N * s.T / 60000, h = s.mf * s.cv / 3600, w = s.mw / 60 * 4.187 * s.dt, e = s.me / 3600 * 1.005 * s.te, u = h - bp - w - e, b = [['Brake power', bp, 'fb'], ['Cooling water', w, 'fo'], ['Exhaust', e, 'fg'], ['Unaccounted', u, 'fh']];
+  box.innerHTML = svg(460, 220, b.map((q, i) => text(110, 42 + i * 46, q[0], '', 'end') + rect(118, 22 + i * 46, 250 * Math.max(0, q[1]) / h, 30, q[2]) + text(124 + 250 * Math.max(0, q[1]) / h, 42 + i * 46, fmt(q[1] / h * 100, 1) + ' %', '', 'start')).join('') + text(230, 214, 'heat balance, % of heat supplied', 's'));
+  out.textContent = `IP = pm·L·A·n·k = ${fmt(ip, 2)} kW\nBP = 2πNT/60000 = ${fmt(bp, 2)} kW\nFP = IP − BP    = ${fmt(ip - bp, 2)} kW\n\nMechanical efficiency  ${fmt(bp / ip * 100, 1)} %\nHeat supplied          ${fmt(h, 2)} kW\nIndicated thermal η    ${fmt(ip / h * 100, 1)} %\nBrake thermal η        ${fmt(bp / h * 100, 1)} %\nBSFC                   ${fmt(s.mf / bp, 3)} kg/kWh${bp > ip ? '\n⚠ BP cannot exceed IP: check the readings.' : ''}${u < 0 ? '\n⚠ More heat leaves than enters: check the readings.' : ''}`;
+});
+
+/* L26 drilling and tool life */
+W.toollife = el => setup(el, [Sel('t', 'Tool', 'h', [['h', 'High speed steel (n 0.125)'], ['c', 'Cemented carbide (n 0.25)'], ['k', 'Ceramic (n 0.4)']]), R('V', 'Cutting speed', 35, 10, 400, 'm/min'), R('D', 'Drill Ø', 20, 2, 50, 'mm'), R('f', 'Feed', 0.2, 0.05, 0.6, 'mm/rev', 0.05), R('h', 'Hole depth', 40, 5, 150, 'mm')], (s, box, out) => {
+  const [n, C] = { h: [0.125, 70], c: [0.25, 300], k: [0.4, 900] }[s.t], T = Math.pow(C / s.V, 1 / n), N = 1000 * s.V / PI / s.D, A = 0.3 * s.D, v = lin(Math.max(5, s.V * 0.5), s.V * 1.6, 60);
+  const ym = Math.min(Math.max(T * 2.5, 5), 1e6); box.innerHTML = chart({ x: [v[0], v[60]], y: [0, ym], xl: 'cutting speed, m/min', yl: 'tool life, min', series: [{ p: v.map(x => [x, Math.min(Math.pow(C / x, 1 / n), ym * 1.2)]) }], pts: [[s.V, Math.min(T, ym)]] });
+  out.textContent = `TOOL LIFE (Taylor): V·Tⁿ = C\nn = ${n}, C = ${C} (example for steel)\nT = (C/V)^(1/n) = ${T > 1e4 ? 'over 10,000' : fmt(T, 1)} min\n\n10 % more speed leaves ${fmt(Math.pow(1.1, -1 / n) * 100, 0)} % of that life.\n\nDRILLING Ø${s.D} at ${s.V} m/min\nN = 1000V/(πD) = ${fmt(N, 0)} rpm\nPoint travel 0.3D = ${fmt(A, 1)} mm\nTime = (depth + 0.3D)/(f·N) = ${fmt((s.h + A) / s.f / N, 2)} min\n\nSpeeds above the tool's normal range give a\ntool life too short to use.`;
+});
+
+/* L27 crank and slotted link */
+W.quick = el => {
+  let a = -150; const api = setup(el, [R('r', 'Crank radius', 75, 30, 120, 'mm', 5), R('c', 'Centre distance', 200, 150, 260, 'mm', 10), R('L', 'Slotted link', 500, 350, 600, 'mm', 10), R('N', 'Crank speed', 30, 10, 80, 'rpm')], (s, box, out) => {
+    const r = Math.min(s.r, s.c * 0.85), k = 0.5, ox = 190, oy = 290, cy = oy - s.c * k, th = rad(-a), px = ox + r * k * Math.cos(th), py = cy - r * k * Math.sin(th), ph = Math.atan2(px - ox, oy - py), tx = ox + s.L * k * Math.sin(ph), ty = oy - s.L * k * Math.cos(ph), top = oy - s.L * k, al = 2 * deg(Math.acos(r / s.c)), st = 2 * s.L * r / s.c, w = 2 * PI * s.N / 60;
+    const cut = Math.sin(th) > -r / s.c; // pin above the tangent points
+    box.innerHTML = svg(460, 310, line(20, top + 8, 440, top + 8, 'd') + rect(tx - 10, top - 22, 170, 24, 'fb') + rect(tx + 150, top - 12, 14, 34, 'fo') + line(ox, oy, tx, ty, 'k') + `<line x1="${ox}" y1="${oy}" x2="${tx}" y2="${ty}" style="stroke:var(--ink);stroke-width:7;stroke-opacity:.25"/>` + circ(ox, cy, r * k, 'cl') + line(ox, cy, px, py, 'o') + circ(px, py, 7, 'fa') + circ(ox, cy, 5, 'fi') + circ(ox, oy, 6, 'fi') + line(tx, ty, tx, top) + text(ox + 14, oy + 6, 'pivot', 's', 'start') + text(360, 250, cut ? 'forward (cutting) stroke' : 'return (idle) stroke', cut ? 'bt' : 'ot'));
+    out.textContent = `cos(α/2) = r/c = ${fmt(r, 0)}/${s.c}\nα = ${fmt(al, 1)}° (return)\nβ = 360 − α = ${fmt(360 - al, 1)}° (cutting)\n\nCutting time : return time = ${fmt((360 - al) / al, 2)} : 1\nStroke = 2·L·r/c = ${fmt(st, 0)} mm\n\nMean cutting speed = stroke ÷ cutting time\n= ${fmt(st / 1000 * s.N * 360 / (360 - al), 1)} m/min\n\nA shorter crank gives a shorter stroke and\nbrings the ratio closer to 1.${r < s.r ? '\n⚠ Crank limited so that it stays above the pivot.' : ''}`;
+  });
+  animCtl($('.ctl', el), el, dt => { a += dt * api.st.N * 3; api.go(); }, () => { a += 15; api.go(); });
+};
+
+/* L28, L39 indexing and gear blank */
+const PLATES = { 'Brown & Sharpe 1': [15, 16, 17, 18, 19, 20], 'Brown & Sharpe 2': [21, 23, 27, 29, 31, 33], 'Brown & Sharpe 3': [37, 39, 41, 43, 47, 49] }, CHG = [24, 24, 28, 32, 40, 44, 48, 56, 64, 72, 86, 100];
+const gcd = (a, b) => b ? gcd(b, a % b) : a;
+function indexing(z) {                               // simple: whole turns + holes on a circle
+  const whole = Math.floor(40 / z), rem = 40 - whole * z; if (!rem) return { whole, txt: 'no plate needed' };
+  const g = gcd(rem, z), a = rem / g, b = z / g; for (const [p, cs] of Object.entries(PLATES)) for (const c of cs) if (c % b === 0) return { whole, holes: a * c / b, circle: c, plate: p }; return null;
+}
+function differential(z) {
+  let best = null; for (let d = 1; d <= 12 && !best; d++) for (const zz of [z + d, z - d]) { const ix = zz > 1 && indexing(zz); if (!ix) continue; const n = 40 * (zz - z), g = gcd(Math.abs(n), zz), a = Math.abs(n) / g, b = zz / g;
+    for (const D of CHG) for (const F of CHG) if (D !== F && D * b === F * a) { best = { zz, ix, tr: [D, F], sign: Math.sign(n), a, b }; break; } if (!best) for (const D of CHG) for (const E1 of CHG) for (const F of CHG) for (const G1 of CHG) { if (best || D >= E1 && D !== E1 || new Set([D, E1, F, G1]).size < 4) continue; if (D * E1 * b === F * G1 * a) best = { zz, ix, tr: [D, E1, F, G1], sign: Math.sign(n), a, b }; } if (best) break; } return best;
+}
+W.index = el => setup(el, [R('z', 'Divisions (teeth)', 28, 2, 127, ''), R('m', 'Module', 1.5, 1, 6, 'mm', 0.25), R('b', 'Helix angle (0 = spur)', 0, 0, 45, '°')], (s, box, out) => {
+  const z = s.z, ix = indexing(z), dx = ix ? null : differential(z), C = ix || (dx && dx.ix), k = 120; let g = circ(150, 150, k + 14, 'fg'); const tx = q => q.holes ? `${q.whole ? q.whole + ' turn' + (q.whole > 1 ? 's' : '') + ' + ' : ''}${q.holes} holes on the ${q.circle} circle (${q.plate})` : `${q.whole} full turn${q.whole > 1 ? 's' : ''}, no plate needed`;
+  if (C && C.circle) { for (let i = 0; i < C.circle; i++) { const a = 2 * PI * i / C.circle - PI / 2; g += circ(150 + k * Math.cos(a), 150 + k * Math.sin(a), i === 0 || i === C.holes ? 6 : 3, i === 0 || i === C.holes ? 'fa' : 'k'); } const a0 = -PI / 2, a1 = 2 * PI * C.holes / C.circle - PI / 2; g += line(150, 150, 150 + k * Math.cos(a0), 150 + k * Math.sin(a0), 'o') + line(150, 150, 150 + k * Math.cos(a1), 150 + k * Math.sin(a1), 'o') + text(380, 200, C.holes + ' spaces on the', '') + text(380, 220, C.circle + '-hole circle', 'ot'); } else g += text(150, 155, 'full turns only');
+  const be = rad(s.b), d = s.m * z / Math.cos(be), zv = z / Math.cos(be) ** 3, cut = zv >= 135 ? 1 : zv >= 55 ? 2 : zv >= 35 ? 3 : zv >= 26 ? 4 : zv >= 21 ? 5 : zv >= 17 ? 6 : zv >= 14 ? 7 : 8, ld = PI * d / Math.tan(be);
+  box.innerHTML = svg(460, 300, g + text(380, 60, z + ' divisions', 'bt') + text(380, 82, '360/' + z + ' = ' + fmt(360 / z, 3) + '°', 's') + text(380, 130, 'crank turns', '') + text(380, 152, '40/' + z, 'ot'));
+  out.textContent = `Crank movement = 40/${z}\n${ix ? `SIMPLE INDEXING\n${tx(ix)}` : dx ? `Simple indexing is not possible.\nDIFFERENTIAL INDEXING, choose Z′ = ${dx.zz}\nCrank: ${tx(dx.ix)}\nGear ratio = 40(Z′ − Z)/Z′ = ${dx.sign < 0 ? '−' : ''}${dx.a}/${dx.b}\nChange gears: drivers ${dx.tr.length === 2 ? dx.tr[0] + ', driven ' + dx.tr[1] : dx.tr[0] + ' × ' + dx.tr[1] + ', driven ' + dx.tr[2] + ' × ' + dx.tr[3]}\nPlate turns ${dx.sign > 0 ? 'the same way as' : 'opposite to'} the crank` : 'Not found with this gear set.'}\n\nGEAR BLANK, module ${s.m}\nBlank Ø = ${s.b ? 'm·z/cos β + 2m' : 'm(z + 2)'} = ${fmt(d + 2 * s.m, 2)} mm\nDepth of cut = 2.25m = ${fmt(2.25 * s.m, 2)} mm\nInvolute cutter No. ${z < 12 ? '— (below 12 teeth)' : cut}${s.b ? `  (virtual teeth ${fmt(zv, 1)})\nSwivel table to ${s.b}°\nLead of helix = πd/tan β = ${fmt(ld, 1)} mm` : ''}`;
+});
+
+/* L29 unconventional process chooser */
+W.unconv = el => setup(el, [Sel('mat', 'Work material', 'hs', [['hs', 'Hardened steel'], ['gl', 'Glass or ceramic'], ['ti', 'Titanium sheet'], ['pl', 'Plastic, rubber, food']]), Sel('job', 'Job', 'cav', [['cav', 'Blind cavity or die'], ['cut', 'Cut a profile through'], ['hole', 'Tiny deep hole'], ['thick', 'Cut thick plate fast']])], (s, box, out) => {
+  const P = { 'Abrasive jet (AJM)': [0, 1, 0, 1, 0, 1, 1, 0], 'Water jet (WJM / AWJM)': [1, 1, 1, 2, 0, 2, 0, 2], 'Ultrasonic (USM)': [0, 2, 0, 0, 2, 0, 1, 0], 'EDM (die sinking)': [2, 0, 1, 0, 2, 0, 2, 0], 'Wire cut EDM': [2, 0, 2, 0, 0, 2, 0, 1], 'Laser beam (LBM)': [1, 1, 1, 1, 0, 2, 2, 0], 'Electron beam (EBM)': [1, 1, 1, 0, 0, 1, 2, 0], 'Plasma arc (PAM)': [1, 0, 1, 0, 0, 1, 0, 2] }, mi = ['hs', 'gl', 'ti', 'pl'].indexOf(s.mat), ji = 4 + ['cav', 'cut', 'hole', 'thick'].indexOf(s.job), q = Object.entries(P).map(([n, v]) => [n, v[mi], v[ji], v[mi] && v[ji] ? v[mi] + v[ji] : 0]).sort((a, b) => b[3] - a[3]);
+  box.innerHTML = svg(460, 300, q.map((r, i) => text(190, 30 + i * 34, r[0], r[3] ? '' : 's', 'end') + rect(200, 14 + i * 34, r[3] * 36, 22, r[3] === 4 ? 'fb' : 'fo') + text(206 + r[3] * 36, 30 + i * 34, r[3] === 4 ? 'good choice' : r[3] === 3 ? 'possible' : r[3] ? 'limited' : r[1] ? 'wrong kind of job' : 'unsuitable material', r[3] ? '' : 's', 'start')).join(''));
+  const b = q[0], why = { 'Abrasive jet (AJM)': 'Good on brittle, heat-sensitive parts; slow.', 'Water jet (WJM / AWJM)': 'No heat. Add abrasive for metal and glass.', 'Ultrasonic (USM)': 'Works best on hard, brittle material.', 'EDM (die sinking)': 'Work must conduct electricity; hardness does not matter.', 'Wire cut EDM': 'Accurate profiles in any conducting material.', 'Laser beam (LBM)': 'Very small holes and thin sheet; no tool wear.', 'Electron beam (EBM)': 'Very fine holes, but needs a vacuum.', 'Plasma arc (PAM)': 'Fast on thick conducting plate; rough edge.' };
+  out.textContent = b[3] ? `Best match: ${b[0]}\n${why[b[0]]}\n\nAsk these questions in order:\n1 Does the work conduct electricity?\n2 Is it brittle or ductile?\n3 Can it stand heat?\n4 What finish and tolerance are needed?\n5 What will it cost per part?\n\nA simplified guide for learning, not a\nprocess sheet.` : 'None of these processes suits the pair well.\nTry another job or material.';
+});
+
+/* L30 lathe choice by quantity */
+W.batch = el => setup(el, [R('q', 'Quantity', 200, 1, 5000, ''), R('a', 'Centre lathe: time per piece', 12, 2, 30, 'min'), R('b', 'Capstan: time per piece', 4, 0.5, 15, 'min', 0.5), R('c', 'Automatic: time per piece', 0.8, 0.1, 5, 'min', 0.1), R('sb', 'Capstan set-up', 120, 10, 400, 'min', 10), R('sc', 'Automatic set-up', 600, 60, 1500, 'min', 20)], (s, box, out) => {
+  const r = [4, 5, 9], M = [['Centre lathe', 10, s.a, r[0]], ['Capstan lathe', s.sb, s.b, r[1]], ['Automatic lathe', s.sc, s.c, r[2]]], cost = (m, q) => (m[1] / q + m[2]) * m[3], x = []; for (let e = 0; e <= 3.7; e += 0.05) x.push(Math.pow(10, e)); const all = M.map(m => cost(m, s.q)), bi = all.indexOf(Math.min(...all)), be = (a, b) => (b[1] * b[3] - a[1] * a[3]) / (a[2] * a[3] - b[2] * b[3]);
+  box.innerHTML = chart({ x: [1, 5000], logx: 1, y: [1, 10000], logy: 1, xl: 'quantity', yl: 'cost per piece, ₹', series: M.map((m, i) => ({ p: x.map(q => [q, cost(m, q)]), c: ['d', 'b', 'o'][i] })), pts: [[s.q, all[bi]]] }) + '<div class="legend"><span><i style="background:var(--soft)"></i>centre lathe</span><span><i style="background:var(--pri)"></i>capstan</span><span><i style="background:var(--acc)"></i>automatic</span></div>';
+  const b1 = be(M[0], M[1]), b2 = be(M[1], M[2]); out.textContent = `Example rates: ₹ 4, 5 and 9 per minute\n\nCost per piece for ${s.q}\n${M.map((m, i) => `  ${m[0].padEnd(16)} ₹ ${fmt(all[i])}`).join('\n')}\n\nCheapest: ${M[bi][0]}\n\nBreak-even quantity\n  centre → capstan    ${b1 > 0 ? fmt(b1, 0) : '—'}\n  capstan → automatic ${b2 > 0 ? fmt(b2, 0) : '—'}\n\nSet-up time is shared by the whole batch, so\nthe right machine depends on quantity.`;
+});
+
+/* L31 DC circuit and motor */
+W.dc = el => setup(el, [{ k: 'm', t: 'seg', v: 'c', o: [['c', 'Series–parallel circuit'], ['d', 'DC shunt motor']] }, R('V', 'Supply', 12, 1, 240, 'V'), R('r1', 'R₁ (series)', 4, 0, 50, 'Ω'), R('r2', 'R₂', 3, 1, 50, 'Ω'), R('r3', 'R₃ (parallel with R₂)', 6, 1, 50, 'Ω'), R('ra', 'Armature resistance', 0.5, 0.1, 3, 'Ω', 0.1), R('il', 'Armature current', 20, 1, 80, 'A'), R('fx', 'Field flux', 100, 50, 120, '%', 5)], (s, box, out) => {
+  show(s, { V: 'c', r1: 'c', r2: 'c', r3: 'c', ra: 'd', il: 'd', fx: 'd' }, s.m);
+  if (s.m === 'c') {
+    const rp = s.r2 * s.r3 / (s.r2 + s.r3), Rt = s.r1 + rp, I = s.V / Rt, vp = I * rp, R_ = (x, y, w, h, t, c) => rect(x, y, w, h, 'fb') + text(x + w / 2, y - 8, t, c || 'bt');
+    box.innerHTML = svg(460, 260, `<path class="k" d="M60 120 V50 H130 M200 50 H270 M270 50 V30 H300 M370 30 H400 V50 M270 50 V110 H300 M370 110 H400 V50 M400 50 H430 V210 H60 V140"/>` + line(44, 120, 76, 120, 'k') + line(52, 140, 68, 140, 'k') + text(34, 135, s.V + ' V', 'ot', 'end').replace('x="34"', 'x="42"') + R_(130, 39, 70, 22, 'R₁ ' + s.r1 + ' Ω') + R_(300, 19, 70, 22, '').replace('<text', '<text') + text(335, 58, 'R₂ ' + s.r2 + ' Ω', 'bt') + rect(300, 99, 70, 22, 'fb') + text(335, 138, 'R₃ ' + s.r3 + ' Ω', 'bt') + vec(90, 50, 115, 50, 'o') + text(100, 40, fmt(I) + ' A', 'ot'));
+    out.textContent = `Parallel pair: R₂R₃/(R₂ + R₃) = ${fmt(rp, 3)} Ω\nTotal R = R₁ + that = ${fmt(Rt, 3)} Ω\nTotal I = V/R = ${fmt(I, 3)} A\n\nVoltage across R₁ = ${fmt(I * s.r1, 3)} V\nVoltage across the pair = ${fmt(vp, 3)} V\nI₂ = ${fmt(vp / s.r2, 3)} A   I₃ = ${fmt(vp / s.r3, 3)} A\n\nKirchhoff check\nI₂ + I₃ = ${fmt(vp / s.r2 + vp / s.r3, 3)} A = total I\nV₁ + V pair = ${fmt(I * s.r1 + vp, 3)} V = supply\n\nPower = V·I = ${fmt(s.V * I)} W`;
+  } else {
+    const V = 220, Eb = V - s.il * s.ra, N = 1500 * (Eb / 219.5) / (s.fx / 100), Ist = V / s.ra, T = Eb * s.il / (2 * PI * N / 60);
+    box.innerHTML = chart({ x: [0, 80], y: [0, 3200], xl: 'armature current, A', yl: 'speed, rpm', series: [{ p: lin(0, 80, 20).map(i => [i, 1500 * ((V - i * s.ra) / 219.5) / (s.fx / 100)]) }], pts: [[s.il, N]] });
+    out.textContent = `220 V shunt motor, about 1500 rpm at no load\n\nBack emf Eb = V − Ia·Ra = ${fmt(Eb)} V\nSpeed N ∝ Eb/Φ = ${fmt(N, 0)} rpm\nTorque = Eb·Ia/ω = ${fmt(T, 1)} N·m (before friction)\n\nSTARTING: speed 0, so Eb = 0\nI = V/Ra = ${fmt(Ist, 0)} A\nThat is why a starter adds resistance first.\n\nWeakening the field raises the speed.\n⚠ If the field opens fully, the motor overspeeds.`;
+  }
+});
+
+/* L32 AC wave, transformer, induction motor */
+W.ac = el => setup(el, [{ k: 'm', t: 'seg', v: 'w', o: [['w', 'Sine wave and power factor'], ['t', 'Transformer'], ['i', 'Induction motor']] }, R('V', 'RMS voltage', 230, 10, 440, 'V', 5), R('I', 'RMS current', 5, 1, 50, 'A'), R('ph', 'Current lags by', 30, 0, 90, '°'), R('f', 'Frequency', 50, 5, 100, 'Hz'), R('n1', 'Primary turns', 500, 50, 2000, '', 10), R('n2', 'Secondary turns', 100, 10, 2000, '', 10), Sel('p', 'Poles', '4', ['2', '4', '6', '8']), R('sl', 'Slip', 4, 0.5, 15, '%', 0.5)], (s, box, out) => {
+  show(s, { V: 'wt', I: 'w', ph: 'w', f: 'wi', n1: 't', n2: 't', p: 'i', sl: 'i' }, s.m);
+  if (s.m === 'w') { const T = 1000 / s.f, vm = s.V * Math.SQRT2, w = lin(0, 2 * T, 160), pf = Math.cos(rad(s.ph)); box.innerHTML = chart({ x: [0, 2 * T], y: [-1.15, 1.15], xl: 'time, ms', yl: 'part of peak value', series: [{ p: w.map(t => [t, Math.sin(2 * PI * t / T)]) }, { p: w.map(t => [t, 0.75 * Math.sin(2 * PI * t / T - rad(s.ph))]), c: 'o', dash: 1 }, { p: [[0, 0], [2 * T, 0]], c: 'd' }] }) + '<div class="legend"><span><i style="background:var(--pri)"></i>voltage</span><span><i style="background:var(--acc)"></i>current (dashed)</span></div>'; out.textContent = `Peak voltage = RMS × √2 = ${fmt(vm, 1)} V\nAverage (half cycle) = 0.637 × peak = ${fmt(0.637 * vm, 1)} V\nTime period T = 1/f = ${fmt(T, 2)} ms\n\nPower factor = cos φ = ${fmt(pf, 3)}\nApparent power VI     = ${fmt(s.V * s.I, 0)} VA\nReal power VI·cos φ   = ${fmt(s.V * s.I * pf, 0)} W\nReactive VI·sin φ     = ${fmt(s.V * s.I * Math.sin(rad(s.ph)), 0)} VAr`; }
+  else if (s.m === 't') { const v2 = s.V * s.n2 / s.n1, c = (x, n, l) => Array.from({ length: Math.min(12, Math.max(3, Math.round(n / 100))) }, (_, i) => line(x - 14, 70 + i * 11, x + 34, 76 + i * 11, l)).join(''); box.innerHTML = svg(460, 260, rect(130, 30, 200, 190, 'fh') + `<rect x="160" y="60" width="140" height="130" style="fill:var(--card);stroke:var(--ink)"/>` + c(135, s.n1, 'b') + c(305, s.n2, 'o') + text(80, 130, fmt(s.V, 0) + ' V', 'bt') + text(400, 130, fmt(v2, 1) + ' V', 'ot') + text(230, 245, 'laminated steel core', 's')); out.textContent = `V₂ = V₁ × N₂/N₁ = ${fmt(v2, 1)} V\n${s.n2 > s.n1 ? 'Step-up' : s.n2 < s.n1 ? 'Step-down' : 'Isolation (1 : 1)'} transformer\nCurrent ratio I₂/I₁ = N₁/N₂ = ${fmt(s.n1 / s.n2, 3)}\n\nEMF equation: E = 4.44·f·N·Φm\nΦm at 50 Hz = ${fmt(s.V / (4.44 * 50 * s.n1) * 1000, 3)} mWb\n\nLosses: iron (steady) and copper (∝ I²).\nBest efficiency when the two are equal.\nOn DC there is no changing flux and no output;\nthe primary would overheat.`; }
+  else { const Ns = 120 * s.f / s.p, N = Ns * (1 - s.sl / 100), sm = 0.2, tq = x => 2 / ((x / sm) + (sm / Math.max(x, 1e-6))); box.innerHTML = chart({ x: [0, Ns], y: [0, 1.1], xl: 'rotor speed, rpm', yl: 'torque ÷ maximum (typical)', series: [{ p: lin(0, Ns, 100).map(n => [n, tq(1 - n / Ns)]) }], pts: [[N, tq(s.sl / 100)]] }); out.textContent = `Synchronous speed Ns = 120f/P = ${fmt(Ns, 0)} rpm\nRotor speed = Ns(1 − s) = ${fmt(N, 0)} rpm\nRotor frequency = s·f = ${fmt(s.sl / 100 * s.f, 2)} Hz\n\nAt zero slip no voltage is induced in the rotor,\nso there is no torque: the rotor must lag.\n\nChange f (a VFD does this) and the whole\nspeed range moves with it.`; }
+});
+
+/* L33 stepper */
+W.stepper = el => {
+  let k = 0; const api = setup(el, [{ k: 'm', t: 'seg', v: 'f', o: [['f', 'Full step'], ['h', 'Half step']] }, { k: 'd', t: 'seg', v: '1', o: [['1', 'Forward'], ['-1', 'Reverse']] }, Sel('sa', 'Real motor step angle', '1.8', [['0.9', '0.9°'], ['1.8', '1.8°'], ['7.5', '7.5°'], ['15', '15°']]), R('hz', 'Pulse rate', 400, 10, 3000, 'pulses/s', 10)], (s, box, out) => {
+    const h = s.m === 'h', n = h ? 8 : 4, i = ((k % n) + n) % n, on = h ? [[0], [0, 1], [1], [1, 2], [2], [2, 3], [3], [3, 0]][i] : [[0], [1], [2], [3]][i], ang = (h ? 45 : 90) * k, P = ['A', 'B', 'C', 'D']; let g = circ(170, 150, 130, 'fg') + `<circle cx="170" cy="150" r="78" style="fill:var(--card);stroke:var(--ink)"/>`;
+    P.forEach((p, j) => { const a = rad(90 * j - 90), x = 170 + 100 * Math.cos(a), y = 150 + 100 * Math.sin(a); g += rect(x - 20, y - 20, 40, 40, on.includes(j) ? 'fo' : 'fg') + text(x, y + 5, p + (on.includes(j) ? ' on' : ''), on.includes(j) ? 'ot' : ''); });
+    g += `<g transform="rotate(${ang} 170 150)"><rect class="fb" x="154" y="82" width="32" height="136"/><text x="170" y="104" text-anchor="middle" class="bt">N</text><text x="170" y="208" text-anchor="middle" class="bt">S</text></g>` + circ(170, 150, 7, 'fi') + text(385, 40, 'step', 's') + text(425, 40, 'ABCD', 's');
+    const seq = h ? ['1000', '1100', '0100', '0110', '0010', '0011', '0001', '1001'] : ['1000', '0100', '0010', '0001']; seq.forEach((q, j) => g += text(385, 66 + j * 24, j + 1, j === i ? 'ot' : '') + text(425, 66 + j * 24, q, j === i ? 'ot' : '')); box.innerHTML = svg(460, 300, g);
+    const sa = +s.sa / (h ? 2 : 1); out.textContent = `Model motor: 4 phases, ${h ? 45 : 90}° per pulse\nPulses sent: ${k}   position: ${fmt(ang, 0)}°\n\nREAL MOTOR\nStep angle = ${sa}°${h ? ' (halved by half stepping)' : ''}\nSteps per revolution = 360/${sa} = ${fmt(360 / sa, 0)}\nSpeed = ${s.hz} × ${sa}/360 × 60 = ${fmt(s.hz * sa / 6, 1)} rpm\n\nPosition comes from counting pulses: no sensor.\nToo fast or too much load and it misses steps\nwithout telling the controller.`;
+  }); animCtl($('.ctl', el), el, dt => { api.acc = (api.acc || 0) + dt; if (api.acc > 0.45) { api.acc = 0; k += +api.st.d; api.go(); } }, () => { k += +api.st.d; api.go(); });
+};
+
+/* L34 rectifier */
+W.rect = el => setup(el, [{ k: 'm', t: 'seg', v: 'b', o: [['h', 'Half wave'], ['c', 'Centre tap full wave'], ['b', 'Bridge']] }, R('V', 'Secondary RMS (each half for centre tap)', 12, 3, 30, 'V'), R('C', 'Filter capacitor', 0, 0, 4700, 'µF', 100), R('Rl', 'Load', 100, 10, 1000, 'Ω', 10), { k: 'reg', t: 'chk', l: '7805 regulator', v: false }], (s, box, out) => {
+  const dr = s.m === 'b' ? 1.4 : 0.7, vm = s.V * Math.SQRT2, f = 50, th = lin(0, 60, 600), src = t => { const v = vm * Math.sin(2 * PI * f * t / 1000); return Math.max(0, (s.m === 'h' ? v : Math.abs(v)) - dr); }, o = []; let vc = 0; const tau = s.Rl * s.C * 1e-6 * 1000;
+  th.forEach((t, i) => { const v = src(t); if (s.C) { vc = Math.max(v, vc * Math.exp(-(i ? th[1] : 0) / tau)); o.push([t, vc]); } else o.push([t, v]); });
+  const tail = o.filter(q => q[0] >= 20), av = tail.reduce((a, q) => a + q[1], 0) / tail.length, mn = Math.min(...tail.map(q => q[1])), mx = Math.max(...tail.map(q => q[1])), ok = mn >= 7;
+  box.innerHTML = chart({ x: [0, 60], y: [0, vm * 1.15], xl: 'time, ms', yl: 'output, V', series: [{ p: th.map(t => [t, src(t)]), c: 'd' }, { p: o }].concat(s.reg ? [{ p: o.map(q => [q[0], Math.min(5, Math.max(0, q[1] - 2))]), c: 'o' }] : []) });
+  out.textContent = `Peak = ${s.V} × √2 = ${fmt(vm, 1)} V, less ${dr} V in diode${s.m === 'b' ? 's' : ''}\nAverage output = ${fmt(av, 2)} V\nRipple (peak to peak) = ${fmt(mx - mn, 2)} V at ${s.m === 'h' ? 50 : 100} Hz\nDiodes used: ${{ h: 1, c: 2, b: 4 }[s.m]}\nPeak inverse voltage ≈ ${fmt(s.m === 'c' ? 2 * vm : s.m === 'h' && s.C ? 2 * vm : vm, 1)} V\n\nIdeal, no filter: Vdc = ${s.m === 'h' ? 'Vm/π' : '2Vm/π'} = ${fmt(vm * (s.m === 'h' ? 1 : 2) / PI, 2)} V${s.reg ? `\n\n7805: ${ok ? 'steady 5 V (orange line)' : '⚠ input falls below 7 V, so the output dips.\nAdd capacitance or voltage.'}\nHeat in the 7805 ≈ ${fmt(Math.max(0, av - 5) * 5 / s.Rl, 2)} W` : ''}`;
+});
+
+/* L35, L38 gates and ladder */
+W.logic = el => {
+  let run = false, A = 0, B = 0, st = 0, sp = 0, ol = 0; lab(el); const c = div(el, 'ctl'), row = div(el, 'row'), b1 = div(row), b2 = div(row);
+  const G = { AND: (a, b) => a & b, OR: (a, b) => a | b, NAND: (a, b) => 1 - (a & b), NOR: (a, b) => 1 - (a | b), 'EX-OR': (a, b) => a ^ b, 'EX-NOR': (a, b) => 1 - (a ^ b), 'NOT A': a => 1 - a }, X = { AND: 'A·B', OR: 'A + B', NAND: "(A·B)'", NOR: "(A + B)'", 'EX-OR': "A·B' + A'·B", 'EX-NOR': "A·B + A'·B'", 'NOT A': "A'" };
+  const draw = () => {
+    if (st && !sp && !ol) run = true; if (sp || ol) run = false;
+    c.innerHTML = [['A', A, 'Input A = ' + A], ['B', B, 'Input B = ' + B], ['st', st, st ? 'START held' : 'Hold START'], ['sp', sp, sp ? 'STOP held' : 'Hold STOP'], ['ol', ol, ol ? 'Overload tripped' : 'Trip overload']].map(q => `<button data-k="${q[0]}" class="${q[1] ? 'on' : ''}">${q[2]}</button>`).join('');
+    b1.innerHTML = '<table><tr><th>Gate</th><th>Expression</th><th>Output now</th><th>Output for AB = 00, 01, 10, 11</th></tr>' + Object.keys(G).map(g => `<tr><td><b>${g}</b></td><td>${X[g]}</td><td><b>${G[g](A, B)}</b></td><td class="mono">${[[0, 0], [0, 1], [1, 0], [1, 1]].map(v => G[g](...v)).join(', ')}</td></tr>`).join('') + '</table>';
+    const w = on => on ? 'stroke:var(--acc);stroke-width:5' : 'stroke:var(--ink);stroke-width:2', L = (x1, y1, x2, y2, on) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" style="${w(on)}"/>`, ct = (x, y, nc, on, t) => L(x - 8, y - 14, x - 8, y + 14) + L(x + 8, y - 14, x + 8, y + 14) + (nc ? L(x - 12, y + 14, x + 12, y - 14) : '') + text(x, y - 20, t, on ? 'ot' : ''), n1 = !sp, n2 = n1 && !ol, n3 = n2 && (st || run);
+    b2.innerHTML = svg(460, 260, L(20, 20, 20, 230, true) + L(440, 20, 440, 230) + L(20, 80, 82, 80, true) + ct(90, 80, 1, n1, 'STOP') + L(98, 80, 162, 80, n1) + ct(170, 80, 1, n2, 'OL') + L(178, 80, 262, 80, n2) + ct(270, 80, 0, st, 'START') + L(278, 80, 372, 80, n3) + L(225, 80, 225, 135, n2) + L(225, 135, 262, 135, n2) + ct(270, 135, 0, run, 'M (seal-in)') + L(278, 135, 320, 135, n3) + L(320, 135, 320, 80, n3) + circ(390, 80, 18, run ? 'fo' : 'k') + text(390, 85, 'M') + L(408, 80, 440, 80, run) + L(20, 200, 162, 200, true) + ct(170, 200, 0, run, 'M') + L(178, 200, 372, 200, run) + circ(390, 200, 18, run ? 'fo' : 'k') + text(390, 205, 'L') + L(408, 200, 440, 200, run) + text(230, 250, run ? 'Motor RUNNING, lamp on' : 'Motor stopped', run ? 'ot' : ''));
+  };
+  c.onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k; if (k === 'A') A ^= 1; else if (k === 'B') B ^= 1; else if (k === 'st') st ^= 1; else if (k === 'sp') sp ^= 1; else ol ^= 1; draw(); };
+  div(el, 'hint', 'Start the motor: hold START, then release it. The seal-in contact M keeps the coil on. Thick orange lines carry current. Here STOP and OL are drawn as normally closed contacts, as in a wired starter; a PLC program depends on how the push button is wired.'); draw();
+};
+
+/* L36 fits */
+W.fit = el => setup(el, [Sel('p', 'Fit for Ø25 (18–30 mm range)', 'H7/g6', Object.keys({ 'H8/f7': 1, 'H7/g6': 1, 'H7/h6': 1, 'H7/k6': 1, 'H7/p6': 1 })), Nn('d', 'Basic size', 25, 'mm')], (s, box, out) => {
+  const F = { 'H8/f7': [33, 0, -20, -41, 'running fit: shafts in plain bearings'], 'H7/g6': [21, 0, -7, -20, 'sliding fit: spigots, slides'], 'H7/h6': [21, 0, 0, -13, 'locational fit: easy assembly by hand'], 'H7/k6': [21, 0, 15, 2, 'light keying fit: couplings, gears with keys'], 'H7/p6': [21, 0, 35, 22, 'press fit: bushes, fixed parts'] }[s.p], [ES, EI, es, ei, use] = F, mx = ES - ei, mn = EI - es, ty = mn >= 0 ? 'CLEARANCE' : mx <= 0 ? 'INTERFERENCE' : 'TRANSITION', y = v => 150 - v * 2.2;
+  box.innerHTML = svg(460, 290, line(20, 150, 440, 150, 'k') + text(24, 142, 'zero line = basic size', 's', 'start') + rect(170, y(ES), 80, (ES - EI) * 2.2, 'fb') + text(210, y(ES) - 8, 'hole', 'bt') + rect(280, y(es), 80, (es - ei) * 2.2, 'fo') + text(320, es > 10 ? y(es) - 8 : y(ei) + 18, 'shaft', 'ot') + text(400, y(es) + 4, (es > 0 ? '+' : '') + es, 's') + text(400, y(ei) + 12, (ei > 0 ? '+' : '') + ei, 's') + text(140, y(ES) + 4, '+' + ES, 's') + text(230, 280, 'deviations in micrometres (0.001 mm)', 's'));
+  const z = v => fmt(s.d + v / 1000, 3); out.textContent = `Ø${s.d} ${s.p}: ${ty} FIT\n${use}\n\nHole  ${z(ES)} / ${z(EI)} mm   tolerance ${ES - EI} µm\nShaft ${z(es)} / ${z(ei)} mm   tolerance ${es - ei} µm\n\nLargest hole − smallest shaft = ${mx} µm\nSmallest hole − largest shaft = ${mn} µm\n${ty === 'TRANSITION' ? 'It may come out either way.' : ty === 'CLEARANCE' ? 'Always loose.' : 'Always tight.'}${s.d <= 18 || s.d > 30 ? '\n\n⚠ These deviations hold only for sizes over 18\nand up to 30 mm. Use a table for other sizes.' : ''}`;
+});
+
+/* record calculators for the Semester IV practicals */
+function recordLab(el, names, calc) {
+  return setup(el, [Sel('e', 'Experiment', names[0][0], names)].concat('abcdgh'.split('').map(k => Nn(k, k, 1, ''))), (s, box, out) => {
+    const E = calc(s)[s.e], f = E[E.length - 1];
+    if (el._e !== s.e) { el._e = s.e; 'abcdgh'.split('').forEach((k, i) => { const l = s._el[k].parentElement, q = i < E.length - 1 ? E[i] : null; l.style.display = q ? '' : 'none'; if (q) { l.firstChild.textContent = q[0] + ' '; s._el[k].value = q[1]; s[k] = q[1]; } }); }
+    box.innerHTML = '<p style="margin:0"><b>Type your own readings above.</b> The sample values are invented, only to show the arithmetic. Work it out by hand first, then check here.</p>'; out.textContent = f();
+  });
+}
+W.rectherm = el => recordLab(el, [['v', 'Redwood viscosity'], ['m', 'Morse test (4 cylinders)'], ['c', 'Compressor volumetric efficiency'], ['k', 'Thermal conductivity, guarded plate'], ['r', 'Refrigerator COP']], s => ({
+  v: [['Time for 50 cc, s', 120], ['Oil density, kg/m³', 880], () => { const n = s.a < 100 ? 0.26 * s.a - 179 / s.a : 0.247 * s.a - 50 / s.a; return `${s.a < 100 ? 'ν = 0.26t − 179/t  (34 to 100 s)' : 'ν = 0.247t − 50/t  (above 100 s)'}\nKinematic viscosity = ${fmt(n, 2)} cSt (mm²/s)\nAbsolute viscosity  = ν·ρ = ${fmt(n * s.b / 1e6, 5)} N·s/m²\n                    = ${fmt(n * s.b / 1000, 2)} cP${s.a < 34 ? '\n⚠ Below 34 s the formula does not apply.' : ''}\n\nUse the constants given in your own laboratory\nmanual if they differ.`; }],
+  m: [['BP, all four firing, kW', 20], ['BP, cylinder 1 cut, kW', 13.6], ['BP, 2 cut, kW', 13.4], ['BP, 3 cut, kW', 13.5], ['BP, 4 cut, kW', 13.7], () => { const i = [s.b, s.c, s.d, s.g].map(x => s.a - x), I = i.reduce((p, q) => p + q, 0); return `IP of each cylinder = BP − BP with it cut\n${i.map((x, k) => `  IP${k + 1} = ${fmt(x)} kW`).join('\n')}\nTotal IP = ${fmt(I)} kW\nFP = ${fmt(I - s.a)} kW\nMechanical efficiency = ${fmt(s.a / I * 100, 1)} %\n\nSpeed must return to the same value before\neach reading.`; }],
+  c: [['Orifice Ø, mm', 15], ['Water manometer, mm', 60], ['Orifice Cd', 0.62], ['Cylinder Ø, mm', 100], ['Stroke, mm', 90], ['Speed, rpm', 400], () => { const ra = 1.16, h = s.b / 1000 * 1000 / ra, Va = s.c * PI / 4 * (s.a / 1e3) ** 2 * Math.sqrt(2 * G * h), Vs = PI / 4 * (s.d / 1e3) ** 2 * s.g / 1e3 * s.h / 60; return `Head of air = h·ρw/ρa = ${fmt(h, 2)} m  (ρa 1.16 at 31 °C)\nActual volume = Cd·A·√(2gH) = ${fmt(Va * 60, 4)} m³/min\nSwept volume (single acting) = ${fmt(Vs * 60, 4)} m³/min\nVolumetric efficiency = ${fmt(Va / Vs * 100, 1)} %${Va > Vs ? '\n⚠ Above 100 %: recheck the readings.' : ''}`; }],
+  k: [['Heater power, W', 30], ['Plate Ø, mm', 180], ['Thickness of one specimen, mm', 12], ['Hot plate, °C', 75], ['Cold plate, °C', 45], () => { const A = PI / 4 * (s.b / 1e3) ** 2; return `Area = ${fmt(A, 5)} m²\nHeat through one specimen = half the power\n  q = ${fmt(s.a / 2)} W\nk = q·x/(A·ΔT) = ${fmt(s.a / 2 * s.c / 1e3 / A / (s.d - s.g), 3)} W/mK\n\nWait for steady state: readings that do not\nchange for about 30 minutes.`; }],
+  r: [['Water in evaporator tank, kg', 10], ['Temperature fall, °C', 8], ['Time taken, min', 15], ['Compressor input, kW', 0.2], () => { const q = s.a * 4.187 * s.b / (s.c * 60); return `Refrigerating effect = m·Cp·ΔT/time\n  = ${fmt(q, 3)} kW = ${fmt(q / 3.517, 3)} tonnes\nActual COP = effect/compressor input\n  = ${fmt(q / s.d, 2)}`; }]
+}));
+W.recelec = el => recordLab(el, [['o', "Ohm's law"], ['d', 'DC shunt motor, brake test'], ['i', 'Induction motor, brake test (3 phase)'], ['p', '1 phase motor, brake test'], ['r', 'LED series resistor'], ['s', 'Stepper motor speed']], s => ({
+  o: [['Voltmeter, V', 6], ['Ammeter, A', 0.12], () => `R = V/I = ${fmt(s.a / s.b, 1)} Ω\nPower = V·I = ${fmt(s.a * s.b, 3)} W\n\nPlot V against I: a straight line through the\norigin, with slope R.`],
+  d: [['Supply, V', 220], ['Line current, A', 12], ['Spring balance S₁, kg', 12], ['Spring balance S₂, kg', 2], ['Brake drum radius, m', 0.15], ['Speed, rpm', 1440], () => br(s, s.a * s.b, 'V·I')],
+  i: [['Line voltage, V', 415], ['Wattmeter total, W', 2600], ['S₁, kg', 11], ['S₂, kg', 1.5], ['Brake drum radius, m', 0.15], ['Speed, rpm', 1440], () => br(s, s.b, 'W₁ + W₂') + `\nSlip (4 poles, 50 Hz) = ${fmt((1500 - s.h) / 15, 2)} %`],
+  p: [['Wattmeter, W', 900], ['Line current, A', 5.2], ['S₁, kg', 5], ['S₂, kg', 1], ['Brake drum radius, m', 0.1], ['Speed, rpm', 1440], () => br(s, s.a, 'wattmeter') + `\nPower factor = W/(230·I) = ${fmt(s.a / 230 / s.b, 2)}`],
+  r: [['Supply, V', 5], ['LED forward voltage, V', 2], ['LED current, mA', 15], () => { const R0 = (s.a - s.b) / s.c * 1000; return `R = (Vs − Vf)/I = ${fmt(R0, 0)} Ω\nPower in R = ${fmt((s.a - s.b) * s.c, 0)} mW\nChoose the next higher standard value.${s.a <= s.b ? '\n⚠ The supply must be above the LED voltage.' : ''}`; }],
+  s: [['Step angle, °', 1.8], ['Pulse rate, per second', 200], () => `Steps per revolution = ${fmt(360 / s.a, 0)}\nSpeed = ${fmt(s.a * s.b / 6, 1)} rpm`]
+}));
+function br(s, inp, t) { const T = (s.c - s.d) * G * s.g, o = 2 * PI * s.h * T / 60; return `Torque = (S₁ − S₂)·9.81·r = ${fmt(T)} N·m\nOutput = 2πNT/60 = ${fmt(o, 0)} W\nInput (${t}) = ${fmt(inp, 0)} W\nEfficiency = ${fmt(o / inp * 100, 1)} %${o > inp ? '\n⚠ Above 100 %: recheck the readings.' : ''}`; }
 
 /* ---------------- boot ---------------- */
 document.addEventListener('DOMContentLoaded', () => {

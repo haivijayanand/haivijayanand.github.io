@@ -1,10 +1,13 @@
 /*
 TOOL:    assets/js/contrast-guard.js — keeps every line of text on haivijayanand.github.io readable against its background
 FAMILY:  SITE
-VERSION: 1.0.0
-DATE:    2026-12-03
+VERSION: 1.1.0
+DATE:    2026-12-16
 CHAT:    In dark mode also, make the font colour contrast to the background. Apply all over GitHub pages.
-CHANGES: 1.0.0 - first release: checks the colour of every piece of text against the background it really sits on
+CHANGES: 1.1.0 - re-checks a button, tab or card when its own state changes (class, aria-pressed / selected / checked / current,
+                 disabled); before, a text colour fixed at load stayed on after the background changed, so "Mark Day as
+                 complete" and selected lab buttons became almost unreadable after a click
+         1.0.0 - first release: checks the colour of every piece of text against the background it really sits on
                  (layers composited) and, where the contrast is below 7 : 1 (WCAG AAA), moves that text toward white on
                  dark backgrounds or toward black on light ones, keeping its hue; re-checks when the theme changes
                  (html / body class, data-theme, data-bs-theme, data-mode) and when the page draws new content;
@@ -151,6 +154,29 @@ A page can also add it directly:   <script src="/assets/js/contrast-guard.js" de
     queue = [];
   }
 
+  /* an element changed state (selected, done, disabled): drop our colour from it and what is inside, then judge it again */
+  function recheck(roots) {
+    var keep = bgCache; bgCache = new Map();
+    var all = new Set();
+    roots.forEach(function (r) {
+      if (!r.isConnected) return;
+      all.add(r);
+      var d = r.getElementsByTagName("*");
+      for (var i = 0; i < d.length; i++) all.add(d[i]);
+    });
+    all.forEach(function (el) {
+      var v = orig.get(el);
+      if (v) {
+        if (v[0]) el.style.setProperty("color", v[0], v[1]); else el.style.removeProperty("color");
+        el.removeAttribute("data-cg"); orig.delete(el);
+      }
+      seen.delete(el);
+    });
+    all.forEach(check);
+    bgCache = keep;
+  }
+  var changed = new Set(), tState = null;
+
   var tFull = null, tAdd = null, added = [];
   function full(delay) {                            // after a theme change: wait for colour transitions to end
     clearTimeout(tFull);
@@ -181,6 +207,18 @@ A page can also add it directly:   <script src="/assets/js/contrast-guard.js" de
       if (added.length && !tAdd) tAdd = setTimeout(onAdded, 120);
     });
     mo.observe(document.body, { childList: true, subtree: true });
+    var sm = new MutationObserver(function (recs) {
+      var now = new Set();
+      recs.forEach(function (r) {
+        if (r.target === document.body || r.target.closest("svg") || r.oldValue === r.target.getAttribute(r.attributeName)) return;
+        now.add(r.target); changed.add(r.target);
+      });
+      if (!now.size) return;
+      recheck(now);                                 // at once, so the click never shows a wrong colour
+      if (!tState) tState = setTimeout(function () { var c = changed; changed = new Set(); tState = null; recheck(c); }, 450);  // again when colour transitions have ended
+    });
+    sm.observe(document.body, { subtree: true, attributes: true, attributeOldValue: true,
+      attributeFilter: ["class", "aria-pressed", "aria-selected", "aria-checked", "aria-current", "disabled"] });
     window.addEventListener("site-theme", function () { full(450); });
     window.addEventListener("load", function () { full(300); });
     if (window.matchMedia) {

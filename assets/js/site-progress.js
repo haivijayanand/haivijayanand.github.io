@@ -1,10 +1,11 @@
 /*
 TOOL: site-progress.js — Google sign-in, reading progress, resume, completed ticks and certificates for haivijayanand.github.io
 FAMILY: site-progress
-VERSION: 1.10.0
-DATE: 2026-12-14
+VERSION: 1.11.0
+DATE: 2026-12-16
 CHAT: Login, progress & certificates on GitHub Pages with Firebase
-CHANGES: 1.10.0 — Eigenvalues & Eigenvectors course (/eigen/) added to the tracked series
+CHANGES: 1.11.0 — Diploma Mechanical Course (/diploma-mech/) added to the tracked series
+         1.10.0 — Eigenvalues & Eigenvectors course (/eigen/) added to the tracked series
          1.9.0 — loads assets/js/contrast-guard.js (text kept at 7 : 1 contrast or better in dark and light themes) on pages that do not load site-theme.js
          1.8.0 — on Chirpy pages the account button sits inside the top bar (#topbar) instead of floating over it, so the phone search button is visible again; it hides while the phone search box is open
          1.7.0 — 30-Day TallyPrime Course (/tally/) added to the tracked series
@@ -19,7 +20,7 @@ CHANGES: 1.10.0 — Eigenvalues & Eigenvectors course (/eigen/) added to the tra
          1.0.0 — first release: Google sign-in, per-page resume, Mark-as-completed, index badges and counts, continue widget, certificate store + PDF reprint, local fallback when signed out
 STATUS: configured for Firebase project haivijayanand-site
 */
-export const SP_VERSION = '1.10.0';
+export const SP_VERSION = '1.11.0';
 
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
@@ -77,6 +78,7 @@ const SITE = {
     'differential-equations': 'Differential Equations Course',
     'differential-equations-2': 'Differential Equations Part II',
     'eigen': 'Eigenvalues & Eigenvectors Course',
+    'diploma-mech': 'Diploma Mechanical Course',
     'finance-economics': 'Finance & Economics',
     'business-admin': 'Business Administration',
     'papers': 'Technical Papers',

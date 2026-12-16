@@ -1,0 +1,311 @@
+# TOOL: diploma-mech/_src/s6-lab.txt — lesson source: MEN66-MEN68 practicals and project (Lessons 105-107) and Semester VI exam (Lesson 108) | FAMILY: diploma-mech | VERSION: 1.0.0 | DATE: 2026-12-16 | CHAT: Diploma mechanical syllabus summary and GitHub course | CHANGES: 1.0.0 - first version
+@@ 105
+summary: Writing, checking and running CNC turning and milling programs by hand and with CAM software.
+goals: Set up a CNC lathe and mill safely | Write programs with interpolation, cycles and subprograms | Check a program before cutting | Make a program with CAM software | Finish a component to size
+## Safety and set-up
+! Keep the door shut while the spindle turns. Clamp work and tools firmly; take the chuck key out. Never clear chips by hand. Prove every new program in graphics, then dry run above the work, then single block with the feed low and your finger near feed hold.
+1. Switch on; check oil, air and coolant; release the emergency stop.
+2. Home all axes (reference return).
+3. Clamp the work; load the tools.
+4. Set the <b>work offset</b>: lathe, face of the part Z0 and axis X0; mill, a corner or centre, top Z0.
+5. Set <b>tool offsets</b>: length, and radius or nose.
+6. Enter or load the program; check it in graphics.
+7. Dry run; single block; then run.
+8. Measure; correct the wear offset; finish.
+<b>Dimensioning:</b> absolute (from zero) or incremental (from the last point). On a lathe X is a <b>diameter</b>.
+## Part A: manual programs
+| No. | Turning | Main codes
+| 1 | Profile with lines and arcs | G01, G02, G03
+| 2 | Multiple turning by stock removal cycle | G71, G70
+| 3 | Thread and groove | G76 (or G92), G04, G75
+|=
+| No. | Milling | Main codes
+| 1 | Groove with lines and arcs | G01, G02, G03
+| 2 | Drill, tap, countersink | G81, G83, G84, G82
+| 3 | Same shape at several places | M98, M99, G91
+All six are in the simulator below. Change the numbers to suit your drawing.
+lab: gcode
+| Cycle | Words
+| G71 U R | Depth of cut on radius; retract
+| G71 P Q U W F | First and last block of the profile; finish allowance on X (diameter) and Z; feed
+| G70 P Q | Finishing pass
+| G83 X Y Z R Q F | Hole position; depth; start plane; peck depth; feed
+| G84 | Tapping: feed = pitch × rpm
+$ rpm = 1000·V/(π·D)
+$ Milling feed (mm/min) = feed a tooth × teeth × rpm
+$ Tap drill ≈ outside diameter − pitch
+> Turning Ø 40 steel at 150 m/min: 150 000/(π × 40) = 1194 rpm
+> M10 × 1.5 tap at 200 rpm: feed 300 mm/min; drill 8.5 mm
+## Choosing tools and data
+| Material | Speed with carbide, m/min | Feed, mm/rev
+| Mild steel | 120–200 | 0.1–0.3
+| Aluminium | 200–500 | 0.1–0.4
+| Acrylic, nylon | 100–200 | 0.1–0.2
+These are starting values. Follow the tool maker's chart and what your machine can hold.
+## Part B: CAM software
+1. Choose mode: turning or milling; set units.
+2. Draw the 2D shape, or import DXF.
+3. Create the stock and the zero point.
+4. Go to manufacturing mode; pick tools.
+5. <i>Milling:</i> face → rough (pocket) → profile → drill. <i>Turning:</i> face → rough → finish → groove → hole → thread.
+6. Simulate; look for collisions and uncut metal.
+7. Choose the <b>post-processor</b> for your control.
+8. Generate and check the NC code; send it to the machine.
+| Syllabus drawing | Size
+| Turning 1 | Ø 30 and Ø 26, lengths 55 and 5, stock removal
+| Turning 2 | M24, Ø 18, Ø 26, Ø 30, length 100, thread 35
+| Milling 1 | 100 × 100 plate, profile 60 × 40, depth 10
+| Milling 2 | 100 square, 10 thick, drilling cycle
+Take exact sizes from your own lab manual; the copy of the syllabus used here shows these drawings poorly.
+## Marks in the practical exam
+| Part | Item | Marks
+| A | Program writing | 15
+| | Editing and machining | 15
+| | Finished component | 5
+| B | 2D design and stock | 15
+| | Simulation and NC code | 20
+| | Viva | 5
+| | Total | 75
+## Viva questions
+Q0: What is the difference between G00 and G01? || G00 moves at rapid speed and must not cut; G01 cuts at the feed F.
+Q0: Why is the work offset needed? || It tells the machine where the part's zero is.
+Q0: What is a canned cycle? || One block that carries out a fixed set of moves, such as drilling.
+Q0: What does a post-processor do? || It changes the CAM tool path into the code of one particular control.
+Q0: Why use a subprogram? || To write a repeated shape once and call it many times.
+Q0: What is cutter radius compensation? || The control shifts the path by the tool radius (G41 left, G42 right), so the drawing sizes can be programmed.
+? Before cutting with a new program you should | Dry run and single block | Start at full speed | Open the door | Remove the offsets || Prove it first.
+? M10 × 1.5 tapped at 100 rpm needs a feed of | 150 mm/min | 100 mm/min | 15 mm/min | 1000 mm/min || Pitch × rpm.
+? In G71, P and Q give the | First and last blocks of the profile | Speed and feed | Depth and width | Tool numbers || They match N words.
+? On a CNC lathe X20 usually means | Diameter 20 | Radius 20 | Length 20 | Feed 20 || Diameter programming.
+? M99 at the end of a subprogram means | Return to the main program | Stop the spindle | Tool change | Coolant on || Called by M98.
+@@ 106
+summary: Thirteen jobs in arc, gas, TIG, MIG and spot welding, with symbols, positions, ultrasonic testing and strength tests.
+goals: Work safely with heat, gas and electricity | Read weld symbols and positions | Prepare joints and choose settings | Find flaws with ultrasonics | Find the strength of a lap weld
+## Safety first
+! Arc light burns the eyes and skin: wear the right shade of filter (about 10–12 for arc, 5 for gas), leather gloves, apron and shoes, and screen others. Work with good ventilation; never weld galvanised or painted parts without removing the coating. Keep the floor dry, cables sound and the earth clamp on the job.
+! Gas: chain cylinders upright, acetylene never above 1 bar (15 psi), no oil on oxygen fittings, flashback arrestors on both hoses. Close both cylinder valves when you finish. Never weld a closed drum or a tank that held fuel.
+## Symbols and positions
+| Symbol on the reference line | Weld
+| Triangle | Fillet
+| V | Single V butt
+| X | Double V
+| Two short lines | Square butt
+| Circle | Spot
+| Circle at the bend of the arrow | Weld all round
+| Flag at the bend | Weld at site
+|=
+| Position | Fillet | Groove
+| Flat | 1F | 1G
+| Horizontal | 2F | 2G
+| Vertical | 3F | 3G
+| Overhead | 4F | 4G
+For pipe, 1G means the pipe is rolled while you weld at the top.
+Codes you will meet: IS 813 (symbols), IS 816 (arc welding of mild steel), IS 814 (covered electrodes); ASME IX and AWS D1.1 abroad.
+## The exercises
+| No. | Job | Watch for
+| 1 | Study: processes, joint design, symbols | Draw V, double V, U, fillet with angles
+| 2 | Simulator: 1F–4F, 1G–3G | Arc length, speed, angle
+| 3 | Single V butt, flat, arc | 60° V, 2 mm root gap and face; tack; clean slag between runs
+| 4 | Pipe elbow, arc | Cut at 45°; tack at four points
+| 5 | Lap fillet, sheet, gas | Neutral flame, leftward method
+| 6 | Pipe branch on plate, gas | Saddle fits closely; heat the thick side more
+| 7 | Double V, flat, GTAW | Argon, pointed tungsten, weld both sides in turn
+| 8 | Sheet to pipe flange, GTAW | Small current, filler in short dabs
+| 9 | Pipe butt 1G, GMAW | Turn the pipe steadily
+| 10 | Insert weld in plate, horizontal, GMAW | Gap even all round; skip welding to limit distortion
+| 11 | Double L joint, vertical, spot | Clean sheets, right pressure, weld time and hold
+| 12 | Ultrasonic test of a butt joint | Calibrate, couplant, both sides
+| 13 | Lap joint strength in the UTM | Measure throat and length first
+## Order of work
+1. Read the drawing and welding procedure.
+2. Cut, bevel and clean to bright metal.
+3. Line up, set the gap and tack.
+4. Set current, voltage or flame; try on scrap.
+5. Weld at steady length, angle (about 70–80° to the line) and speed.
+6. Clean slag between runs.
+7. Cool, chip, brush and inspect.
+| Setting | Guide for mild steel
+| Electrode Ø 3.15 mm | About 90–130 A
+| Electrode Ø 4 mm | About 140–180 A
+| GMAW wire 0.8–1.2 mm | 18–28 V; CO₂ or argon mixture 10–15 l/min
+| GTAW | About 30–40 A for each mm of plate; argon 6–10 l/min
+Use DC with electrode positive for GMAW, and electrode negative for GTAW on steel; use AC for GTAW on aluminium.
+$ Heat input (kJ/mm) = η·V·I·60/(1000 × speed in mm/min)
+> 24 V, 130 A, 180 mm/min, η 0.8: 0.8 × 24 × 130 × 60/180 000 = 0.83 kJ/mm
+lab: weldtest
+| Defect | Cause | Cure
+| Porosity | Damp electrode, dirt, no gas | Dry, clean, check gas
+| Undercut | Too much current, fast travel | Reduce, pause at the edges
+| Lack of fusion | Low current, fast | Raise current, correct angle
+| Slag inclusion | Poor cleaning | Chip and brush
+| Crack | Fast cooling, high carbon | Preheat, low hydrogen electrode
+| Spatter | Long arc | Shorten it
+| Distortion | Uneven heat | Tack, clamp, balance the runs
+## Ultrasonic test (exercise 12)
+A probe sends sound pulses into the metal; a flaw sends back an echo.
+1. Clean the surface; note the thickness.
+2. Calibrate range and angle on a V1 or V2 block.
+3. Check the plate beside the weld with a straight probe.
+4. Put on couplant (oil or gel).
+5. Move the angle probe in a zigzag on both sides.
+6. At the highest echo, note the path; work out the place.
+7. Mark the flaw; report type, length, depth.
+$ Ahead of the probe = path × sin θ;    depth = path × cos θ (first leg),  2t − path × cos θ (second leg)
+> 60° probe, 20 mm plate, path 30 mm: 26 mm ahead, 15 mm deep
+## Strength test (exercise 13)
+$ Throat = 0.707 × leg;   shear stress = load/(throat × total length)
+> Leg 5 mm, two welds of 50 mm, broke at 110 kN
+> Area = 3.535 × 100 = 353.5 mm²;  stress = 311 N/mm²
+## Viva questions
+Q0: Why is an electrode coated? || The coating makes a gas shield and slag, steadies the arc and adds alloys.
+Q0: What is a neutral flame? || Equal oxygen and acetylene, about 3200 °C, with a sharp inner cone; used for steel.
+Q0: Why is argon used in TIG welding? || It is inert and keeps air away from the tungsten and the pool.
+Q0: Why leave a root gap? || So that the weld reaches the bottom of the joint.
+Q0: Why use couplant? || Air would reflect the sound; couplant lets it enter the metal.
+Q0: What are the stages of a spot weld? || Squeeze, weld, hold, off.
+? Position 3G is | Vertical groove | Horizontal fillet | Overhead fillet | Flat groove || 3 = vertical, G = groove.
+? The electrode in GTAW is made of | Tungsten | Copper | Mild steel | Carbon || It is not consumed.
+? Throat of a 10 mm fillet is about | 7.07 mm | 10 mm | 5 mm | 14.1 mm || 0.707 × leg.
+? On oxygen fittings never use | Oil or grease | Soap water | A spanner | A washer || It may burst into flame.
+? A flaw echo in the first leg at 40 mm with a 45° probe lies at depth | 28.3 mm | 40 mm | 20 mm | 56.6 mm || 40 cos 45°.
+@@ 107
+summary: Planning and presenting the diploma project, writing the internship report, and the short theory on entrepreneurship and a clean, smart environment.
+goals: Choose and plan a project | Prepare for both reviews and the viva | Write the report | Answer the entrepreneurship questions | Answer the environment questions
+## Marks
+| Internal, 25 | Board examination, 75
+| Review I: 10 | Demonstration, presentation: 20
+| Review II: 10 | Report: 10
+| Attendance: 5 | Viva voce: 15
+| — | Internship report: 20
+| — | Entrepreneurship, clean and smart environment (theory): 10
+Project approval is normally done in Semester V. The internship is two weeks in the vacation after Semester IV or V; keep the certificate.
+## Choosing a project
+Good topics solve a real problem, can be finished with your tools and money, and can be shown working. Look in farms, workshops, hospitals, kitchens and your own college.
+| Ask | Good answer
+| Who needs it? | A named person or group
+| What is new? | One clear improvement
+| Can we make it? | Parts and machines are at hand
+| What will it cost? | Within the group's limit
+| How will we prove it works? | A test with numbers
+1. Form a group; share the work by name.
+2. Collect five ideas; choose by the questions above.
+3. Study what exists: papers, shops, patents.
+4. Fix the specification.
+5. Design, calculate, draw; make a parts list with cost.
+6. Buy early; make; assemble.
+7. Test, measure, improve.
+8. Write the report as you go; rehearse.
+lab: project
+| Review I | Review II
+| Problem, study, design, drawings, cost, time plan | Parts made, problems solved, first tests, report draft
+## Report
+Cover → certificate → acknowledgement → abstract → contents → introduction → literature study → problem and aim → design and calculations → drawings → parts and cost → making → testing and results → discussion → conclusion and future work → references → photos.
+- Write in your own words; give the source of anything you take.
+- Number figures, tables and equations.
+- Give results with units, and say honestly what did not work.
+<b>Presentation:</b> about ten slides: title, problem, idea, design, drawing, making, test, results, cost, conclusion. Speak to people, not to the screen. Keep a short video in case the machine fails.
+<b>Internship report:</b> the company and its products; layout; departments; processes seen; one topic studied in depth (quality, maintenance, safety); daily diary; what you learnt; certificate. Ask permission before using drawings or photographs.
+## Entrepreneurship: short answers
+Q2: Who is a successful entrepreneur? || One who finds a real need, builds a product people pay for, manages risk and people, and keeps the business growing honestly.
+Q2: What are the roles of the District Industries Centre? || Guidance, project reports, registration, help with loans and subsidy, training, raw material and marketing help, all in one place in the district.
+Q2: What is a feasibility study? || A check before starting of whether the idea will work in the market, technically, financially and legally.
+Q2: What concessions are available to MSMEs? || Capital and interest subsidy, loans without collateral under CGTMSE, protection against late payment, purchase preference, tool rooms and training. The rates change; ask the DIC.
+Q2: What is a trade mark? || A name, sign or logo that tells one maker's goods from another's; valid for 10 years and renewable.
+Q2: What is business incubation? || Support given to a new firm: space, machines, mentors, contacts and seed money until it can stand alone.
+Q2: What is the difference between a brand and a logo? || The logo is a picture or mark. The brand is everything people think and feel about the company.
+Q2: What are the three C's of branding? || Commonly clarity, consistency and constancy. Some books use other words.
+Q2: How do social and ordinary entrepreneurs differ? || The first measures success by a social problem solved, the second mainly by profit. Both must cover their costs.
+Q2: What is e-commerce? State its features. || Buying and selling over the internet. Open all day, wide reach, low shop cost, easy comparison, digital payment; types B2B, B2C, C2C, C2B.
+Q2: What are the types of business risk? || Market, financial, operational, legal, technical and natural. Operational risk is loss from failed processes, people, machines or systems.
+Q2: What are the types of digital marketing? || Search engine, social media, e-mail, content, video, pay per click, messaging.
+Q2: What are an industrial estate and an industrial zone? || An estate is a developed area with sheds, roads, power and water, such as Ambattur or Guindy. A zone is land marked by the government for industry.
+<b>Pricing:</b> unit price = unit cost + margin, adjusted for competition and demand. <b>Cash flow:</b> money in less money out, month by month (Lesson 78). <b>Income statement:</b> sales − cost of goods − expenses − interest − tax = net profit.
+## Clean and smart environment: short answers
+Q2: List types of solid waste and the way to separate them. || Wet (green bin), dry (blue), domestic hazardous and sanitary kept apart. Newer rules ask for four streams, so check your local body.
+Q2: What in-house disposal can an organisation use? || Composting, vermicompost, biogas, recycling paper and metal, sale of scrap; hazardous and e-waste to authorised agencies.
+Q2: Define grey water and black water. || Grey: from baths, sinks and laundry; easy to treat. Black: from toilets; carries germs.
+Q2: What does sewage carry? || Water (over 99 %), organic matter, germs, nutrients, grit, chemicals.
+Q2: What is recycling of waste water? || Screening → settling → biological treatment → filter → disinfection, then use for flushing, gardens or cooling.
+Q2: Define energy audit. || A systematic study of where energy is used and wasted, with measures and costs to save it.
+Q2: Why is a sub meter needed? || To know how much each building or machine uses, find waste and share costs fairly.
+Q2: Define per capita green area. || Green space divided by the number of people; 9 m² or more a person is a target often quoted.
+Q2: What is a carbon footprint? || Total greenhouse gas caused by a person, product or organisation, in tonnes of CO₂ equivalent a year.
+Q2: What are the Sustainable Development Goals? || Seventeen goals set by the United Nations in 2015 for 2030, covering poverty, health, education, clean energy, climate and others.
+Q2: How is air quality measured? || By instruments for PM2.5, PM10, NO₂, SO₂, CO, O₃, NH₃ and lead, shown as the Air Quality Index from 0 to 500.
+Q2: What disasters does climate change worsen? || Floods, cyclones, droughts, heat waves, forest fires, rising sea.
+Q2: State fire safety rules. || Know exits and alarm; keep exits clear; right extinguisher (A solids, B liquids, C gases, electrical: CO₂ or dry powder); do not use lifts; assemble at the meeting point; call 101 or 112.
+Q2: What is a paperless policy? What is a biometric system? || Paperless: forms, notices and records kept on computer. Biometric: identifying people by fingerprint, face or iris.
+Q2: List cyber security issues. || Phishing, weak passwords, malware, data theft, fake calls. Use strong passwords, two-step login, updates and backups.
+Q2: What is a green club? || A student group that plants trees, separates waste, saves water and energy, and runs awareness events.
+? The largest single mark in the board project exam is for | Demonstration and internship report, 20 each | Attendance | The cover | Review I || Then viva, 15.
+? The best time to write the report is | As the work goes on | The night before | After the exam | Never || Photos and readings are fresh.
+? Water from a wash basin is | Grey water | Black water | Distilled water | Sea water || Easy to treat.
+? Copying a paragraph without naming the source is | Plagiarism | Research | Referencing | Editing || Always cite.
+? An electrical fire is fought with | CO₂ or dry powder | Water | Foam | Oil || After switching off the supply.
+@@ 108
+summary: Revise the core subjects, one elective and the practicals of Semester VI, sit the last 30-question exam and print your certificate.
+goals: Recall the key formulas | Revise your elective | Score at least 60 % | See what you have completed in the whole course
+## Formula sheet: core subjects
+| Topic | Formula | Lesson
+| Accident rates | Frequency = accidents × 10⁶/man-hours | 75
+| Halsey | T·R + ½(S − T)R | 77
+| Rowan | T·R + [(S − T)/S]·T·R | 77
+| Break-even | F/(p − v) | 78
+| Tractive effort | W·f + ½ρCdA·v² + W sin θ + 1.05ma | 81
+| Battery pack | V = n series × cell V; Ah = n parallel × cell Ah | 82
+| Rotation | x′ = x cos θ − y sin θ, y′ = x sin θ + y cos θ | 85
+| MRP | Net = gross + safety − stock | 86
+| AGVs | Deliveries/(60·A·f/cycle time) | 88
+| RPN | S × O × D | 89
+| Heat input | η·V·I·60/(1000·speed) | 106
+## Formula sheet: electives
+| Elective | Formula | Lesson
+| Green Energy | ½ρAv³Cp; noon altitude 90 − (φ − δ); FF = VmIm/(VocIsc); x = (hf₁ − hf₂)/hfg₂ | 90–93
+| Tool Engineering | VTⁿ = C; F = L·t·τ; A(r + Kt); D = √(d² + 4dh) | 95–98
+| Mechatronics | Step angle 360/(m·N); ωn = √(k/m); τ = RC | 101, 102
+## Planning
+Theory papers: 5 × 1 mark, 5 × 2 marks, 5 × 12 marks in three hours. Spend about 25 minutes on each long answer and keep 15 to check. Draw first, then write. In policy questions, name the year of the policy or Act you describe.
+## Semester VI exam
+Thirty questions: 21 from the core subjects, practicals and project, and 9 from the electives, three from each. If you did not study an elective, try its questions anyway; the answers explain themselves.
+exam:
+## Your certificate
+It counts the 19 core lessons (75 to 89 and 105 to 108) and the five lessons of your strongest elective: 24 in all.
+cert:
+## What next?
+| Path | Note
+| Job | Apprenticeship, maintenance, quality, CNC, design office
+| B.E./B.Tech | Lateral entry to the second year
+| Skill courses | CNC, welding certificates, NDT level II, PLC, CAD
+| Own business | Lessons 78 and 107
+| Public service | Railways, public sector, defence, electricity board: technical posts
+Keep your project report, certificates and a small folder of drawings ready. Good luck.
+? A layout with similar machines grouped together is | Process layout | Product layout | Fixed layout | Line layout || Job shops.
+? In conciliation the decision is made by | The two parties | The conciliator | A judge | The police || The conciliator only helps.
+? The chart that follows one material with five symbols is the | Flow process chart | Control chart | Pareto chart | Man–machine chart || With distance and time.
+? S = 10 h, T = 5 h. Halsey and Rowan pay | The same | Halsey more | Rowan more | Nothing || Half the time saved.
+? Fayol's "scalar chain" means | Line of authority from top to bottom | A lifting chain | Equal pay | Team spirit || Principle 9.
+? Fixed cost ₹ 90 000, contribution ₹ 45. Break-even is | 2000 | 4500 | 1000 | 200 || 90 000/45.
+? The first rule of an engineering code of ethics concerns | Public safety | Profit | Loyalty to friends | Speed || Above all others.
+? Vehicle with both engine and plug-in battery | PHEV | BEV | FCEV | ICEV || Plug-in hybrid.
+? Motor with Hall sensors and no brushes | BLDC | DC series | Universal | Shaded pole || Electronic commutation.
+? 10S4P of 3.6 V, 5 Ah cells gives | 36 V, 20 Ah | 14.4 V, 50 Ah | 36 V, 5 Ah | 3.6 V, 200 Ah || Series volts, parallel amp-hours.
+? Lithium cells are charged by | CC then CV | Trickle only | AC | CV then nothing || Never above the limit voltage.
+? AIS 038 deals with | Electric power train safety | Fuel tanks | Headlamps | Horns || ARAI standard.
+? Refund of SGST to EV makers is a | Supply side incentive | Demand side incentive | Penalty | Loan || Tamil Nadu policy 2019.
+? Joining solids with union, difference and intersection is | Boolean operation | Rendering | Meshing | Plotting || Used in CSG.
+? CAPP that edits a stored family plan is | Variant | Generative | Adaptive | Manual || Retrieval.
+? G03 on a mill is | Anticlockwise arc | Clockwise arc | Dwell | Rapid || Seen from +Z.
+? FMS layout with short cuts across a loop | Ladder | In-line | Open field | Robot centred || Rungs.
+? S = 8, O = 3, D = 5: RPN is | 120 | 16 | 40 | 24 || Product.
+? M98 is used to | Call a subprogram | Stop | Change the tool | Start coolant || M99 returns.
+? Weld position 4F is | Overhead fillet | Flat groove | Vertical groove | Horizontal fillet || F = fillet.
+? The internship in the diploma lasts | Two weeks | Two days | Two years | Six hours || In the vacation.
+? Elective, green energy: the Betz limit is | 59.3 % | 42 % | 100 % | 33 % || Of the power in the wind.
+? Elective, green energy: an instrument for beam radiation | Pyrheliometer | Pyranometer | Barometer | Hygrometer || Pointed at the sun.
+? Elective, green energy: fixed dome plants hold gas in | A masonry dome | A floating drum | A balloon | A cylinder || No moving part.
+? Elective, tools: locating pins on the base in 3-2-1 | 3 | 1 | 2 | 6 || Stops five movements.
+? Elective, tools: blanking size is controlled by the | Die | Punch | Stripper | Pilot || Clearance on the punch.
+? Elective, tools: aluminium is die cast in a | Cold chamber machine | Hot chamber machine | Sand mould | Blow mould || It attacks iron parts.
+? Elective, mechatronics: an LVDT measures | Displacement | Light | Flow | Temperature || Moving core.
+? Elective, mechatronics: 2000 N/m and 5 kg: ωn is | 20 rad/s | 400 rad/s | 10 rad/s | 2.5 rad/s || √400.
+? Elective, mechatronics: a PLC's cycle of read, run, write is the | Scan | Latch | Shift | Reset || A few milliseconds.

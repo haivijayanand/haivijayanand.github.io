@@ -1,0 +1,380 @@
+# TOOL: diploma-mech/_src/s6-cim.txt — lesson source: MEN62 Computer Integrated Manufacturing (Lessons 85-89) | FAMILY: diploma-mech | VERSION: 1.0.0 | DATE: 2026-12-16 | CHAT: Diploma mechanical syllabus summary and GitHub course | CHANGES: 1.0.0 - first version
+@@ 85
+summary: How computers help design: the design process, drawing lines and circles, moving shapes with matrices, 3D models, exchange standards and finite elements.
+goals: Explain Shigley's and Pahl and Beitz's design process | Use 2D and 3D transformation matrices | Explain Bresenham's circle method | Compare wire frame, surface and solid models | State graphics standards and the steps of FEA
+## Design process
+<b>Computer aided design (CAD)</b> is the use of computers to create, change, analyse and record a design.
+<b>Shigley's design process</b>
+1. Recognition of need.
+2. Definition of the problem.
+3. Synthesis: ideas and concepts.
+4. Analysis and optimisation.
+5. Evaluation: prototype and tests.
+6. Presentation: drawings and reports.
+Steps 3 to 5 loop until the design is good enough. CAD helps in synthesis (<b>geometric modelling</b>), analysis (<b>FEA, mass properties</b>), evaluation (<b>interference check, tolerance, simulation</b>) and presentation (<b>automatic drafting</b>).
+<b>Pahl and Beitz model:</b> clarify the task → conceptual design → embodiment design → detail design, with a check after each phase.
+<b>Product cycle:</b> need → design → drawing → process planning → production → quality control → marketing → feedback.
+<b>Benefits of CAD:</b> higher output of designers, fewer errors, easy changes, standard drawings, better analysis, data ready for CNC.
+Common packages: AutoCAD, SolidWorks, Creo, CATIA, Siemens NX, Inventor, Fusion, FreeCAD.
+## Points, lines and circles
+A screen is a grid of pixels, so a line or circle must be built from the nearest pixels. <b>Bresenham's method</b> chooses each pixel with whole-number addition only.
+<b>Circle:</b> start at x = 0, y = r with d = 3 − 2r. While x ≤ y, plot the point and its 7 mirror images; then
+$ if d < 0:  d = d + 4x + 6,  x = x + 1
+$ if d ≥ 0:  d = d + 4(x − y) + 10,  x = x + 1,  y = y − 1
+> r = 8: d = −13
+> Points: (0, 8), (1, 8), (2, 8), (3, 7), (4, 7), (5, 6)
+> d at these points: −13, −7, 3, −11, 7, 5
+## Transformations
+With <b>homogeneous coordinates</b> (x, y, 1), every move is a 3 × 3 matrix (4 × 4 in 3D) that multiplies the point written as a column.
+| Transformation | New coordinates
+| Translation | x′ = x + tx,  y′ = y + ty
+| Scaling | x′ = sx·x,  y′ = sy·y
+| Rotation by θ (anticlockwise) | x′ = x cos θ − y sin θ,  y′ = x sin θ + y cos θ
+| Reflection in the x axis | x′ = x,  y′ = −y
+| 3D rotation about Z | As the 2D rotation, z′ = z
+<b>Concatenation</b> joins several steps into one matrix by multiplication. Order matters. To rotate about a point: translate it to the origin, rotate, translate back.
+> Rotate (40, 10) by 90° about the origin: x′ = −10, y′ = 40
+> Then move by (20, 0): (10, 40)
+> In the other order: (60, 10) → (−10, 60). The answer is different.
+lab: trans
+## Geometric modelling
+| | Wire frame | Surface | Solid
+| Stores | Points and edges | Skins over edges | Full volume
+| Merit | Simple, fast, small file | Smooth car bodies, CNC paths | Mass, section, interference, FEA
+| Demerit | Ambiguous, no hidden lines or mass | No inside, no mass directly | Needs more computing
+| Use | Simple layouts | Car and aircraft skins, moulds | Machine parts
+<b>Wire frame entities:</b> point, line, arc, circle, spline. <b>Surfaces:</b> plane, ruled, revolved, tabulated, lofted, Bézier, B-spline, NURBS. <b>Solid primitives:</b> block, cylinder, cone, sphere, wedge, torus.
+<b>Boolean operations:</b> union (A ∪ B), difference (A − B), intersection (A ∩ B).
+| | CSG | B-rep
+| Full name | Constructive solid geometry | Boundary representation
+| Stores | Tree of primitives and Boolean operations | Faces, edges, vertices and how they join
+| File | Small | Large
+| Display | Slow; must be worked out | Quick
+| Free shapes | Difficult | Easy
+For a simple solid, Euler's rule checks a B-rep: V − E + F = 2. A cube has 8 − 12 + 6 = 2.
+## Standards and FEA
+A <b>graphics standard</b> lets programs and machines from different makers work together.
+| Standard | Use
+| GKS | Graphics functions independent of the device
+| IGES | Exchange of CAD data, older
+| DXF | AutoCAD's drawing exchange
+| STEP | Complete product data; used most now
+<b>Finite element analysis</b> divides a body into small elements joined at nodes and solves for movement, stress or temperature.
+1. Make or import the geometry; give the material.
+2. Mesh: divide into elements.
+3. Apply supports and loads.
+4. Build and solve [K]{δ} = {F}.
+5. View stress and deflection; check with hand calculation and a finer mesh.
+<b>Development:</b> aircraft structures in the 1950s, the name "finite element" in 1960, now in every CAD package. <b>Advantages:</b> complex shapes, fewer prototypes, quick "what if". Wrong supports give wrong answers in beautiful colours.
+## Exam practice
+Q2: List the benefits of CAD. || Higher productivity, easy changes, accuracy, better analysis, standard drawings, data for CAM.
+Q12: Explain Shigley's design process. || Flow chart with the loop, each step in two lines, and which CAD activity helps it.
+Q12: Explain 3D modelling techniques. || Wire frame, surface and solid with sketches, entities, merits, demerits, uses; CSG and B-rep with a Boolean example.
+? Rotating (10, 0) by 90° anticlockwise gives | (0, 10) | (0, −10) | (−10, 0) | (10, 10) || x′ = −y, y′ = x.
+? Which model gives the mass of a part? | Solid | Wire frame | 2D drawing | Text || It knows the inside.
+? CSG stores | Primitives and Boolean operations | Only edges | Pixels | Photographs || A tree.
+? DXF is used for | Exchanging drawings | Cutting speed | Tool life | Costing || Drawing exchange format.
+? Dividing a part into small elements is | Meshing | Scaling | Plotting | Milling || Step 2 of FEA.
+@@ 86
+summary: From CAD to the factory computer: the CIM wheel, part families and codes, process planning, and planning of material and capacity.
+goals: Explain CAM, CIM and the CIM wheel | Form part families and read an Opitz code | Compare variant and generative CAPP | Work out a small MRP table | Explain capacity planning, SFC, JIT and ERP
+## CAM and CIM
+<b>Computer aided manufacturing (CAM)</b> uses computers to plan, manage and control production. <i>Direct:</i> monitoring and controlling machines. <i>Indirect:</i> NC programs, process plans, standards, schedules, stock.
+<b>Benefits:</b> less lead time, better machine use, less stock, steady quality, flexibility.
+<b>Computer integrated manufacturing (CIM)</b> joins all functions, from order to delivery, through a shared database and network. The idea was named by Joseph Harrington in 1973.
+<b>CIM wheel:</b> <i>centre</i>: integrated systems with common data and communication; <i>middle ring</i>: product and process definition, manufacturing planning and control, factory automation; <i>outer ring</i>: general business, meaning finance, marketing, strategy and people.
+<b>Evolution:</b> NC machines (1950s) → CAD and CNC (1960s–70s) → MRP and FMS (1970s–80s) → CIM (1980s) → Industry 4.0.
+<b>Integrated CAD/CAM:</b> the model made by the designer is used directly for tool paths, process plans and inspection, so nothing is typed twice.
+## Group technology
+<b>Group technology (GT)</b> brings together parts alike in <b>shape</b> (design family) or in <b>process</b> (production family), and makes each family in one cell.
+<b>Finding families:</b> by eye, by production flow analysis, or by <b>classification and coding</b>.
+| Coding structure | Meaning
+| Monocode (hierarchical) | Each digit depends on the one before; short
+| Polycode (chain) | Each digit stands alone; long but easy
+| Hybrid | Mixture; most real systems
+|=
+| System | Digits | From
+| Opitz | 5 + 4 + 4 | Aachen, Germany
+| MICLASS | 12 to 30 | TNO, Netherlands
+| CODE | 8, each 0 to F | MDSI, USA
+<b>Opitz code:</b> <i>form code</i> 12345: part class, outside shape, inside shape, plane surfaces, holes and teeth; <i>supplementary code</i> 6789: dimension, material, raw shape, accuracy; <i>secondary code</i> ABCD: production data chosen by the company.
+> Stepped shaft, Ø 40 × 80 long, thread on one end, no bore, one slot, no holes
+> L/D = 2 → 1;  stepped with thread, one end → 2;  no bore → 0;  outside slot → 3;  none → 0
+> Form code 12030
+<b>Benefits of GT:</b> fewer new designs, shorter set-up, less handling, less work in progress, simple planning, satisfied operators. <b>Limits:</b> cost of coding and rearranging machines.
+## Process planning
+A <b>process plan</b> (route sheet) lists operations, machines, tools, speeds, times and order.
+| CAPP | Variant (retrieval) | Generative
+| Method | Find the standard plan of the family and edit it | Computer makes a plan from rules and the part model
+| Needs | GT code and stored plans | Knowledge base, decision logic
+| Merit | Easy to start | Consistent, no expert needed
+| Demerit | Depends on old plans | Hard and costly to build
+<b>Advantages of CAPP:</b> quick, consistent, fewer planners, lower cost, links to other programs.
+## Production planning and control
+<b>PPC</b> decides what, how much, when, where and by whom. Objectives: delivery on time, full use of plant, low stock.
+$ Sales forecast + orders → MPS → MRP → capacity planning → orders → shop floor control
+- <b>Master production schedule (MPS):</b> how many of each product each week.
+- <b>MRP:</b> how many of each part, and when to order. Inputs: MPS, bill of materials, stock records.
+- <b>MRP II:</b> MRP plus capacity, purchase and money in one plan.
+$ Net need = gross need + safety stock − stock in hand − on order
+> Stock 80, lead time 2 weeks, lot 100. Needs: week 3: 60, week 4: 50, week 6: 120, week 8: 90
+> Week 3: 80 − 60 = 20 left. Week 4: short by 30 → 100 arrive → 70 left; release in week 2
+> Week 6: short by 50 → 100 → 50 left; release in week 4
+> Week 8: short by 40 → 100 → 60 left; release in week 6
+lab: mrp
+<b>Capacity planning</b> checks that men and machines can do the plan.
+$ Capacity (h/week) = machines × shifts × hours × efficiency
+| Level | Question | Action
+| Long term (resource) | Is the plant big enough? | New machines, building
+| Rough cut | Is the MPS possible on key machines? | Change the MPS
+| Detailed (CRP) | Can every work centre do the MRP orders? | Overtime, other machines, subcontract
+<b>Shop floor control (SFC):</b> order release → scheduling → progress reports by bar code or terminal → correction.
+<b>Just in time (JIT):</b> make only what is needed, when needed, in the quantity needed. Needs small lots, quick set-up, sound quality, trusted suppliers, pull by kanban. Result: little stock, short lead time, problems seen at once.
+<b>ERP:</b> one database for sales, purchase, stores, production, quality, finance and staff. SAP and Oracle are examples.
+## Exam practice
+Q1: Define CIM. || The complete integration of design, production and business functions by computers and a common database.
+Q1: Write the approaches used in CAPP. || Variant and generative.
+Q2: What are the benefits of group technology? || Less design effort, shorter set-up and throughput time, less handling and stock.
+Q2: Write short notes on JIT. || Use the JIT paragraph above.
+Q12: Explain the Opitz coding system. || Structure of 5 + 4 + 4 digits, meaning of each of the first five, and a sketched part coded step by step.
+Q12: Explain capacity planning in CIM. || Definition, formula with a small sum, the three levels, short-term and long-term adjustments, place in the planning flow.
+? The first digit of the Opitz form code gives | Part class | Material | Accuracy | Colour || For round parts it depends on L/D.
+? MRP does not need | The operator's age | The MPS | The bill of materials | Stock records || Only three inputs.
+? Editing a stored family plan is which CAPP? | Variant | Generative | Manual | Random || Retrieval type.
+? JIT aims at | Very low stock | Large stock | Big lots | Many inspectors || Pull only what is needed.
+? Need 120, stock 50, safety stock 10. Net need is | 80 | 70 | 60 | 180 || 120 + 10 − 50.
+@@ 87
+summary: How a CNC machine is built and how it finds its position, and how to write turning and milling programs, with a simulator to try them.
+goals: Compare NC and CNC | Explain turning centre, machining centre and CMM | Name axes | Explain slideways, ball screw, ATC and encoders | Write programs with G and M codes and cycles
+## NC and CNC
+<b>Numerical control</b> runs a machine by coded numbers. In <b>CNC</b> a computer in the machine stores and runs the program.
+$ Program → machine control unit → servo drive → ball screw → slide → encoder → back to the control
+| | NC | CNC
+| Program | On punched tape, read each time | Stored in memory
+| Changes | New tape | Edited at the machine
+| Cycles, subprograms, compensation | Few | Many
+| Diagnosis, graphics | No | Yes
+<b>Features:</b> canned cycles, tool offsets, cutter compensation, graphics, DNC link. <b>Advantages:</b> accuracy, repeatability, complex shapes, less scrap, shorter set-up, one operator for several machines. <b>Limits:</b> high cost, skilled service and programming.
+## Machines
+<b>Turning centre:</b> slant bed, spindle with hydraulic chuck, turret with 8–12 tools, tailstock; often live tools and a C axis.
+<b>Machining centre:</b> vertical (VMC) or horizontal (HMC) spindle, tool magazine with automatic changer, table that moves in X and Y. Milling, drilling, boring and tapping in one set-up.
+<b>Vertical machining centre, for the exam:</b> label base, column, spindle head, table, saddle, ball screws, servo motors, magazine, ATC arm, control panel, coolant tank.
+<b>Axes:</b> Z is always along the <b>spindle</b>, positive away from the work. X is the longest horizontal movement across it. Y completes the right-hand rule. A, B and C turn about X, Y and Z.
+<b>Coordinate measuring machine (CMM):</b> a probe moves in X, Y, Z on air bearings over a granite table; each touch gives coordinates, and the computer works out sizes and shape. Types: bridge, cantilever, gantry, column, horizontal arm, portable arm.
+## Components
+| Part | Types and points
+| Slideways | Need accuracy, stiffness, low friction, wear resistance, damping. <i>Friction:</i> vee, flat, dovetail, lined with PTFE. <i>Anti-friction:</i> ball or roller guides, hydrostatic, air
+| Linear motion bearing | Balls recirculate between rail and carriage
+| Recirculating ball screw | Balls roll between screw and nut, about 90 % efficient; two nuts are preloaded to remove backlash
+| ATC, magazine | Drum or chain magazine; double arm changes a tool in seconds
+| Feedback | <i>Linear:</i> glass scale, Inductosyn. <i>Rotary:</i> encoder, resolver
+| Encoder | <i>Incremental:</i> counts pulses, needs homing. <i>Absolute:</i> unique code at each position
+| In-process probe | Touches the work or tool and corrects offsets
+| Tool material | HSS, coated carbide, cermet, ceramic, CBN, diamond
+| Inserts | Clamped carbide tips in standard shapes (C 80°, D 55°, T, S, R, W); code such as CNMG 120408
+<b>Feed drive needs:</b> quick response, constant torque down to very low speed, wide speed range, no backlash, good stiffness.
+## Programming
+| Word | Meaning
+| N | Block number
+| G | Preparatory function
+| X Y Z, U W | Position; U, W are incremental on a lathe
+| I J K, R | Arc centre, or radius
+| F, S, T, M | Feed, speed, tool, machine function
+|=
+| Code | Meaning
+| G00 | Rapid
+| G01 | Straight cut
+| G02, G03 | Clockwise, anticlockwise arc
+| G04 | Dwell
+| G20, G21 | Inch, mm
+| G28 | Go home
+| G40, G41, G42 | Cutter compensation off, left, right
+| G54 | Work offset
+| G70, G71 | Finishing, stock removal (lathe)
+| G76 | Thread cutting cycle (lathe)
+| G81, G83, G84, G80 | Drill, peck drill, tap, cancel (mill)
+| G90, G91 | Absolute, incremental (mill)
+| M03, M04, M05 | Spindle clockwise, anticlockwise, stop
+| M06 | Tool change
+| M08, M09 | Coolant on, off
+| M30 | End and rewind
+| M98, M99 | Call subprogram, return
+G02, G03 and G01 are the <b>interpolation</b> codes. These are Fanuc-type codes; Siemens and others differ.
+lab: gcode
+<b>Thread cycle G76</b> (two-line form), M24 × 2:
+$ G76 P020060 Q100 R0.05
+$ G76 X21.55 Z-31 P1226 Q300 F2
+First line: 02 finishing passes, 00 run-out, 60° tool angle; smallest cut 0.1 mm; finish allowance 0.05 mm. Second line: root diameter, end of thread, thread depth 1.226 mm, first cut 0.3 mm, lead 2 mm. P and Q are in microns.
+## Exam practice
+Q1: What is a CNC system? || A numerical control system in which a computer in the machine stores the program and controls the motions.
+Q2: State the requirements of a feed drive. || Quick response, wide speed range, constant torque, stiffness and no backlash.
+Q2: Which G codes are used for interpolation? || G01 linear; G02 clockwise and G03 anticlockwise circular.
+Q12: Explain a CNC vertical milling machine with a sketch. || Labelled sketch, parts, axes, working from program to motion with feedback, advantages and uses.
+Q12: Explain a thread cutting canned cycle with an example. || The G76 lines above with a sketch of the passes, meaning of every word, and the advantage over writing each pass.
+? On a VMC the Z axis is | Along the spindle | Along the table | Across the floor | The turret || Always.
+? Which code starts the spindle clockwise? | M03 | M05 | G03 | M30 || M04 is the other way.
+? Backlash in a ball screw is removed by | Preloading two nuts | More oil | A longer screw | A belt || They push against each other.
+? G91 means the numbers are | Incremental | Absolute | In inches | Speeds || From the last point.
+? An absolute encoder, compared with an incremental one, | Knows its position at switch-on | Needs homing | Has no disc | Measures force || Each position has its own code.
+@@ 88
+summary: Groups of machines that change jobs by themselves, driverless trucks, automatic stores and industrial robots with their grippers and sensors.
+goals: Explain the components, types and layouts of FMS | Explain AGV guidance and types | Outline AS/RS | Describe robot configurations, motion and programming | Choose grippers and sensors
+## Flexible manufacturing system
+An <b>FMS</b> is a group of CNC machines joined by automatic material handling and storage and controlled by a central computer, able to make different parts without stopping for set-up.
+<b>Components:</b> work stations (CNC, loading, washing, inspection), material handling and storage, computer control, people to load, service and manage.
+| Type | Description
+| Flexible machining cell (FMC) | One to three machines with a pallet store or robot
+| Flexible turning cell (FTC) | CNC lathes with robot loading and gauging
+| Flexible transfer line (FTL) | Machines in fixed order for a narrow family
+| Flexible machining system (FMS) | Four or more machines, parts take any route
+|=
+| Layout | Shape
+| In-line (progressive) | Straight, one or two directions
+| Loop | Parts circulate past the stations
+| Ladder | Loop with rungs; short cuts
+| Open field | Many loops; large part families
+| Robot centred | Robot in the middle, machines round it
+<b>Benefits:</b> high machine use, less stock and floor space, short lead time, unmanned shifts, quick change of product. <b>Limits:</b> cost, planning, skilled service.
+<b>Intelligent manufacturing system:</b> an FMS with sensors and AI that can judge tool wear, reschedule and correct itself.
+## AGV
+Material handling in CIM: conveyors, AGVs, rail vehicles, robots, AS/RS. An <b>automated guided vehicle</b> is a battery driven truck that follows a path without a driver.
+| Guidance | How
+| Wire | Buried wire with a small AC signal; coils on the truck follow it
+| Painted strip or magnetic tape | Sensor follows the line
+| Laser | Rotating laser finds reflectors on the walls
+| Natural (AMR) | Laser scan and camera compare with a stored map; goes round obstacles
+|=
+| Type | Use
+| Towing vehicle | Pulls a train of trailers
+| Unit load carrier | One pallet on a deck, with rollers or lift
+| Pallet truck | Forks near the floor
+| Fork lift AGV | Stacks at height
+| Light load | Small boxes, electronics
+| Assembly line | Carries the product past the workers
+<b>Safety:</b> laser scanner or bumper, warning light, emergency stop, speed limit, clear aisles. <b>Benefits:</b> no driver, gentle, easy to re-route, joins the computer system.
+> Loaded 90 m, empty 70 m at 50 m/min, 1.5 min handling
+> Cycle = 1.8 + 1.4 + 1.5 = 4.7 min
+> One AGV: 60 × 0.95 × 0.9/4.7 = 10.9 an hour. For 40 an hour: 3.7 → 4 AGVs
+lab: agv
+<b>AS/RS:</b> racks, stacker crane, input and output stations and computer. Types: unit load, mini load, person-on-board, deep lane, carousel, vertical lift. Benefits: less floor, exact stock, fast, safe. Lesson 70 has a cycle time lab.
+## Robots
+An <b>industrial robot</b> is a reprogrammable, multi-function manipulator that moves material, parts or tools through programmed motions.
+<b>Basic elements:</b> manipulator, end effector, drives (electric, hydraulic, pneumatic), controller, sensors, teach pendant, power supply.
+| Configuration | Joints | Work volume
+| Cartesian | L L L | Box
+| Cylindrical | T L and slide | Cylinder
+| Polar | T R L | Part of a sphere
+| Jointed arm | T R R | Irregular, large
+| SCARA | V R O | Drum; stiff downwards
+<b>Basic motions:</b> arm and body: vertical, radial and rotational traverse; wrist: <b>pitch, yaw, roll</b>. Together six degrees of freedom.
+<b>Programming methods:</b> manual set-up with stops; lead-through (powered by pendant, or by hand); textual language such as VAL; offline simulation. <b>Motion control:</b> limited sequence, point to point, continuous path, intelligent.
+$ MOVE P1 : APPRO P2, 50 : MOVES P2 : CLOSEI : DEPART 50
+| Sensor | Finds
+| Encoder, resolver | Joint position
+| Tactile, limit switch | Contact
+| Force and torque | Grip, insertion
+| Proximity, ultrasonic | Nearness
+| Vision | Position, shape, defects
+## End effectors
+- <b>Mechanical grippers:</b> fingers moved by linkage, rack, cam or screw; hold by shape or friction.
+- <b>Vacuum grippers:</b> flat smooth parts.
+- <b>Magnetic:</b> steel sheet. <b>Adhesive, hooks, scoops:</b> special cases.
+- <b>Tools:</b> spot or arc welding gun, spray gun, spindle, nut runner.
+## Applications
+Suit robots to work that is hazardous, repeated, heavy, needs long shifts, and has parts in known positions.
+| Use | Example
+| Transfer and loading | Press, die casting, CNC machine
+| Welding | Car body spots, arc seams
+| Spray coating | Car bodies: even coat, no fumes for people
+| Assembly | Circuit boards, screws
+| Inspection | Camera or probe round a part
+## Exam practice
+Q1: Write the benefits of FMS. || High machine use, less stock, short lead time, flexibility, less labour.
+Q2: What are the types of FMS layout? || In-line, loop, ladder, open field and robot centred.
+Q12: Explain the types of AGV with diagrams. || Define AGV; sketch towing, unit load, pallet truck, fork and assembly types; give uses, guidance and safety.
+Q12: Explain the basic elements of an industrial robot. || Labelled sketch; manipulator, end effector, drives, controller, sensors, with one line each; wrist motions.
+? A layout with rungs joining two sides is | Ladder | Loop | In-line | Open field || Gives short cuts.
+? Glass sheets are best lifted by a | Vacuum gripper | Magnetic gripper | Hook | Two steel jaws || Smooth and flat.
+? Pitch, yaw and roll belong to the | Wrist | Base | Controller | Conveyor || They turn the tool.
+? Seam welding needs which control? | Continuous path | Point to point | Limited sequence | None || The whole line matters.
+? An AGV that finds its way by comparing with a map uses | Natural navigation | Buried wire | Rails | Paint || Often called an AMR.
+@@ 89
+summary: Designing product and process together, hearing the customer through QFD, finding failures before they happen, and cutting cost without cutting value.
+goals: Compare sequential and concurrent engineering | Build a house of quality | Carry out FMEA | Explain value engineering | Apply DFMA guidelines and describe product development and AR
+## Concurrent engineering
+<b>Concurrent engineering (CE)</b> designs the product and its manufacture, quality, cost, service and disposal at the same time, by one team from all departments.
+| Sequential | Concurrent
+| One department after another | Teams overlap
+| Faults found late, costly changes | Faults found on paper
+| Long time to market | Shorter
+| Designer alone | Design, production, purchase, service, supplier together
+| "Over the wall" | Shared data
+<b>Need:</b> short product life, competition, high cost of late change. <b>Benefits:</b> less time, fewer changes, lower cost, better quality. Most of a product's cost is fixed by decisions made in design.
+## QFD and the house of quality
+<b>Quality function deployment</b> turns the voice of the customer into engineering targets at every stage.
+| Room of the house | Contents
+| Left wall | Customer needs (WHATs) with weights
+| Ceiling | Technical features (HOWs)
+| Centre | Strength of each link: 9 strong, 3 medium, 1 weak
+| Roof | Conflicts and support between features
+| Right wall | Comparison with rivals
+| Floor | Importance and target values
+$ Importance of a feature = Σ(weight × relationship)
+1. List needs in the customer's words; give weights.
+2. List measurable features.
+3. Fill the relationship matrix.
+4. Mark conflicts in the roof.
+5. Compare with competitors.
+6. Work out importance; set targets.
+7. Carry them to part, process and production charts.
+<b>Advantages:</b> customer focus, fewer late changes, records decisions, team work. <b>Disadvantages:</b> takes time, large charts, needs good customer data.
+## FMEA
+<b>Failure modes and effects analysis</b> looks for ways a design or process can fail, and acts before it does.
+1. Form a team; choose the product or process.
+2. List functions of each part.
+3. List possible <b>failure modes</b>.
+4. List <b>effects</b>; rate <b>severity</b> S, 1–10.
+5. List causes; rate <b>occurrence</b> O, 1–10.
+6. List present checks; rate <b>detection</b> D, 1–10 (10 = cannot be found).
+7. RPN = S × O × D.
+8. Act on the highest RPN, and on every very high severity.
+9. Work out the RPN again.
+> Oil leak: 6 × 5 × 3 = 90.  Shaft breaks: 9 × 2 × 7 = 126
+> Act on the shaft first: crack test (D from 7 to 2) gives 36; a larger fillet lowers O as well
+lab: fmea
+Newer handbooks (AIAG–VDA, 2019) use "action priority" in place of RPN, but exams still ask for RPN.
+## Value engineering
+<b>Value engineering</b> gives the needed function at the lowest total cost.
+$ Value = function/cost
+| Type | Meaning
+| Use value | Does its job
+| Esteem value | Makes people want to own it
+| Cost value | Sum of material, labour and overhead
+| Exchange value | What it can be sold for
+<b>Signs of poor value:</b> high cost for a small function, many parts, special parts where a standard one would do, tight tolerances without need, costly material, much scrap, weight, old designs never questioned.
+<b>Technique (job plan):</b> select → gather information → analyse function (verb + noun: "carry load") → create ideas → evaluate → develop → present → follow up.
+<b>Questions:</b> What is it? What does it do? What does it cost? What else would do the job? What would that cost?
+<b>Benefits:</b> lower cost, simpler design, new ideas, better quality.
+## DFMA
+| Design for manufacture | Design for assembly
+| Use standard sizes and materials | Fewest parts: join several into one
+| Widest tolerance that works | Fewest screws; use snap fits
+| Avoid deep holes and sharp inside corners | Assemble from above, in one direction
+| Give room for tools | Make parts symmetrical, or clearly not
+| Few set-ups; good locating faces | Chamfers to guide parts in
+| Choose the process for the quantity | Parts that cannot go in wrong, or tangle
+## Product life and development
+<b>Product life cycle:</b> introduction → growth → maturity → decline. Sales rise slowly, fast, level off and fall; a new product must be ready before the fall.
+<b>New product development:</b> idea generation → screening → concept → business analysis → design and prototype → test and trial sale → launch → review.
+<b>Augmented reality (AR)</b> adds digital pictures or text to the view of the real world: camera → tracking → placing → display. Uses: assembly guidance, maintenance, training, design review, picking from stores, quality checks (more in Lesson 68).
+## Exam practice
+Q1: What is concurrent engineering? || Designing product and processes together by a team from all functions.
+Q2: State the applications of augmented reality. || Assembly, maintenance, training, design review, inspection and stores.
+Q2: Differentiate sequential and concurrent engineering. || Any three lines of the table.
+Q12: Explain the steps in FMEA. || The nine steps with a filled table of two failures before and after action.
+Q12: Explain the guidelines of DFMA. || At least five of each kind with small before-and-after sketches.
+? RPN is | S × O × D | S + O + D | S/O | O − D || Up to 1000.
+? Detection rating 10 means the fault is | Almost impossible to find | Easy to find | Rare | Harmless || High is bad.
+? In QFD the customers' needs are called | WHATs | HOWs | WHYs | RPNs || Features are the HOWs.
+? Value is | Function/cost | Cost/function | Price − cost | Weight/cost || Raise one or lower the other.
+? Best DFA change to a cover held by 8 screws is | Snap fits | 12 screws | Longer screws | Special screws || Fewer parts and quicker.

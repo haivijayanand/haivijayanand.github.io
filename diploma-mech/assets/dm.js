@@ -1,10 +1,11 @@
 /*
 TOOL:    diploma-mech/assets/dm.js — shared engine for the Diploma Mechanical Course: page shell, progress, quiz, exam, certificate and interactive labs
 FAMILY:  diploma-mech
-VERSION: 1.2.0
+VERSION: 1.3.0
 DATE:    2026-12-16
 CHAT:    Diploma mechanical syllabus summary and GitHub course
-CHANGES: 1.2.0 - helpers shared as SW.lib for dm5.js (Semester V labs); certificate can count core lessons plus one elective
+CHANGES: 1.3.0 - course length 108 lessons (Semester VI)
+         1.2.0 - helpers shared as SW.lib for dm5.js (Semester V labs); certificate can count core lessons plus one elective
          1.1.0 - Semester IV: 17 new labs (gas processes, air cycles, compressor, combustion, valve timing, engine trial, tool life,
                  quick return, indexing, process chooser, batch cost, DC, AC, stepper, rectifier, logic + ladder, fits) and two record checkers
          1.0.0 - first version; page shell, quiz, certificate, forms and charts adapted from machine-design/assets/md.js 1.0.0;
@@ -15,7 +16,7 @@ STATUS:  working
 'use strict';
 const SW = window.SW = window.SW || {};
 SW.version = '1.2.0';
-const ND = () => (window.SW_DAYS ? SW_DAYS.length : 74);
+const ND = () => (window.SW_DAYS ? SW_DAYS.length : 108);
 const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 const store = {
   get(k, d) { try { const v = localStorage.getItem('dme:' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -179,7 +180,7 @@ W.cert = el => {
   const nmIn = document.createElement('input'); nmIn.type = 'text'; nmIn.placeholder = 'Your name'; nmIn.value = store.get('name', ''); nmIn.style.maxWidth = '300px';
   const c = div(el, 'ctl'); c.appendChild(nmIn); const pb = document.createElement('button'); pb.textContent = '🖨 Print certificate'; c.appendChild(pb);
   const card = div(el, 'cert');
-  const d0 = +(el.dataset.from || 1), d1 = +(el.dataset.to || 74), el2 = JSON.parse(el.dataset.electives || '[]'), inEl = i => el2.some(q => i >= q[1] && i <= q[2]), tot = d1 - d0 + 1 - el2.reduce((a, q) => a + q[2] - q[1] + 1, 0) + (el2.length ? el2[0][2] - el2[0][1] + 1 : 0), key = el.dataset.key || 'exam';
+  const d0 = +(el.dataset.from || 1), d1 = +(el.dataset.to || 108), el2 = JSON.parse(el.dataset.electives || '[]'), inEl = i => el2.some(q => i >= q[1] && i <= q[2]), tot = d1 - d0 + 1 - el2.reduce((a, q) => a + q[2] - q[1] + 1, 0) + (el2.length ? el2[0][2] - el2[0][1] + 1 : 0), key = el.dataset.key || 'exam';
   const title = el.dataset.title || 'Diploma Mechanical Course: Semester III', topics = el.dataset.topics || 'Strength of Materials, Manufacturing Technology I, Fluid Mechanics and Fluid Power, and the four Semester III practicals';
   el._upd = () => {
     const dm = doneMap(); let n = 0; for (let i = d0; i <= d1; i++) if (dm[i] && !inEl(i)) n++;

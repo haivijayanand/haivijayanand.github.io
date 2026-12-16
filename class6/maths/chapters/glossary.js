@@ -1,0 +1,20 @@
+/*
+TOOL:    class6_maths_glossary
+FAMILY:  CBSE_REVISION / class6/maths
+VERSION: 1.0.0
+DATE:    2026-12-16
+CHAT:    Glossary pages for the school lessons
+CHANGES: 1.0.0 - extra key words for 10 chapters (added to the key terms already in each chapter)
+*/
+window.G9_GLOSSARY = {
+1: [["Pattern", "an arrangement that follows a rule"], ["Counting numbers", "1, 2, 3, 4, …"], ["Square number", "a number such as 1, 4, 9, 16 got by multiplying a number by itself"], ["Cube number", "a number such as 1, 8, 27 got by multiplying a number by itself three times"], ["Number theory", "the study of patterns in whole numbers"]],
+2: [["Point", "an exact position, with no length, breadth or height"], ["Line", "a straight path that goes on for ever in both directions"], ["Line segment", "the part of a line between two points"], ["Angle", "the opening formed by two rays with a common starting point"], ["Right angle", "an angle of 90°"], ["Acute angle", "an angle less than 90°"], ["Obtuse angle", "an angle between 90° and 180°"], ["Reflex angle", "an angle between 180° and 360°"]],
+3: [["Supercell", "a cell whose number is larger than its neighbours"], ["Digit", "any of the symbols 0 to 9"], ["Kaprekar constant", "6174, reached by repeatedly subtracting the smallest from the largest arrangement of four digits"], ["Collatz conjecture", "the unproved claim that halving even numbers and taking 3n + 1 for odd ones always leads to 1"], ["Estimate", "a sensible approximate value"]],
+4: [["Pictograph", "data shown with pictures, each standing for a fixed number"], ["Bar graph", "data shown with bars of equal width whose heights give the values"], ["Tally marks", "strokes used for counting in groups of five"], ["Frequency table", "a table showing how often each item occurs"], ["Infographic", "a picture-rich display that tells the story of data"]],
+5: [["Prime number", "a number greater than 1 with exactly two factors, 1 and itself"], ["Composite number", "a number with more than two factors"], ["Common factor", "a number that divides two or more numbers"], ["Common multiple", "a number that is a multiple of two or more numbers"], ["Prime factorisation", "writing a number as a product of primes"], ["Divisibility test", "a quick check whether one number divides another"], ["Sieve of Eratosthenes", "crossing out multiples to find the primes"]],
+6: [["Rectangle", "a four-sided figure with four right angles; opposite sides are equal"], ["Square", "a rectangle with all sides equal"], ["Regular polygon", "a closed figure with equal sides and equal angles"], ["Perimeter of a rectangle", "2 × (length + breadth)"], ["Area of a rectangle", "length × breadth"]],
+7: [["Numerator", "the top number of a fraction, the parts taken"], ["Denominator", "the bottom number, the equal parts in the whole"], ["Equivalent fractions", "fractions with the same value, such as 1/2 and 2/4"], ["Unit fraction", "a fraction with numerator 1"], ["Improper fraction", "a fraction with numerator greater than or equal to the denominator"], ["Brahmagupta's method", "adding fractions by first making the denominators the same"]],
+8: [["Circle", "all points at the same distance from a centre"], ["Radius", "the distance from the centre to the circle"], ["Arc", "a part of a circle"], ["Diagonal", "a line segment joining opposite corners"], ["Rough diagram", "a quick freehand sketch drawn before the exact construction"]],
+9: [["Symmetry", "when parts of a figure match exactly on folding or turning"], ["Reflection symmetry", "one half is the mirror image of the other"], ["Rotational symmetry", "the figure looks the same after a turn of less than 360°"], ["Centre of rotation", "the fixed point about which a figure turns"]],
+10: [["Negative number", "a number less than zero, such as −3"], ["Positive number", "a number greater than zero"], ["Zero", "the number that is neither positive nor negative"], ["Number line", "a line on which numbers are marked in order"], ["Debit and credit", "money taken out and money put in, shown as negative and positive"]]
+};

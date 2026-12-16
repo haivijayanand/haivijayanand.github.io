@@ -1,10 +1,11 @@
 /*
 TOOL:    cbse_humanities_widgets
 FAMILY:  CBSE_REVISION / Maths and Science kits (shared engine for every class)
-VERSION: 1.0.0
-DATE:    2026-12-08
+VERSION: 1.1.0
+DATE:    2026-12-16
 CHAT:    Fill topic gaps in Class I-XII study explorers from NCERT books
-CHANGES: 1.0.0 - G9.hum(spec): builds a full chapter (Revise, Explore, Practice, Check, Teach, slides, key-ideas sheet)
+CHANGES: 1.1.0 - keeps the word meanings (words) for the Glossary tab
+         1.0.0 - G9.hum(spec): builds a full chapter (Revise, Explore, Practice, Check, Teach, slides, key-ideas sheet)
          from compact content for Social Science, English, Hindi and other text subjects; timeline/stage stepper,
          sorter, flash cards, match-up; generators from terms, facts, Q&A and sort groups
 */
@@ -105,7 +106,7 @@ CHANGES: 1.0.0 - G9.hum(spec): builds a full chapter (Revise, Explore, Practice,
 
     G9.register({
       no: s.no, part: s.part || 'All chapters', short: s.short || s.title, title: s.title, blurb: s.blurb || s.one,
-      revise: { oneLine: s.one, sections: sec, formulas: s.facts || [], terms: s.terms || (s.words || null), traps: s.traps || null, board: s.board || null, bridge: s.bridge || null },
+      revise: { oneLine: s.one, sections: sec, formulas: s.facts || [], terms: s.terms || (s.words || null), words: s.words || null, traps: s.traps || null, board: s.board || null, bridge: s.bridge || null },
       explore, gens, quiz, teach, slides,
       fs: { groups, ex: pairs(s.qa || [], 2, 70), rem: (s.traps || []).slice(0, 2).map(t => cut(t, 90)) }
     });

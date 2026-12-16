@@ -1,0 +1,24 @@
+/*
+TOOL:    class6_social_science_glossary
+FAMILY:  CBSE_REVISION / class6/social-science
+VERSION: 1.0.0
+DATE:    2026-12-16
+CHAT:    Glossary pages for the school lessons
+CHANGES: 1.0.0 - extra key words for 14 chapters (added to the key terms already in each chapter)
+*/
+window.G9_GLOSSARY = {
+1: [["Globe", "a round model of the Earth"], ["Map", "a drawing of a place on a flat surface as seen from above"], ["Equator", "the circle halfway between the poles, latitude 0°"], ["Prime Meridian", "longitude 0°, passing through Greenwich"], ["Cardinal directions", "north, east, south and west"], ["International Date Line", "the line near 180° longitude where the date changes"]],
+2: [["Pacific Ocean", "the largest and deepest ocean"], ["Marine life", "plants and animals of the sea"], ["Continental island", "an island near a continent and part of its shelf"], ["Oceanic island", "an island that rises from the ocean floor, often a volcano"], ["Tsunami", "huge sea waves caused by an undersea earthquake or eruption"]],
+3: [["Landform", "a natural feature of the Earth's surface"], ["Mountain range", "a line of connected mountains"], ["Altitude", "height above sea level"], ["River valley", "low land cut by a river"], ["Fertile soil", "soil in which crops grow well"]],
+4: [["Historian", "a person who studies and writes about the past"], ["BCE and CE", "before the Common Era, and the Common Era"], ["Decade, century, millennium", "10 years, 100 years, 1000 years"], ["Artefact", "an object made by people long ago"], ["Archaeologist", "a person who studies remains dug from the ground"], ["Inscription", "writing carved on stone or metal"]],
+5: [["Bhārata", "a name of our country, used in the Mahābhārata and the Purāṇas"], ["Bhāratavarṣha", "“the country of the Bhāratas”"], ["Subcontinent", "a large part of a continent that is almost a unit by itself"], ["Hindustan", "the Persian name for the land of the Hindu or Indus"]],
+6: [["Harappan civilisation", "the civilisation of the Indus–Sarasvatī region, at its height about 2600–1900 BCE"], ["Great Bath", "the large water tank at Mohenjo-daro"], ["Citadel", "the raised, often walled part of a Harappan city"], ["Drainage system", "covered drains that carried waste water out of the city"], ["Dholavira", "a Harappan city in Gujarat known for its reservoirs"], ["Trade", "buying and selling goods, also over long distances"]],
+7: [["Vedic culture", "the culture of the people who composed the Vedas"], ["Upaniṣhads", "texts that discuss the self and brahman"], ["Buddhism", "the path taught by Siddhārtha Gautama, the Buddha"], ["Jainism", "the path taught by the Tīrthankaras such as Mahāvīra"], ["Folk tradition", "customs and stories passed on by ordinary people"]],
+8: [["Festival", "a celebration shared by a community"], ["Sari", "an unstitched garment worn in many styles and materials across India"], ["Staple food", "the main food of a region, such as rice or wheat"], ["Pañchatantra", "an old Indian collection of animal stories with lessons"], ["Mahābhārata and Rāmāyaṇa", "the two great epics of India"]],
+9: [["Family", "the smallest unit of society"], ["Duty", "what one ought to do for others"], ["Cooperation", "helping one another to reach a goal"], ["Tradition", "customs handed down through generations"]],
+10: [["Government", "the people and institutions that run a country or place"], ["Law", "a rule made by the government that all must follow"], ["Legislature", "the organ that makes laws"], ["Representative", "a person elected to speak for others"], ["Cybercrime", "a crime done through computers or the internet"]],
+11: [["Gram Panchayat", "the elected council of a village"], ["Panchayat Samiti", "the body at block level"], ["Zila Parishad", "the body at district level"], ["Patwari", "an official who keeps land records"], ["Bal Panchayat", "a children's council"]],
+12: [["Municipal Corporation", "the local body of a large city"], ["Municipality", "the local body of a smaller town"], ["Mayor", "the head of a Municipal Corporation"], ["Ward committee", "a group that looks after the needs of a ward"], ["Property tax", "a tax paid to the local body on houses and buildings"]],
+13: [["Economic activity", "work done for money or things of value"], ["Non-economic activity", "work done out of love, care or service"], ["Profession", "work that needs special training, such as teaching or medicine"], ["Sevā", "selfless service"], ["Value addition", "making a thing worth more by working on it"]],
+14: [["Agriculture", "growing crops and raising animals"], ["Industry", "making goods from raw materials"], ["Services", "work that helps others, such as transport, banking and teaching"], ["Cooperative", "a group that owns and runs a business together, such as a milk cooperative"], ["Interdependence of sectors", "the three sectors needing one another"]]
+};

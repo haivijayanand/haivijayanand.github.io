@@ -1,0 +1,23 @@
+/*
+TOOL:    class12_maths_glossary
+FAMILY:  CBSE_REVISION / class12/maths
+VERSION: 1.0.0
+DATE:    2026-12-16
+CHAT:    Glossary pages for the school lessons
+CHANGES: 1.0.0 - extra key words for 13 chapters (added to the key terms already in each chapter)
+*/
+window.G9_GLOSSARY = {
+1: [["Reflexive relation", "every element is related to itself"], ["Symmetric relation", "if a is related to b then b is related to a"], ["Transitive relation", "a related to b and b to c gives a related to c"], ["Equivalence relation", "a relation that is reflexive, symmetric and transitive"], ["One-one (injective)", "different inputs give different outputs"], ["Onto (surjective)", "every element of the codomain is an output"], ["Composition", "(g∘f)(x) = g(f(x))"]],
+2: [["Inverse function", "the function that undoes a bijection"], ["Domain of sin⁻¹", "[−1, 1]"], ["Range of sin⁻¹", "[−π/2, π/2]"], ["Range of cos⁻¹", "[0, π]"], ["Range of tan⁻¹", "(−π/2, π/2)"]],
+3: [["Matrix", "a rectangular array of numbers or functions"], ["Square matrix", "a matrix with equal rows and columns"], ["Diagonal matrix", "a square matrix with zeros off the main diagonal"], ["Symmetric matrix", "a matrix with A′ = A"], ["Invertible matrix", "a square matrix with B such that AB = BA = I"], ["Matrix multiplication", "row by column; needs columns of A = rows of B"]],
+4: [["Determinant", "a number linked with a square matrix"], ["Cofactor", "Aᵢⱼ = (−1)ⁱ⁺ʲ Mᵢⱼ"], ["Inverse of a matrix", "A⁻¹ = adj A ÷ ∣A∣, when ∣A∣ ≠ 0"], ["Non-singular matrix", "a square matrix with determinant not zero"], ["Area of a triangle", "half the absolute value of a determinant of its vertices"]],
+5: [["Continuous function", "limit equals value at the point"], ["Differentiable function", "a function with equal left and right derivatives at the point"], ["Chain rule", "dy/dx = (dy/dt)(dt/dx)"], ["Parametric form", "x and y both given in terms of a third variable"], ["Second derivative", "the derivative of dy/dx"]],
+6: [["Rate of change", "dy/dx, how fast y changes with x"], ["Increasing function", "a function with f′(x) &gt; 0 on an interval"], ["Decreasing function", "a function with f′(x) &lt; 0 on an interval"], ["First derivative test", "a sign change of f′ shows a maximum or minimum"], ["Second derivative test", "f′ = 0 with f″ &lt; 0 gives a maximum, f″ &gt; 0 a minimum"]],
+7: [["Indefinite integral", "∫f(x)dx = F(x) + C"], ["Definite integral", "F(b) − F(a), a number"], ["Substitution", "changing the variable to make an integral simple"], ["Integration by parts", "∫uv = u∫v − ∫(u′∫v)"], ["Partial fractions", "splitting a rational function into simpler ones"], ["Fundamental theorem of calculus", "links integration with antiderivatives"]],
+8: [["Area under a curve", "∫ y dx between two limits"], ["Vertical strip", "a thin rectangle of height y and width dx"], ["Horizontal strip", "a thin rectangle of length x and width dy"], ["Negative area", "a region below the x-axis, for which the absolute value is taken"]],
+9: [["Differential equation", "an equation containing derivatives"], ["Variables separable", "an equation that can be written with each variable on its own side"], ["Homogeneous equation", "dy/dx = F(y/x), solved by y = vx"], ["Linear differential equation", "dy/dx + Py = Q"], ["Integrating factor", "e^∫P dx"]],
+10: [["Vector", "a quantity with magnitude and direction"], ["Scalar", "a quantity with magnitude only"], ["Position vector", "the vector from the origin to a point"], ["Dot product", "a·b = ab cos θ, a scalar"], ["Cross product", "a × b, a vector of size ab sin θ perpendicular to both"], ["Coplanar vectors", "vectors lying in one plane"]],
+11: [["Direction cosines", "cosines of the angles a line makes with the axes; l² + m² + n² = 1"], ["Vector equation of a line", "r = a + λb"], ["Cartesian equation of a line", "(x − x₁)/a = (y − y₁)/b = (z − z₁)/c"], ["Angle between two lines", "the angle between their direction vectors"]],
+12: [["Objective function", "Z = ax + by, the quantity to be made largest or smallest"], ["Constraints", "the inequalities that limit the variables"], ["Corner point method", "testing Z at every corner of the feasible region"], ["Unbounded region", "a feasible region that cannot be enclosed in a circle"], ["Decision variables", "the variables x and y to be chosen"]],
+13: [["Multiplication rule", "P(A ∩ B) = P(A) P(B given A)"], ["Independent events", "events where one does not affect the other, P(A ∩ B) = P(A)P(B)"], ["Total probability", "P(A) = Σ P(Eᵢ) P(A given Eᵢ)"], ["Bayes' theorem", "finds the probability of a cause when the result is known"], ["Probability distribution", "a table of values of a random variable with their probabilities"]]
+};

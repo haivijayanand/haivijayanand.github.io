@@ -1,9 +1,10 @@
 TOOL:    class11_maths_readme
 FAMILY:  CBSE_REVISION / Class 11 Maths (NCERT)
-VERSION: 1.0.0
-DATE:    2026-11-22
+VERSION: 1.1.0
+DATE:    2026-12-16
 CHAT:    CBSE Revision - Class X, XI, XII maths kits
-CHANGES: 1.0.0 - first release
+CHANGES: 1.1.0 - Glossary added
+         1.0.0 - first release
 
 CLASS 11 MATHEMATICS - NCERT, CBSE 2026-27
 Revision supplement for students + teaching kit for class teachers. Works fully offline.
@@ -20,16 +21,17 @@ WHAT IS INSIDE
   formulas.html         one-page formula sheet per chapter (view one or all, print / save PDF)
   Class11_Maths_Formula_Sheets.pdf   all 14 formula sheets, A4, ready to print
 
-EACH CHAPTER HAS FIVE TABS
+EACH CHAPTER HAS SIX TABS
   1 Revise   one-page summary, formulas, key terms, common mistakes, exam focus
   2 Explore  interactive figures (drag points, sliders, step-by-step animations)
   3 Practice on-screen questions with new numbers every time + printable worksheets
   4 Check    11-question quiz with explanations (best score is remembered on this PC)
   5 Teach    period-wise lesson plan, misconceptions, activities, exit ticket, slides
+  6 Glossary key words of the chapter; click a word for its meaning (Home has the whole-book A-Z)
 
 KEYBOARD
   M  hide/show sidebar      P  play      S  next step (one per press)      X  pause
-  F  full screen            1-5  switch tabs      <- ->  previous/next chapter
+  F  full screen            1-6  switch tabs      <- ->  previous/next chapter
   ?  help                   Esc  close slides/help
 
 WORKSHEETS (Practice tab, or "Worksheet maker" for mixed chapters)

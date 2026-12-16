@@ -1,10 +1,11 @@
 /*
 TOOL:    cbse_maths_core
 FAMILY:  CBSE_REVISION / Maths and Science kits (shared engine for every class)
-VERSION: 2.3.0
-DATE:    2026-12-08
+VERSION: 2.4.0
+DATE:    2026-12-16
 CHAT:    CBSE Revision - Class 9 Maths full build; Class X, XI, XII kits; Science kits Classes III to XII
-CHANGES: 2.3.0 - Revise: facts card title from G9_CFG.factsTitle (text subjects use 'Key facts')
+CHANGES: 2.4.0 - Glossary: sixth chapter tab, whole-book A-Z page, clickable key words in Revise (assets/glossary.js); chapter list starts closed on phones; one engine file for every kit again
+         2.3.0 - Revise: facts card title from G9_CFG.factsTitle (text subjects use 'Key facts')
          2.2.1 - Practice: word questions get 4 answer options to tap (numeric ones keep the answer box); printable worksheet moved to a closed section below
          2.2.0 - subject-neutral sheet links: name and icon from G9_CFG.sheetName / sheetIcon (science kits use key-ideas sheets)
          2.1.2 - home text no longer states a fixed quiz length
@@ -19,7 +20,7 @@ CHANGES: 2.3.0 - Revise: facts card title from G9_CFG.factsTitle (text subjects 
 (function () {
   'use strict';
   const G9 = window.G9 = window.G9 || {};
-  G9.version = '2.3.0';
+  G9.version = '2.4.0';
   // per-kit settings come from chapters/config.js (window.G9_CFG); defaults keep the Class 9 kit working
   const CFG = G9.CFG = Object.assign({
     short: 'Class 9 Maths', roman: 'IX', brandSmall: 'Ganita Manjari · Revision &amp; Teaching Kit',
@@ -299,7 +300,7 @@ CHANGES: 2.3.0 - Revise: facts card title from G9_CFG.factsTitle (text subjects 
   /* ================= state + routing ================= */
   const S = { ch: null, tab: 'revise', active: null };
   G9.S = S;
-  const TABS = [['revise', 'Revise'], ['explore', 'Explore'], ['practice', 'Practice'], ['check', 'Check'], ['teach', 'Teach']];
+  const TABS = [['revise', 'Revise'], ['explore', 'Explore'], ['practice', 'Practice'], ['check', 'Check'], ['teach', 'Teach'], ['glossary', 'Glossary']];
   const $ = (s) => document.querySelector(s);
 
   function parseHash() {
@@ -334,7 +335,7 @@ CHANGES: 2.3.0 - Revise: facts card title from G9_CFG.factsTitle (text subjects 
       <tr><td><kbd>S</kbd></td><td>Next step — one step per press</td></tr>
       <tr><td><kbd>X</kbd></td><td>Pause</td></tr>
       <tr><td><kbd>F</kbd></td><td>Full screen</td></tr>
-      <tr><td><kbd>1</kbd>–<kbd>5</kbd></td><td>Revise · Explore · Practice · Check · Teach</td></tr>
+      <tr><td><kbd>1</kbd>–<kbd>6</kbd></td><td>Revise · Explore · Practice · Check · Teach · Glossary</td></tr>
       <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Previous / next chapter (slides: previous / next)</td></tr>
       <tr><td><kbd>Esc</kbd></td><td>Close slides or this help</td></tr></table>
       <p class="muted">In Explore, click a panel to make it the active one (orange border); the keys drive that panel.</p>
@@ -357,7 +358,8 @@ CHANGES: 2.3.0 - Revise: facts card title from G9_CFG.factsTitle (text subjects 
     const s = $('#side'); let html = `<a href="#/home" data-k="home"><span class="n">⌂</span>Home</a>
       ${CFG.oldMap ? '<a href="#/map" data-k="map"><span class="n">⇄</span>Old book → New book map</a>' : ''}
       <a href="#/sheets" data-k="sheets"><span class="n">✎</span>Worksheet maker (mixed)</a>
-      <a href="formulas.html#all" target="_blank"><span class="n">${CFG.sheetIcon}</span>${CFG.sheetName}</a>`;
+      <a href="formulas.html#all" target="_blank"><span class="n">${CFG.sheetIcon}</span>${CFG.sheetName}</a>
+      <a href="#/glossary" data-k="glossary"><span class="n">🔤</span>${G9.glossName()} (A–Z)</a>`;
     let lastPart = null;
     G9.chapters.forEach(c => {
       if (c.part !== lastPart) { html += `<h4>${c.part}</h4>`; lastPart = c.part; }
@@ -369,6 +371,7 @@ CHANGES: 2.3.0 - Revise: facts card title from G9_CFG.factsTitle (text subjects 
 
   function route() {
     const r = parseHash(); const v = $('#view'); stopActive();
+    if (window.innerWidth < 800) document.body.classList.add('noside'); // phones: page first, chapter list from the menu button
     v.innerHTML = '';
     if (r.view === 'ch') {
       const c = G9.chapters.find(x => x.no === r.no); if (!c) { G9.go('#/home'); return; }
@@ -378,8 +381,8 @@ CHANGES: 2.3.0 - Revise: facts card title from G9_CFG.factsTitle (text subjects 
       $('#crumb').textContent = `${c.part} · Chapter ${c.no} · ${c.title}`;
     } else {
       S.ch = null; markSide(r.view);
-      if (r.view === 'map') renderMap(v); else if (r.view === 'sheets') renderSheetsPage(v); else renderHome(v);
-      $('#crumb').textContent = r.view === 'map' ? 'Old book → New book' : r.view === 'sheets' ? 'Worksheet maker' : 'Home';
+      if (r.view === 'map') renderMap(v); else if (r.view === 'sheets') renderSheetsPage(v); else if (r.view === 'glossary') G9.glossPage(v); else renderHome(v);
+      $('#crumb').textContent = r.view === 'map' ? 'Old book → New book' : r.view === 'sheets' ? 'Worksheet maker' : r.view === 'glossary' ? 'Glossary A–Z' : 'Home';
     }
     $('#main').scrollTop = 0;
   }
@@ -391,8 +394,8 @@ CHANGES: 2.3.0 - Revise: facts card title from G9_CFG.factsTitle (text subjects 
     const parts = []; G9.chapters.forEach(c => { let g = parts.find(p => p.name === c.part); if (!g) parts.push(g = { name: c.part, cards: '' });
       g.cards += `<div class="chcard ${parts.indexOf(g) % 2 ? 'p2' : ''}" onclick="G9.go('#/ch/${c.no}/revise')"><div class="no2">CHAPTER ${c.no}</div><h3>${c.title}</h3><div class="muted" style="font-size:14px">${c.blurb}</div><div style="margin-top:6px">${best(c.no)}</div></div>`; });
     v.innerHTML = `<div class="hero"><h1>${CFG.heroTitle}</h1>
-      <div>A revision supplement for students and a teaching kit for class teachers. Every chapter has five tabs:
-      <b>Revise</b> (one-page summary) · <b>Explore</b> (interactive figures) · <b>Practice</b> (fresh numbers every time) · <b>Check</b> (quiz with explanations) · <b>Teach</b> (lesson plan + slides).</div>
+      <div>A revision supplement for students and a teaching kit for class teachers. Every chapter has six tabs:
+      <b>Revise</b> (one-page summary) · <b>Explore</b> (interactive figures) · <b>Practice</b> (fresh numbers every time) · <b>Check</b> (quiz with explanations) · <b>Teach</b> (lesson plan + slides) · <b>Glossary</b> (click a key word for its meaning).</div>
       <div style="margin-top:10px;opacity:.9">Works fully offline. Use alongside ${CFG.book} — not a replacement for it.${CFG.homeNote ? ' ' + CFG.homeNote : ''}</div></div>
       ${parts.map((g, i) => `<h2${i ? ' style="margin-top:22px"' : ''}>${g.name}</h2><div class="chgrid">${g.cards}</div>`).join('')}
       <div class="grid2" style="margin-top:22px">
@@ -407,7 +410,7 @@ CHANGES: 2.3.0 - Revise: facts card title from G9_CFG.factsTitle (text subjects 
           <li><b>Practice → Worksheet</b> prints a class set: every roll number gets different numbers, with one combined answer key.</li>
           <li>Each sheet carries a <b>code</b>; type it back in to regenerate exactly the same sheet.</li></ol></div>
       </div>
-      <p><a class="btn o" style="text-decoration:none" href="formulas.html#all" target="_blank">${CFG.sheetIcon} ${CFG.sheetName} — all ${G9.chapters.length} chapters</a></p>
+      <p><a class="btn o" style="text-decoration:none" href="formulas.html#all" target="_blank">${CFG.sheetIcon} ${CFG.sheetName} — all ${G9.chapters.length} chapters</a> <a class="btn" style="text-decoration:none" href="#/glossary">🔤 ${G9.glossName()} — all key words</a></p>
       <p class="muted">${CFG.oldMap ? 'Not sure where an old-syllabus chapter went? See <a href="#/map">Old book → New book map</a>. ' : ''}Press <kbd>?</kbd> for keyboard shortcuts.</p>`;
   }
   function renderMap(v) {
@@ -427,7 +430,7 @@ CHANGES: 2.3.0 - Revise: facts card title from G9_CFG.factsTitle (text subjects 
     });
     const body = h('div');
     v.append(head, tabs, body);
-    ({ revise: renderRevise, explore: renderExplore, practice: renderPractice, check: renderCheck, teach: renderTeach })[S.tab](c, body);
+    ({ revise: renderRevise, explore: renderExplore, practice: renderPractice, check: renderCheck, teach: renderTeach, glossary: G9.glossTab })[S.tab](c, body);
   }
 
   function renderRevise(c, el) {
@@ -437,12 +440,12 @@ CHANGES: 2.3.0 - Revise: facts card title from G9_CFG.factsTitle (text subjects 
     R.sections.forEach(s => { html += `<div class="card"><h2>${s.h}</h2>${s.html}</div>`; });
     html += `</div><div>`;
     if (R.formulas && R.formulas.length) html += `<div class="card"><h2>${CFG.factsTitle || 'Key results &amp; formulas'}</h2><div class="formula">${R.formulas.map(f => `<div class="fn">${f[0]}</div><div class="fx">${f[1]}</div>`).join('')}</div></div>`;
-    if (R.terms) html += `<div class="card"><h2>Key terms</h2><table class="t">${R.terms.map(t => `<tr><td><b>${t[0]}</b></td><td>${t[1]}</td></tr>`).join('')}</table></div>`;
+    if (R.terms) html += `<div class="card"><h2>Key terms</h2><table class="t">${R.terms.map(t => `<tr><td data-gt><b>${t[0]}</b></td><td>${t[1]}</td></tr>`).join('')}</table><p><a href="#/ch/${c.no}/glossary">All key words of this chapter →</a></p></div>`;
     if (R.traps) html += `<div class="card"><h2>Common mistakes</h2>${R.traps.map(t => `<div class="box o">${t}</div>`).join('')}</div>`;
     if (R.board) html += `<div class="card"><h2>${CFG.boardTitle || 'Board exam focus'}</h2>${R.board}</div>`;
     if (R.bridge) html += `<div class="card"><h2>Connections</h2>${R.bridge}</div>`;
     html += `</div></div>`;
-    el.innerHTML = html;
+    el.innerHTML = html; G9.glossLink(c, el);
   }
 
   function renderExplore(c, el) {
@@ -730,7 +733,7 @@ CHANGES: 2.3.0 - Revise: facts card title from G9_CFG.factsTitle (text subjects 
       return;
     }
     if (k === 'm') { document.body.classList.toggle('noside'); return; }
-    if (S.ch && /^[1-5]$/.test(k)) { G9.go(`#/ch/${S.ch.no}/${TABS[+k - 1][0]}`); return; }
+    if (S.ch && /^[1-6]$/.test(k)) { G9.go(`#/ch/${S.ch.no}/${TABS[+k - 1][0]}`); return; }
     if (S.ch && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
       const i = G9.chapters.indexOf(S.ch) + (e.key === 'ArrowRight' ? 1 : -1);
       if (G9.chapters[i]) G9.go(`#/ch/${G9.chapters[i].no}/${S.tab}`); return;

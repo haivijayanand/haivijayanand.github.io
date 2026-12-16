@@ -1,10 +1,11 @@
 /*
 TOOL:    diploma-mech/assets/dm.js — shared engine for the Diploma Mechanical Course: page shell, progress, quiz, exam, certificate and interactive labs
 FAMILY:  diploma-mech
-VERSION: 1.1.0
+VERSION: 1.2.0
 DATE:    2026-12-16
 CHAT:    Diploma mechanical syllabus summary and GitHub course
-CHANGES: 1.1.0 - Semester IV: 17 new labs (gas processes, air cycles, compressor, combustion, valve timing, engine trial, tool life,
+CHANGES: 1.2.0 - helpers shared as SW.lib for dm5.js (Semester V labs); certificate can count core lessons plus one elective
+         1.1.0 - Semester IV: 17 new labs (gas processes, air cycles, compressor, combustion, valve timing, engine trial, tool life,
                  quick return, indexing, process chooser, batch cost, DC, AC, stepper, rectifier, logic + ladder, fits) and two record checkers
          1.0.0 - first version; page shell, quiz, certificate, forms and charts adapted from machine-design/assets/md.js 1.0.0;
                  22 new Semester III labs
@@ -13,8 +14,8 @@ STATUS:  working
 (function () {
 'use strict';
 const SW = window.SW = window.SW || {};
-SW.version = '1.1.0';
-const ND = () => (window.SW_DAYS ? SW_DAYS.length : 40);
+SW.version = '1.2.0';
+const ND = () => (window.SW_DAYS ? SW_DAYS.length : 74);
 const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 const store = {
   get(k, d) { try { const v = localStorage.getItem('dme:' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -178,12 +179,13 @@ W.cert = el => {
   const nmIn = document.createElement('input'); nmIn.type = 'text'; nmIn.placeholder = 'Your name'; nmIn.value = store.get('name', ''); nmIn.style.maxWidth = '300px';
   const c = div(el, 'ctl'); c.appendChild(nmIn); const pb = document.createElement('button'); pb.textContent = '🖨 Print certificate'; c.appendChild(pb);
   const card = div(el, 'cert');
-  const d0 = +(el.dataset.from || 1), d1 = +(el.dataset.to || 40), tot = d1 - d0 + 1, key = el.dataset.key || 'exam';
+  const d0 = +(el.dataset.from || 1), d1 = +(el.dataset.to || 74), el2 = JSON.parse(el.dataset.electives || '[]'), inEl = i => el2.some(q => i >= q[1] && i <= q[2]), tot = d1 - d0 + 1 - el2.reduce((a, q) => a + q[2] - q[1] + 1, 0) + (el2.length ? el2[0][2] - el2[0][1] + 1 : 0), key = el.dataset.key || 'exam';
   const title = el.dataset.title || 'Diploma Mechanical Course: Semester III', topics = el.dataset.topics || 'Strength of Materials, Manufacturing Technology I, Fluid Mechanics and Fluid Power, and the four Semester III practicals';
   el._upd = () => {
-    const dm = doneMap(); let n = 0; for (let i = d0; i <= d1; i++) if (dm[i]) n++;
+    const dm = doneMap(); let n = 0; for (let i = d0; i <= d1; i++) if (dm[i] && !inEl(i)) n++;
+    let pick = null; el2.forEach(q => { let k = 0; for (let i = q[1]; i <= q[2]; i++) if (dm[i]) k++; if (k && (!pick || k > pick[1])) pick = [q[0], k]; }); if (pick) n += pick[1];
     const sc = store.get(key + 'score', null);
-    card.innerHTML = `<div class="series" style="letter-spacing:.2em;color:var(--soft)">CERTIFICATE OF COMPLETION</div><h2>${esc(title)}</h2><p>This is to certify that</p><div class="nm">${esc(nmIn.value || 'Your name')}</div><p>has worked through <b>${n} of ${tot}</b> lessons of ${esc(topics)}${sc ? `, and scored <b>${sc[0]} / ${sc[1]}</b> in the final assessment` : ''}.</p><p class="hint">${new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })} · haivijayanand.github.io/diploma-mech</p>${n < tot || !sc ? `<p class="hint">(Complete all ${tot} lessons and the final assessment to make it count.)</p>` : ''}<p class="hint">A course-completion certificate — not a diploma, mark sheet or board certificate.</p>`;
+    card.innerHTML = `<div class="series" style="letter-spacing:.2em;color:var(--soft)">CERTIFICATE OF COMPLETION</div><h2>${esc(title)}</h2><p>This is to certify that</p><div class="nm">${esc(nmIn.value || 'Your name')}</div><p>has worked through <b>${n} of ${tot}</b> lessons of ${esc(topics)}${pick ? ', with the elective ' + esc(pick[0]) : ''}${sc ? `, and scored <b>${sc[0]} / ${sc[1]}</b> in the final assessment` : ''}.</p><p class="hint">${new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })} · haivijayanand.github.io/diploma-mech</p>${n < tot || !sc ? `<p class="hint">(Complete all ${tot} lessons and the final assessment to make it count.)</p>` : ''}<p class="hint">A course-completion certificate — not a diploma, mark sheet or board certificate.</p>`;
   };
   nmIn.oninput = () => { store.set('name', nmIn.value); el._upd(); };
   pb.onclick = () => { document.body.classList.add('printcert'); window.print(); setTimeout(() => document.body.classList.remove('printcert'), 500); };
@@ -687,6 +689,8 @@ W.recelec = el => recordLab(el, [['o', "Ohm's law"], ['d', 'DC shunt motor, brak
   s: [['Step angle, °', 1.8], ['Pulse rate, per second', 200], () => `Steps per revolution = ${fmt(360 / s.a, 0)}\nSpeed = ${fmt(s.a * s.b / 6, 1)} rpm`]
 }));
 function br(s, inp, t) { const T = (s.c - s.d) * G * s.g, o = 2 * PI * s.h * T / 60; return `Torque = (S₁ − S₂)·9.81·r = ${fmt(T)} N·m\nOutput = 2πNT/60 = ${fmt(o, 0)} W\nInput (${t}) = ${fmt(inp, 0)} W\nEfficiency = ${fmt(o / inp * 100, 1)} %${o > inp ? '\n⚠ Above 100 %: recheck the readings.' : ''}`; }
+
+SW.lib = { $, $$, fmt, form, div, lab, setup, R, Nn, Sel, svg, line, rect, text, circ, vec, chart, lin, interp, show, animCtl, recordLab, dimL, nextStd, rad, deg, pts };
 
 /* ---------------- boot ---------------- */
 document.addEventListener('DOMContentLoaded', () => {

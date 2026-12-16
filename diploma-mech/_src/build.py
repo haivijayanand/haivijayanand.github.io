@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """
-TOOL:    diploma-mech/_src/build.py — builds the lesson pages and the hub of the Diploma Mechanical Course from the _src/s3-*.txt and s4-*.txt sources
+TOOL:    diploma-mech/_src/build.py — builds the lesson pages and the hub of the Diploma Mechanical Course from the _src/s3-*.txt, s4-*.txt and s5-*.txt sources
 FAMILY:  diploma-mech
-VERSION: 1.1.0
+VERSION: 1.2.0
 DATE:    2026-12-16
 CHAT:    Diploma mechanical syllabus summary and GitHub course
-CHANGES: 1.1.0 - Semester IV added (lessons 21-40); exam and certificate per semester
+CHANGES: 1.2.0 - Semester V added (lessons 41-74) with all three electives; certificate counts one elective
+         1.1.0 - Semester IV added (lessons 21-40); exam and certificate per semester
          1.0.0 - first version, page shell adapted from machine-design/_src/build.py 1.1.0; Semester III (20 lessons),
                  hub with the subject map of Semesters III-VI and links to pages already on the site
 STATUS:  working
@@ -17,7 +18,7 @@ Source format (one block per lesson, starts with "@@ n"):
 Run:  python3 diploma-mech/_src/build.py
 """
 import html, json, os, re
-__version__ = "1.1.0"
+__version__ = "1.2.0"
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.dirname(HERE); ROOT = os.path.dirname(OUT)
 DATE = "2026-12-16"; CHAT = "Diploma mechanical syllabus summary and GitHub course"; COURSE = "Diploma Mechanical Course"
 SUBJ = [("MEN31", "Strength of Materials", "Theory", "Materials and testing, stress and strain, sections and shells, torsion and springs, beams"),
@@ -29,11 +30,21 @@ SUBJ = [("MEN31", "Strength of Materials", "Theory", "Materials and testing, str
         ("MEN42", "Manufacturing Technology II", "Theory", "Cutting, drilling and grinding, reciprocating machines, milling and gears, unconventional machining, semi-automatic and automatic lathes"),
         ("MEN43", "Electrical Drives and Control", "Theory", "DC and AC machines, special motors and drives, power supplies and safety, displays, logic gates and PLC"),
         ("LAB4", "Semester IV practicals", "Practical", "Machine drawing in 3D, thermal laboratory, electrical drives laboratory, shaping, milling and grinding"),
-        ("EXAM4", "Semester IV revision, exam and certificate", "Assessment", "Formula sheet, a 30-question mixed exam and the Semester IV certificate")]
-SEMS = {"Semester III": ["MEN31", "MEN32", "MEN33", "LAB", "EXAM"], "Semester IV": ["MEN41", "MEN42", "MEN43", "LAB4", "EXAM4"]}
+        ("EXAM4", "Semester IV revision, exam and certificate", "Assessment", "Formula sheet, a 30-question mixed exam and the Semester IV certificate"),
+        ("MEN51", "Design of Machine Elements", "Theory", "Joints, shafts, keys and couplings, belts, bearings and brakes, clutches and gears"),
+        ("MEN52", "Thermal Engineering II", "Theory", "Steam, boilers, power plant and condensers, refrigeration and air conditioning, hydel, diesel and nuclear plants"),
+        ("MEN53", "Automobile Engineering", "Theory", "Engines, fuel systems, transmission, steering, suspension and brakes, electrical equipment and pollution control"),
+        ("MEN54", "Production and Quality Management", "Elective theory", "Process planning, total quality management, quality tools, control charts, lean manufacturing"),
+        ("MEN55", "Material Science and Engineering", "Elective theory", "Crystals and failure, phase diagrams, metals and alloys, polymers and ceramics, composites"),
+        ("MEN56", "Smart Technologies", "Elective theory", "Industry 4.0 and IoT, blockchain and AI, metal printing, AR and VR, digital twins, smart manufacturing"),
+        ("LAB5", "Semester V practicals", "Practical", "Automobile workshop, pneumatics, hydraulics and PLC, robot programming"),
+        ("EXAM5", "Semester V revision, exam and certificate", "Assessment", "Formula sheet, a 30-question mixed exam and the Semester V certificate")]
+SEMS = {"Semester III": ["MEN31", "MEN32", "MEN33", "LAB", "EXAM"], "Semester IV": ["MEN41", "MEN42", "MEN43", "LAB4", "EXAM4"], "Semester V": ["MEN51", "MEN52", "MEN53", "MEN54", "MEN55", "MEN56", "LAB5", "EXAM5"]}
+ELECT = {"Semester V": ["MEN54", "MEN55", "MEN56"]}     # one of these is studied; the certificate counts the best one
 SEM_OF = {c: k for k, v in SEMS.items() for c in v}
 CERT = {"Semester III": "Strength of Materials, Manufacturing Technology I, Fluid Mechanics and Fluid Power, and the four Semester III practicals",
-        "Semester IV": "Thermal Engineering I, Manufacturing Technology II, Electrical Drives and Control, and the four Semester IV practicals"}
+        "Semester IV": "Thermal Engineering I, Manufacturing Technology II, Electrical Drives and Control, and the four Semester IV practicals",
+        "Semester V": "Design of Machine Elements, Thermal Engineering II, Automobile Engineering and the three Semester V practicals"}
 def span(sem): return [i + 1 for i, x in enumerate(SYL) if SEM_OF[x[0]] == sem]
 # subject, unit label, slug, title, lab shown on the card, deeper links
 SYL = [
@@ -77,19 +88,43 @@ SYL = [
  ("LAB4", "MEN46", "electrical-lab", "Electrical Drives and Control Practical", "Motor test checker, gates and ladder", ["/vijay-wiki/electronics-for-mechanical-engineers.html"]),
  ("LAB4", "MEN47", "machine-shop-lab", "Manufacturing Technology II Practical", "Indexing, gear blanks, shaper stroke", ["/vijay-wiki/gdt-basics.html"]),
  ("EXAM4", "Semester IV", "semester-4-exam", "Semester IV Revision, Exam and Certificate", "30-question exam and certificate", []),
+ ("MEN51", "Unit I", "design-joints", "Design Basics and Joints", "Cotter and knuckle joint designer", ["/machine-design/day-05-failure-theories.html", "/machine-design/day-07-fatigue.html", "/machine-design/day-11-welded-riveted.html"]),
+ ("MEN51", "Unit II", "shafts-couplings", "Shafts, Keys and Couplings", "Shaft and flange coupling designer", ["/machine-design/day-13-shafts.html", "/machine-design/day-15-keys-couplings.html", "/vijay-wiki/shaft-couplings.html"]),
+ ("MEN51", "Unit III", "belts", "Flat Belts and V-Belts", "Belt power against speed", ["/machine-design/day-19-belts.html", "/vijay-wiki/belt-and-chain-drives.html"]),
+ ("MEN51", "Unit IV", "bearings-brakes", "Bearings and Brakes", "Bearing heat balance, block brake", ["/machine-design/day-25-rolling-bearings.html", "/machine-design/day-26-journal-bearings.html", "/machine-design/day-18-brakes.html", "/tools/bearing-explorer.html"]),
+ ("MEN51", "Unit V", "clutches-gears", "Clutches and Gears", "Plate clutch and Lewis equation", ["/machine-design/day-17-clutches.html", "/machine-design/day-22-spur-gears.html", "/tools/spur-gear-explorer.html"]),
+ ("MEN52", "Unit I", "steam", "Steam and Its Properties", "Steam states and expansion", []),
+ ("MEN52", "Unit II", "boilers", "Steam Boilers", "Boiler trial and heat balance", []),
+ ("MEN52", "Unit III", "power-plant-condensers", "Thermal Power Plant, Turbines and Condensers", "Condenser calculator", ["/vijay-wiki/cooling-towers.html"]),
+ ("MEN52", "Unit IV", "refrigeration-ac", "Refrigeration and Air Conditioning", "Psychrometric chart and COP", ["/vijay-wiki/hvac-heat-load-estimation.html"]),
+ ("MEN52", "Unit V", "hydel-nuclear", "Hydel, Diesel and Nuclear Power", "Chain reaction and control rods", ["/vijay-wiki/diesel-generator-sizing.html"]),
+ ("MEN53", "Unit I", "auto-engines", "Automobile Engines", "Engine capacity and cooling system", []),
+ ("MEN53", "Unit II", "fuel-systems", "Fuel Systems and Alternative Fuels", "Fuel comparison", []),
+ ("MEN53", "Unit III", "transmission", "Transmission and Power Train", "Gears, differential and road speed", []),
+ ("MEN53", "Unit IV", "chassis", "Steering, Suspension, Brakes and Tyres", "Ackermann geometry, stopping distance", []),
+ ("MEN53", "Unit V", "auto-electrical", "Electrical Equipment and Pollution Control", "Battery state, catalytic converter", []),
+ ("MEN54", "Unit I", "process-planning", "Process Planning and Selection", "Make or buy, line balancing", ["/manufacturing/day-04-bottlenecks.html", "/manufacturing/day-06-cost-breakeven.html"]),
+ ("MEN54", "Unit II", "tqm", "Total Quality Management", "Cost of quality", ["/manufacturing/day-13-quality-systems.html"]),
+ ("MEN54", "Unit III", "tqm-tools", "Quality Tools and Management Tools", "Pareto and scatter diagrams", ["/manufacturing/day-17-problem-solving.html", "/tools/plot-correlation-lab.html"]),
+ ("MEN54", "Unit IV", "spc", "Statistics and Control Charts", "Live control chart and capability", ["/manufacturing/day-14-spc.html", "/manufacturing/day-15-capability.html"]),
+ ("MEN54", "Unit V", "lean", "Lean Manufacturing", "OEE and kanban cards", ["/manufacturing/day-19-lean-5s.html", "/manufacturing/day-12-wip-kanban.html", "/manufacturing/day-02-value-stream.html"]),
+ ("MEN55", "Unit I", "crystals-failure", "Crystals, Mechanical Behaviour and Failure", "Unit cells and density", ["/machine-design/day-07-fatigue.html"]),
+ ("MEN55", "Unit II", "phase-diagrams", "Phase Diagrams and the Iron–Carbon System", "Lever rule and TTT diagram", []),
+ ("MEN55", "Unit III", "metals-alloys", "Ferrous and Non-Ferrous Alloys", "Age hardening", ["/machine-design/day-02-materials.html"]),
+ ("MEN55", "Unit IV", "polymers-ceramics", "Polymers and Ceramics", "Plastic chooser", []),
+ ("MEN55", "Unit V", "composites", "Composite Materials", "Rule of mixtures", []),
+ ("MEN56", "Unit I", "industry40-iot", "Industry 4.0 and the Internet of Things", "Live machine dashboard", ["/manufacturing/day-27-industry40.html", "/vijay-wiki/industrial-communication-modbus-rs485-can.html"]),
+ ("MEN56", "Unit II", "blockchain-ai", "Blockchain and Artificial Intelligence", "Tamper with a chain, train a neuron", []),
+ ("MEN56", "Unit III", "metal-printing-ar-vr", "Metal and 4D Printing, AR and VR", "Laser energy and build time", []),
+ ("MEN56", "Unit IV", "digital-twins", "Digital Twins, Smart Sensors and Smart Factory", "Digital twin of a motor", ["/manufacturing/day-21-condition-monitoring.html"]),
+ ("MEN56", "Unit V", "smart-manufacturing", "Smart Design and Smart Manufacturing", "Automated store cycle time", []),
+ ("LAB5", "MEN57", "automobile-lab", "Automobile Engineering Practical", "Ratios, battery and shim checker", []),
+ ("LAB5", "MEN58", "automation-lab", "Industrial Process Automation Practical", "Cylinder circuits, ladder and timers", ["/vijay-wiki/plc-interlocks-and-test-rig-safety.html"]),
+ ("LAB5", "MEN59", "robotics-lab", "Robotics Practical", "Two-link robot with a program", ["/tools/linkage-workbench.html"]),
+ ("EXAM5", "Semester V", "semester-5-exam", "Semester V Revision, Exam and Certificate", "30-question exam and certificate", []),
 ]
 # later semesters: code, name, kind, units, pages on the site that already cover part of it
 LATER = {
- "Semester V": [
-  ("MEN51", "Design of Machine Elements", "Theory", "Materials and joints · shafts, keys and couplings · belts · bearings and brakes · clutches and gears", ["/machine-design/"]),
-  ("MEN52", "Thermal Engineering II", "Theory", "Steam · boilers · power plant, turbines and condensers · refrigeration and air conditioning · energy sources and nuclear plant", []),
-  ("MEN53", "Automobile Engineering", "Theory", "Engines · fuel systems and alternative fuels · transmission · chassis · electrical equipment and pollution control", []),
-  ("MEN54", "Production and Quality Management (elective)", "Theory", "Process planning · TQM · quality tools · statistics and control charts · lean manufacturing", ["/manufacturing/day-14-spc.html", "/manufacturing/day-19-lean-5s.html"]),
-  ("MEN55", "Material Science and Engineering (elective)", "Theory", "Mechanical behaviour and fracture · phase diagrams · metals and alloys · non-metallic materials · composites", []),
-  ("MEN56", "Smart Technologies (elective)", "Theory", "Industry 4.0 and IoT · blockchain and AI · metal and 4D printing, AR and VR · digital twins and smart sensors · smart manufacturing", ["/manufacturing/day-27-industry40.html"]),
-  ("MEN57", "Automobile Engineering Practical", "Practical", "Engine, fuel pump, clutch, gearbox, final drive, steering and electrical circuits", []),
-  ("MEN58", "Industrial Process Automation Practical", "Practical", "Pneumatic, hydraulic and PLC circuits", []),
-  ("MEN59", "Robotics Practical", "Practical", "Position recording, pick and place, stacking, painting, welding and assembly programs", [])],
  "Semester VI": [
   ("MEN61", "Industrial Engineering and Management", "Theory", "Plant engineering and safety · method study and QC · management and personnel · entrepreneurship · ethics", ["/manufacturing/", "/business-admin/"]),
   ("EEN44", "E-Vehicle Technology and Policy", "Theory", "Types of EV · propulsion · energy storage and charging · national policy · Tamil Nadu EV policy", []),
@@ -191,7 +226,7 @@ def render(lines):
 
 def load():
     out = {}
-    for f in ("s3-som.txt", "s3-mt1.txt", "s3-fm.txt", "s3-lab.txt", "s4-te1.txt", "s4-mt2.txt", "s4-edc.txt", "s4-lab.txt"):
+    for f in ("s3-som.txt", "s3-mt1.txt", "s3-fm.txt", "s3-lab.txt", "s4-te1.txt", "s4-mt2.txt", "s4-edc.txt", "s4-lab.txt", "s5-dme.txt", "s5-te2.txt", "s5-auto.txt", "s5-pqm.txt", "s5-mat.txt", "s5-smart.txt", "s5-lab.txt"):
         raw = open(os.path.join(HERE, f), encoding="utf-8").read()
         for m in re.finditer(r"^@@ (\d+)\n(.*?)(?=^@@ |\Z)", raw, re.S | re.M):
             # an answer may run over several lines inside a <span class="mono"> block
@@ -206,14 +241,17 @@ def page(n, lines):
     if links: secs.append(("Go deeper on this site", ["<ul>" + "".join('<li><a href="%s">%s</a></li>' % (u, E(linkname(u))) for u in links) + "</ul>"]))
     body = "\n".join('<section><h2><span class="n">%d</span>%s</h2>\n%s</section>' % (i + 2, s[0], "\n".join(s[1])) for i, s in enumerate(secs))
     if exam:
-        sp = span(sem); key = "exam" if sem == "Semester III" else "exam4"; assert len(quiz) == 30, len(quiz)
-        body = body.replace("@@EXAM@@", json.dumps(quiz, ensure_ascii=False)).replace("@@KEY@@", key).replace("@@CERT@@", 'data-from="%d" data-to="%d" data-key="%s" data-title="%s: %s" data-topics="%s"' % (sp[0], sp[-1], key, COURSE, sem, CERT[sem])); qh = ""
+        ep = [[NAME[c]] + [f([i + 1 for i, x in enumerate(SYL) if x[0] == c]) for f in (min, max)] for c in ELECT.get(sem, [])]
+        el = " data-electives='%s'" % json.dumps(ep) if ep else ""
+        sp = span(sem); key = {"Semester III": "exam", "Semester IV": "exam4"}.get(sem, "exam5"); assert len(quiz) == 30, len(quiz)
+        body = body.replace("@@EXAM@@", json.dumps(quiz, ensure_ascii=False)).replace("@@KEY@@", key).replace("@@CERT@@", 'data-from="%d" data-to="%d" data-key="%s" data-title="%s: %s" data-topics="%s"%s' % (sp[0], sp[-1], key, COURSE, sem, CERT[sem], el)); qh = ""
     else: qh = '<section id="quiz"><h2><span class="n">%d</span>Quick quiz</h2><p>Five questions. Click an answer to see the explanation.</p><div class="quizbox" data-src="quiz-data"></div><script type="application/json" id="quiz-data">%s</script></section>' % (len(secs) + 2, json.dumps(quiz, ensure_ascii=False))
     body = body.replace("\x01", "\n")
     pv = f'<a class="pv" href="{fn(n-1)}"><small>← Lesson {n-1}</small>{E(SYL[n-2][3])}</a>' if n > 1 else '<a class="pv" href="./"><small>← Course home</small>All lessons</a>'
     nx = f'<a class="nx" href="{fn(n+1)}"><small>Lesson {n+1} →</small>{E(SYL[n][3])}</a>' if n < N else '<a class="nx" href="./"><small>Course home →</small>All lessons</a>'
     nav = (f'<a href="{fn(n-1)}" title="Previous lesson ([)">◀ {n-1}</a>' if n > 1 else "") + (f'<a href="{fn(n+1)}" title="Next lesson (])">{n+1} ▶</a>' if n < N else "")
     where = NAME[sub] + " · " + unit if sub.startswith("MEN") else unit + (" · Practical" if sub.startswith("LAB") else "")
+    extra = '\n<script src="assets/dm5.js"></script>' if sem == "Semester V" else ""
     return header(fn(n), f"{COURSE}, Lesson {n:02d}: {title}") + f'''
 <html lang="en" data-theme="light">
 <head>
@@ -245,7 +283,7 @@ def page(n, lines):
 </div>
 {FOOT}
 {DAYS_JS}
-<script src="assets/dm.js"></script>
+<script src="assets/dm.js"></script>{extra}
 </body>
 </html>
 '''
@@ -267,7 +305,7 @@ def hub():
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>{COURSE}: theory and practicals — K Vijay Anand</title>
-<meta name="description" content="Free interactive course for diploma mechanical engineering students, arranged to the Tamil Nadu N-Scheme topics. Semesters III and IV: Strength of Materials, Manufacturing Technology I and II, Fluid Mechanics and Fluid Power, Thermal Engineering I, Electrical Drives and Control, and eight practicals, with labs, solved exam questions and viva answers.">
+<meta name="description" content="Free interactive course for diploma mechanical engineering students, arranged to the Tamil Nadu N-Scheme topics. Semesters III to V: strength of materials, manufacturing, fluid power, thermal engineering, electrical drives, machine design, automobile engineering, three electives and eleven practicals, with labs, solved exam questions and viva answers.">
 {FONTS}
   <script type="module" src="/assets/js/site-progress.js"></script>
 </head>
@@ -276,8 +314,8 @@ def hub():
 <header class="hero">
   <div class="series">Free · interactive · N-Scheme topics</div>
   <h1>{COURSE}</h1>
-  <p>Theory and practicals for diploma mechanical students. Each theory lesson covers one unit of the syllabus: the ideas, the formulas, worked sums, a lab to try and exam questions with answers. Each practical lesson covers procedures, safety, the marks split and viva questions. Semesters III and IV are ready; Semesters V and VI are mapped below.</p>
-  <div class="meta"><span>Semesters III and IV: {N} lessons</span><span>{nl} interactive labs</span><span>30 theory units · 8 practicals</span><span>An exam and certificate for each semester</span></div>
+  <p>Theory and practicals for diploma mechanical students. Each theory lesson covers one unit of the syllabus: the ideas, the formulas, worked sums, a lab to try and exam questions with answers. Each practical lesson covers procedures, safety, the marks split and viva questions. Semesters III, IV and V are ready; Semester VI is mapped below.</p>
+  <div class="meta"><span>Semesters III to V: {N} lessons</span><span>{nl} interactive labs</span><span>60 theory units · 11 practicals</span><span>An exam and certificate for each semester</span></div>
 </header>
 <div class="hubw">
 <div id="hubprog"></div>
@@ -290,7 +328,9 @@ def hub():
 {blocks["Semester III"]}
 <div class="part" id="sem4"><h2>Semester IV</h2><p>Lessons 21 to 40</p></div>
 {blocks["Semester IV"]}
-<div class="part" id="later"><h2>Semesters V and VI</h2><p>Subject map. These lessons are not written yet; links show what the site already has on the topic.</p></div>
+<div class="part" id="sem5"><h2>Semester V</h2><p>Lessons 41 to 74. Study the three core subjects and any one of the three electives.</p></div>
+{blocks["Semester V"]}
+<div class="part" id="later"><h2>Semester VI</h2><p>Subject map. These lessons are not written yet; links show what the site already has on the topic.</p></div>
 {later}
 <p style="margin-top:30px" class="hint">Subject names and unit topics follow the N-Scheme (Regulations 2021) diploma syllabus. Colleges revise their syllabus, so check the current copy with yours.</p>
 <p class="hint">Your progress, ticks and quiz scores are stored in this browser. <button class="btn" onclick="SW.resetProgress()">Reset my progress</button></p>
@@ -304,7 +344,7 @@ def hub():
 
 if __name__ == "__main__":
     L = load(); assert sorted(L) == list(range(1, N + 1)), sorted(L)
-    js = open(os.path.join(OUT, "assets", "dm.js"), encoding="utf-8").read()
+    js = "".join(open(os.path.join(OUT, "assets", f), encoding="utf-8").read() for f in ("dm.js", "dm5.js"))
     for n in range(1, N + 1):
         h = page(n, L[n])
         for w in re.findall(r'data-w="(\w+)"', h): assert "W.%s = " % w in js, (n, w)

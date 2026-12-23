@@ -13,6 +13,8 @@ Rebuild (needs python-pptx, Pillow, beautifulsoup4, playwright + chromium; templ
     ./qa_all.sh talk              # render for visual QA (LibreOffice)
     python3 ../_build.py --no-pdf # refresh paper pages so they link the decks
 
+Optional spec lines read by `detailed.py`: `@rich 1` (show every sentence; for short papers), `@eqN symbols`, `@secN divider line`.
+
 Spec format (`specs/<slug>.txt`): `@sub`, `@outline a | b`, `@tnotes`; slides start with
 `B:` bullets, `F: heading | figN` (figure; with bullets it goes beside or above), `E: heading | eqN,eqM` + `W:` where-text,
 `T: heading | tabN | rows=0-5 | cols=0,2 | note=...`, `K: heading | key number | figN`, `2:` two columns (`L:`/`R:`),

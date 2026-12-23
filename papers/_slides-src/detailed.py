@@ -2,17 +2,19 @@
 """
 TOOL:    detailed.py
 FAMILY:  papers-presentations
-VERSION: 1.2.1
-DATE:    2026-11-29
+VERSION: 1.3.0
+DATE:    2026-12-23
 CHAT:    Technical papers - crisp and detailed teaching presentations
-CHANGES: 1.2.1 - divider subtitle taken only from its own section (no borrowing from the next one)
+CHANGES: 1.3.0 - optional lines in specs/<slug>.txt: "@rich 1" shows every sentence of short papers (paragraphs kept
+                 whole on a slide), "@eqN text" gives the symbols of equation N, "@secN text" the divider line
+         1.2.1 - divider subtitle taken only from its own section (no borrowing from the next one)
          1.2.0 - references always included; long code listings split over slides; equations grouped only when readable; wide figures above bullets
          1.1.0 - bullets beside the figure when they fit (Text and Figure); an equation's lead-in and follow-on text go on its slide
          1.0.0 - builds the detailed teaching deck of a paper from blocks.json: section dividers, salient-point
                  slides, every figure, equation (with its "where" text), table (split if long), worked example
                  and reference; full paper text for each slide in the speaker notes
 """
-__version__ = "1.2.1"
+__version__ = "1.3.0"
 import json, math, re, sys
 from pathlib import Path
 from vadeck import Deck, table_chunks, pick_size, norm, best_table_size, eq_group_ok
@@ -73,7 +75,27 @@ def refs_to(all_ps, kind, n):
     return [p for p in all_ps if pat.search(p)]
 
 
+def spec_head(slug):
+    f = Path(__file__).resolve().parent / 'specs' / f'{slug}.txt'
+    return dict(re.findall(r'^@(\w+) (.*)$', f.read_text(), re.M)) if f.exists() else {}
+
+
+def chunk_groups(items, maxn=9):
+    """Pack whole paragraphs (a level-0 line and its level-1 lines) into slides."""
+    groups = []
+    for it in items:
+        if it[1] == 0 or not groups: groups.append([it])
+        else: groups[-1].append(it)
+    ok = lambda g: len(g) <= maxn and pick_size(norm(g), 272, 157, (22, 20, 18))[1]
+    out = []
+    for g in groups:
+        if out and ok(out[-1] + g): out[-1] = out[-1] + g
+        else: out.append(list(g))
+    return out
+
+
 def build(slug, meta):
+    HD = spec_head(slug); rich_all = HD.get('rich') == '1'
     data = json.load(open(WORK / slug / 'blocks.json'))
     B = data['blocks']; d = WORK / slug
     img = lambda f: str(d / f)
@@ -121,7 +143,7 @@ def build(slug, meta):
 
     def flush():
         nonlocal pend, pend_notes
-        if pend and len(pend) <= 2 and len(pend_notes) == len(pend) and all(lv == 0 for _, lv in pend):
+        if not rich_all and pend and len(pend) <= 2 and len(pend_notes) == len(pend) and all(lv == 0 for _, lv in pend):
             # thin slide: show the whole paragraph(s), sentence by sentence
             rich = []
             for full in pend_notes:
@@ -130,7 +152,7 @@ def build(slug, meta):
                 rich += [(shorten(x, 200), 1) for x in ss[1:]]
             pend = rich
         if pend:
-            chunks = chunk_items(pend, 6)
+            chunks = chunk_groups(pend) if rich_all else chunk_items(pend, 6)
             for ci, ch in enumerate(chunks):
                 D.bullets(cur_head() + (' (cont.)' if ci else ''), ch,
                           notes=' '.join(pend_notes) if ci == 0 else 'Continue: ' + ' '.join(x for x, _ in ch))
@@ -153,7 +175,7 @@ def build(slug, meta):
                 for x in B[k + 1:]:
                     if x['t'] == 'h2': break
                     if x['t'] == 'h3': subs.append(strip_num(x['text']))
-                sub = shorten(sentences(first)[0], 200) if first else ''
+                sub = HD.get(f'sec{secno}') or (shorten(sentences(first)[0], 200) if first else '')
                 D.section(secno, name, sub, notes=f'Section {secno}: {name}. ' +
                           (('It covers: ' + '; '.join(subs) + '. ') if subs else '') + (first[:600] if first else ''))
             k += 1; continue
@@ -184,11 +206,14 @@ def build(slug, meta):
                 pass
             else:
                 s_ = salient(b['text'])
-                if s_:
+                if rich_all:
+                    ss = sentences(b['text'])
+                    pend.append((ss[0], 0)); pend += [(x, 1) for x in ss[1:]]; pend_notes.append(b['text'])
+                elif s_:
                     pend.append((s_, 0)); pend_notes.append(b['text'])
             k += 1; continue
         if t == 'list':
-            lv = 1 if pend and pend[-1][1] == 0 and len(b['items']) <= 8 else 0
+            lv = 1 if rich_all or pend and pend[-1][1] == 0 and len(b['items']) <= 8 else 0
             for it in b['items']:
                 (worked_items if in_worked else pend).append((shorten(it, 200), lv))
             (worked_notes if in_worked else pend_notes).append(' '.join(b['items']))
@@ -219,7 +244,9 @@ def build(slug, meta):
             prev = pend_notes[-1] if pend_notes else ''
             lead = ''
             if pend and pend_notes and not re.search(r'[.?!]\)?$', pend_notes[-1].strip()):
-                lead = pend_notes[-1]; pend.pop(); pend_notes.pop()
+                lead = pend_notes[-1]; pend_notes.pop()
+                while rich_all and pend and pend[-1][1] > 0: pend.pop()
+                pend.pop()
                 ss = sentences(lead); lead = ss[-1] if ss else lead
             flush()
             nxt = B[j] if j < len(B) and B[j]['t'] == 'p' else None
@@ -228,9 +255,11 @@ def build(slug, meta):
                         or nxt['text'][:1].islower()):
                 follow = nxt['text']; j += 1
             where = ' '.join(x for x in [shorten(lead, 160) if lead else '', shorten(follow, 300 if lead else 400) if follow else ''] if x)
+            where = ' '.join(HD[f"eq{g['n']}"] for g in grp if f"eq{g['n']}" in HD) or where
             nums = ', '.join(f"({g['n']})" for g in grp)
             notes = ((prev + ' ') if prev and prev != lead else '') + ((lead + ' ') if lead else '') + 'Equation ' + nums + ': ' + ' | '.join(
                 (g.get('tex') or g['text']) for g in grp) + '. ' + (follow or '')
+            if any(f"eq{g['n']}" in HD for g in grp): notes = ((prev + ' ') if prev else '') + where
             D.equations(f"{cur_head()} · Eq. {nums}", [img(g['img']) for g in grp], where, notes=notes)
             k = j; continue
         if t == 'table':

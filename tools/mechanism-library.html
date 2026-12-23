@@ -2,10 +2,11 @@
 <!--
 TOOL: Mechanism Library
 FAMILY: engineering-tools
-VERSION: 1.1.0
+VERSION: 1.2.0
 DATE: 2026-12-23
 CHAT: Mechanism models and 500-mechanism library
-CHANGES: 1.1.0 - 80 more animations: Gears, Planetary, Couplings and Clutches groups complete (180 moving)
+CHANGES: 1.2.0 - every mechanism now has a description of how it works, where it is used and its parts; all 500 open, search covers uses and parts
+         1.1.0 - 80 more animations: Gears, Planetary, Couplings and Clutches groups complete (180 moving)
          1.0.0 - first version: 500 mechanisms in 20 groups, first 100 animated (5 per group)
 -->
 <html lang="en"><head>
@@ -13,7 +14,7 @@ CHANGES: 1.1.0 - 80 more animations: Gears, Planetary, Couplings and Clutches gr
 <script src="/assets/js/site-theme.js"></script>
 <meta charset="utf-8">
 <title>Mechanism library</title>
-<meta name="claude:search" content="A library of 500 mechanical mechanisms in 20 groups, 180 of them animated so far. Pick a group, search, or filter by the motion wanted, then open a mechanism to play, step, change speed and adjust sizes. White page with orange, blue and yellow moving diagrams. Similar to 507 Mechanical Movements.">
+<meta name="claude:search" content="A library of 500 mechanical mechanisms in 20 groups, 180 of them animated so far. Each has a short description, where it is used and the parts it needs. Search or filter, then open one to play, step and adjust sizes. White page with orange, blue and yellow moving diagrams. Similar to 507 Mechanical Movements.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Animated library of 500 mechanical mechanisms in 20 groups: linkages, cams, gears, planetary drives, Geneva and ratchet indexing, couplings, clutches, lifts, grippers, robots, engines, pumps, latches and landing gear. Play, step, change speed and adjust sizes.">
 <script type="module" src="/assets/js/site-progress.js"></script>
@@ -43,7 +44,7 @@ nav button:hover{background:var(--soft)}nav button[aria-current=true]{background
 .card span{padding:10px 12px 12px;display:block}.card small,.list small{color:var(--mut);font-size:14px;display:block;line-height:1.4}
 .sec{margin-bottom:34px}.sec>p{color:var(--mut);margin-top:2px}.sec h3.nx{margin:0 0 8px}
 .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:0 24px}
-.list div{border-top:1px solid var(--line);padding:9px 0}.list b{font-weight:600}
+.list button{border:0;border-top:1px solid var(--line);border-radius:0;padding:9px 0;text-align:left;display:block;width:100%}.list button:hover b{text-decoration:underline}.list b{font-weight:600}
 .no{color:var(--mut);font-size:14px;font-variant-numeric:tabular-nums}
 dialog{border:0;padding:0;margin:auto;width:min(1240px,96vw);max-height:96dvh;background:var(--bg);color:var(--ink);border-radius:10px;overflow:auto}dialog::backdrop{background:#0b1218cc}
 dialog:fullscreen{width:100vw;height:100vh;max-height:none;max-width:none;border-radius:0}
@@ -51,6 +52,7 @@ dialog:fullscreen{width:100vw;height:100vh;max-height:none;max-width:none;border
 #big{width:100%;aspect-ratio:4/3;max-height:84dvh;background:var(--stage);display:block;touch-action:pan-y}dialog:fullscreen #big{height:100vh;max-height:none;aspect-ratio:auto}
 .side{padding:18px;display:flex;flex-direction:column;gap:12px}.row{display:flex;flex-wrap:wrap;gap:8px}.row button{flex:1 1 auto}
 .side label{display:block;font-size:15px}.side output{float:right;font-variant-numeric:tabular-nums}.side input[type=range]{width:100%;padding:0;min-height:32px;accent-color:#0b4f8a;border:0;background:none}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:14px;font-size:15px;line-height:1.4}.facts ul{margin:4px 0 0;padding-left:18px}.facts h3{font-size:15px}#ctl{display:flex;flex-direction:column;gap:10px}[hidden]{display:none!important}.still .view{grid-template-columns:minmax(0,1fr)}.still{width:min(680px,96vw)}
 .go{background:var(--pri);color:var(--on);border-color:var(--pri);font-weight:600}.hint{font-size:14px;color:var(--mut)}
 @media(max-width:900px){.tools{position:static;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#gsel{display:block;grid-column:1/-1}#q{grid-column:1/-1}main{grid-template-columns:minmax(0,1fr)}nav,#navb{display:none}.view{grid-template-columns:minmax(0,1fr)}.side{padding:14px 16px 20px}#keys{display:none}.tools label{white-space:normal;font-size:15px}}
 @media(max-width:560px){.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.card span{padding:8px}.card small{display:none}.card h3{font-size:15px}}
@@ -65,535 +67,535 @@ dialog:fullscreen{width:100vw;height:100vh;max-height:none;max-width:none;border
 </div>
 <main><nav id="nav" aria-label="Groups"></nav><section id="out" aria-live="off"></section></main>
 <dialog id="dlg" aria-labelledby="dn"><div class="view"><canvas id="big"></canvas><div class="side">
-<div><span class="no" id="dg"></span><h2 id="dn"></h2></div><p id="dd"></p><p class="hint" id="dnote"></p>
-<div class="row"><button id="play" class="go">Pause</button><button id="step">Step</button><button id="rev">Reverse</button></div>
+<div><span class="no" id="dg"></span><h2 id="dn"></h2></div><p id="dd"></p><div class="facts"><div><h3>Used in</h3><ul id="du"></ul></div><div><h3>Parts needed</h3><ul id="dc"></ul></div></div><p class="hint" id="dnote"></p>
+<p class="hint" id="soon">Animation to come.</p><div id="ctl"><div class="row"><button id="play" class="go">Pause</button><button id="step">Step</button><button id="rev">Reverse</button></div>
 <label for="pos">Position in the cycle<input id="pos" type="range" min="0" max="1000" value="0"></label>
 <label for="spd">Speed <output id="so"></output><input id="spd" type="range" min="0.1" max="3" step="0.1" value="1"></label>
-<div id="par"></div>
+<div id="par"></div></div>
 <div class="row"><button id="prev">Previous</button><button id="next">Next</button><button id="dfull">Full screen</button><button id="close">Close</button></div>
 <p class="hint" id="keys">Keys: P play, X pause, S step, left and right arrows for the next mechanism, F full screen, Esc close.</p>
 </div></div></dialog>
 <script type="text/plain" id="data">
 # Planar linkages|Pinned bars in one plane that turn one motion into another
-Crank-rocker four-bar|O|Full crank turns make the output swing. Wipers, treadles, feeders.
-Drag link (double crank)|R|Both arms turn fully, the output speeding up and slowing down each turn. Quick-return drives.
-Double rocker|O|Neither arm can turn fully; the coupler tumbles between them. Cranes and folding seats.
-Parallelogram linkage|R|Equal opposite bars keep the coupler parallel at all times. Locomotive side rods, desk lamps.
-Antiparallelogram linkage|R|Crossed equal bars turn the two arms in opposite senses. Elliptical-gear substitute.
-Deltoid (Galloway) linkage|R|Kite-shaped four-bar; the short link turns twice for one turn of the long one.
-Watt six-bar|O|Two four-bars in series sharing a ternary link. Long swing from a compact drive.
-Stephenson six-bar|O|Ternary links kept apart by a bar, giving richer coupler motion and dwells.
-Six-bar dwell linkage|I|Uses a near-circular part of a coupler curve so the output pauses with no cam.
-Bell crank|O|Pivoted L-lever turning a push through 90 degrees. Aircraft controls, bicycle brakes.
-Reversing lever|O|Centre-pivoted bar that reverses the direction of a push rod.
-Oil-well pumpjack|L|Crank-rocker beam with a horsehead that keeps the rod pull vertical.
-Treadle drive|R|Foot plate and connecting rod spin a flywheel. Old sewing machines and lathes.
-Windscreen wiper linkage|O|One motor crank drives two blades through a crank-rocker and a tie rod.
-Parallel rule|P|Two rulers joined by equal links stay parallel. Chart navigation.
-Double parallelogram arm|P|Two parallelograms in series hold the tool angle constant over a wide reach. Drafting machines.
-Drum pedal linkage|O|Foot plate and strap or link whip a beater through a fast arc.
-Rocker-beam engine linkage|R|Walking beam passes piston push to the crank on the far side.
-Adjustable four-bar|O|Movable ground pivot or slotted crank changes the swing angle while running.
-Grashof change-point linkage|R|Link lengths balance exactly, so all bars can line up and the motion can branch.
-Coupler-curve stirrer|P|A point on the coupler sweeps a kidney-shaped path. Dough mixers and film advance.
-Function-generating four-bar|O|Lengths chosen so output angle follows a set function of input angle.
-Roberts-Chebyshev cognate linkage|P|Three different four-bars that trace the very same coupler curve.
-Eight-bar linkage|P|Four loops of bars for precise multi-position guidance.
-Tandem four-bar chain|O|Output of one four-bar drives the next to add up angle or shape speed.
+Crank-rocker four-bar|O|The shortest bar turns fully while the opposite bar swings to and fro through a fixed angle.|Windscreen wipers, sewing-machine treadles, feeders, stirrers|Frame, crank, coupler, rocker, four pin joints
+Drag link (double crank)|R|The fixed bar is the shortest, so both arms turn fully. A steady input gives an output that speeds up and slows down each turn.|Quick-return presses, slotting machines, vane-type blowers|Frame, two cranks, coupler, four pin joints
+Double rocker|O|Neither arm can make a full turn; the coupler between them swings or tumbles through a useful path.|Level-luffing cranes, folding seats, aircraft landing gear|Frame, two rockers, coupler, four pin joints
+Parallelogram linkage|R|Opposite bars are equal, so both arms stay parallel and the coupler moves without turning.|Locomotive side rods, desk lamps, weighing scales, tool boxes|Frame, two equal arms, coupler as long as the frame, four pins
+Antiparallelogram linkage|R|Equal opposite bars are crossed, so the arms turn in opposite directions at a changing speed ratio.|Bus and trailer steering, elliptical-gear substitutes, curve tracing|Frame, two equal arms, long coupler, four pins, guides at the crossing points
+Deltoid (Galloway) linkage|R|Two pairs of equal neighbouring bars form a kite. The short link turns twice while the long one turns once.|Speed-changing drives, teaching models|Two short links, two long links, four pins
+Watt six-bar|O|Two four-bar loops share a three-pin link, so motion from the first is reshaped by the second.|Beam engines, aircraft flaps, prosthetic knees, excavator buckets|Frame, two ternary links, three binary links, seven pin joints
+Stephenson six-bar|O|The two three-pin links are not joined directly, which gives more varied coupler paths and longer dwells.|Steam valve gear, sewing machines, packaging machines|Frame, two ternary links, three binary links, seven pin joints
+Six-bar dwell linkage|I|A coupler point runs along a near-circular arc; a link pinned at the arc centre stays still during that time.|Packaging, textile and assembly machines|Four-bar loop, two extra links, output rocker, seven pin joints
+Bell crank|O|An L-shaped lever turns the direction of a push or pull, usually by 90 degrees, and can change its size.|Aircraft controls, bicycle brakes, engine throttles, door bells|L-shaped lever, pivot pin, two rods or cables, support bracket
+Reversing lever|O|A bar pivoted near its middle makes one rod move backwards when the other moves forwards.|Control rods, valve rockers, foot-pedal linkages|Lever, fulcrum pin, two push-pull rods, bracket
+Oil-well pumpjack|L|A motor-driven crank rocks a heavy beam. The curved horsehead keeps the pump rod pull vertical.|Onshore oil wells|Motor and gearbox, crank with counterweight, pitman arms, walking beam, horsehead, bridle cable, sucker rods
+Treadle drive|R|A rocking foot plate drives a crank through a rod, and a flywheel carries it over the dead points.|Old sewing machines, potter's wheels, grinding stones, wood lathes|Foot treadle, connecting rod, crankshaft, flywheel, belt, frame
+Windscreen wiper linkage|O|One motor crank pushes a rod that swings both wiper spindles together.|Cars, buses, trains, ship windows|Motor with worm gearbox, crank arm, drive rod, tie rod, two spindles, wiper arms and blades
+Parallel rule|P|Two rulers joined by equal arms always stay parallel as they open.|Chart navigation, technical drawing|Two rulers, two equal links, four pivots
+Double parallelogram arm|P|Two parallelograms in series let a tool move anywhere in a plane without rotating.|Drafting machines, inspection arms, monitor stands|Base clamp, four long bars, joining ring or plate, tool head, eight pivots
+Drum pedal linkage|O|Foot pressure pulls a chain, strap or link around a cam to swing the beater quickly; a spring returns it.|Bass drum pedals, hi-hat stands|Foot board, hinge, strap or chain, cam, axle, beater, return spring
+Rocker-beam engine linkage|R|The piston pushes one end of a beam that rocks on a central pillar and turns a crank at the other end.|Early steam pumping engines, mills, paddle steamers|Cylinder and piston, walking beam, pivot column, connecting rod, crank, flywheel
+Adjustable four-bar|O|One pivot or pin can be moved along a slot, changing the swing angle or stroke.|Variable feeders, dosing pumps, fatigue testers|Four-bar linkage, slotted crank or movable pivot, adjusting screw, lock nut
+Grashof change-point linkage|R|The shortest and longest bars together equal the other two, so every bar can fall into one line and the motion may flip.|Parallelogram drives, folding frames, teaching kinematics|Four matched links, four pins, extra guide or second linkage to pass the change point
+Coupler-curve stirrer|P|A point on the middle bar of a four-bar follows a loop that a simple crank cannot make.|Dough mixers, film advance, conveyors, stirrers|Frame, crank, coupler with extended arm, rocker, tool, pins
+Function-generating four-bar|O|Bar lengths are calculated so that output angle follows a chosen function of input angle over a limited range.|Mechanical instruments, old analogue computers, linkage gauges|Frame, input arm with scale, coupler, output arm with scale, four pins
+Roberts-Chebyshev cognate linkage|P|Every four-bar coupler curve can be drawn by two other four-bars, so a designer can pick the one that fits.|Machine design, moving a pivot out of the way, walking linkages|Three related four-bars with a shared tracing point, pins, frame
+Eight-bar linkage|P|Four connected loops give enough freedom to guide a part through several exact positions.|Presses, vehicle seats, bonnet and boot hinges, exoskeletons|Frame, seven moving links, ten pin joints
+Tandem four-bar chain|O|The rocker of one four-bar becomes the input arm of the next, adding up angle or shaping speed.|Flap drives, textile machines, large-angle rockers|Two four-bar linkages, shared bell crank, frame, pins
 # Straight-line motion|Links that guide a point along a line without a slide
-Watt straight-line linkage|P|Midpoint of the short coupler runs nearly straight. Watt's steam engine, live axles.
-Chebyshev linkage|P|Crossed equal arms; the coupler midpoint moves almost straight and level.
-Peaucellier-Lipkin linkage|P|Eight-link inversor that draws an exact straight line using pivots only.
-Hoecken linkage|P|Crank-driven, with a near-straight stroke at nearly constant speed. Walking machines.
-Scott Russell linkage|P|A half-length arm makes the far end of a bar travel in an exact straight line.
-Roberts linkage|P|Symmetrical triangle coupler whose apex runs nearly straight along the base line.
-Hart inversor|P|Exact straight line from only six links, based on a crossed parallelogram.
-Hart A-frame|P|Another exact six-link line generator, shaped like the letter A.
-Evans grasshopper linkage|P|Half-beam version of Scott Russell. Used on grasshopper beam engines.
-Sarrus linkage|L|Two hinged plate pairs at right angles give exact straight lift in 3D.
-Watt parallel motion|P|Watt's linkage plus a pantograph so two rods both move straight.
-Quadruplanar inversor|P|Sylvester and Kempe's inversor using four plate links.
-Kempe rhomboid linkage|P|Kite cells that keep a whole bar moving straight without turning.
-Bricard straight-line linkage|P|Bricard's six-link exact line mechanism.
-Crossed-roller slide|L|Rollers set at alternating right angles between V rails give stiff straight travel.
-Double Watt linkage|P|Two Watt linkages stacked to guide a body, not just one point.
-Tusi couple|L|Circle rolling inside one twice as big; each rim point moves on a line.
-Exact folded-beam guide|L|Paired parallelogram flexures cancel each other's arc error. MEMS stages.
-Double parallelogram guide|L|Two parallelograms in series cancel their arc drop for a long straight stroke.
-Tchebicheff lambda linkage|P|Crank-driven lambda shape with a long flat straight portion.
-Chebyshev table linkage|P|Keeps a table level through a nearly straight horizontal stroke.
-Panhard rod|P|One long link that locates an axle sideways on a very shallow arc.
-Mumford linkage|P|Suspension linkage that moves the axle roll centre while keeping it central.
-Swing-arm with crossed bands|L|Steel bands rolling on an arc end guide a rod in a straight line.
-Horsehead and cable|L|Arc-shaped beam end pays out cable on one vertical line.
+Watt straight-line linkage|P|Two equal arms joined by a short link make the link's midpoint move almost straight.|Watt's steam engines, live rear axles of cars|Two long arms, short coupler, two fixed pivots, four pins
+Chebyshev linkage|P|Two crossed equal arms hold a short link whose midpoint moves nearly level.|Walking machines, level guides, instruments|Two equal crossed arms, short coupler, fixed base, four pins
+Peaucellier-Lipkin linkage|P|Two long bars and a rhombus invert a circle into an exact straight line, using pivots only.|Early ventilating engines, teaching, precision guides|Two long arms, four equal rhombus bars, short crank, fixed base, six joints
+Hoecken linkage|P|A small crank drives a long coupler whose tip runs straight at nearly steady speed, then returns quickly.|Walking robots, conveyors, reciprocating tools|Crank, rocker, long coupler, frame, four joints
+Scott Russell linkage|P|A half-length arm pinned to the middle of a bar makes the bar's far end move in an exact straight line.|Steam engine guides, lift tables, fork reach units|Long bar, half-length arm, slider block, guide, pins
+Roberts linkage|P|A triangular coupler hung from two equal arms carries a tip that moves almost straight between the pivots.|Instruments, platform guides|Two equal arms, triangular plate, two fixed pivots, four pins
+Hart inversor|P|A crossed parallelogram with points on its bars gives an exact straight line with only a few links.|Teaching, light precision guides|Four crossed bars, crank, frame, pins
+Hart A-frame|P|Links arranged like the letter A move a point exactly along the line of symmetry.|Guided platforms, teaching models|Two legs, cross links, coupler, fixed base, seven pins
+Evans grasshopper linkage|P|A short radius arm guides a half-beam so that the piston rod runs nearly straight.|Grasshopper beam engines, small marine engines|Half-beam, rocking column, radius rod, piston rod, connecting rod, pins
+Sarrus linkage|L|Two hinged plate pairs set at right angles let a platform rise and fall in an exact straight line.|Lift platforms, pop-up stands, foldable robots|Base plate, top plate, four hinged side plates, six parallel-axis hinge lines in two sets
+Watt parallel motion|P|Watt's linkage is joined to a parallelogram so that both piston rod and pump rod move straight.|Double-acting beam engines|Beam, radius rod, parallelogram links, piston rod, pump rod, pins
+Quadruplanar inversor|P|Four angled plates replace the bars of Hart's inversor and scale or invert a traced curve.|Mathematical models, copying instruments|Four plate links, corner pins, tracing points, base pivot
+Kempe rhomboid linkage|P|Paired kite-shaped loops keep a whole bar moving straight without letting it rotate.|Sliding supports, teaching models|Several long and short bars in kite pairs, moving bar, fixed base, pins
+Bricard straight-line linkage|P|Two arms and a triangular link arrangement guide a point exactly along a line.|Kinematics teaching, exact guides|Two arms, coupler plate, extra link, fixed base, pins
+Crossed-roller slide|L|Rollers set alternately at right angles between V rails carry load from every direction with little friction.|Microscope stages, measuring machines, semiconductor equipment|Two V-groove rails, cylindrical rollers, roller cage, end stops, moving table
+Double Watt linkage|P|Two Watt linkages, one above the other, guide a body straight and stop it tilting.|Suspension systems, precision stages|Four long arms, two couplers, moving body, fixed pivots
+Tusi couple|L|A circle rolling inside one twice its size moves each point of its rim along a straight diameter.|Astronomy models, hypocycloid engines, teaching|Fixed ring, half-size rolling disc or gear, crank arm, tracing pin
+Exact folded-beam guide|L|Two sets of bending beams are folded back to back so that their small arc errors cancel.|MEMS sensors, precision positioning stages|Fixed anchors, eight thin beams, intermediate frame, moving stage
+Double parallelogram guide|L|One parallelogram stage rides on another, so their sideways drops cancel over the stroke.|Flexure stages, force gauges, instruments|Base, intermediate stage, moving stage, two sets of parallel arms or blades
+Tchebicheff lambda linkage|P|A crank and rocker carry a lambda-shaped coupler whose foot follows a long flat line, then lifts.|Walking machines, transfer conveyors|Crank, rocker, long coupler, frame, four joints
+Chebyshev table linkage|P|A second arm added to the Chebyshev linkage keeps a table level during its nearly straight travel.|Moving tables, display platforms|Crossed arms, short coupler, table link, table top, base, pins
+Panhard rod|P|One long bar from body to axle stops the axle moving sideways while it rises and falls on a slight arc.|Cars, trucks and buses with solid axles|Long rod, body bracket, axle bracket, two rubber bushes
+Mumford linkage|P|Links and bell cranks locate the axle sideways while allowing a chosen roll centre height.|Racing car rear axles|Two bell cranks, two outer links, centre link, axle and chassis brackets
+Swing-arm with crossed bands|L|Thin steel bands wrapped on an arc-shaped arm pull a slide straight without slip or backlash.|Disk drive actuators, precision balances, plotters|Sector arm, two thin steel bands, slide, linear guide, clamps
+Horsehead and cable|L|A cable lies on the curved end of a rocking beam, so it always leaves on the same vertical line.|Oil pumpjacks, early pumping engines|Rocking beam, curved horsehead, flexible cable or chain, carrier bar, load
 # Slider-crank and quick return|Rotation to back-and-forth motion, and the reverse
-In-line slider-crank|L|Crank and rod move a slide back and forth. Engines, pumps, presses.
-Offset slider-crank|L|Slide line misses the crank centre, so one stroke is slower than the other.
-Scotch yoke|L|Pin in a slotted yoke gives pure sine motion. Valve actuators, test rigs.
-Whitworth quick return|L|Slotted arm turns fully around an off-centre pivot; slow cut and fast return.
-Crank and slotted lever|L|Slotted arm swings from below for a quick return. Shaping machines.
-Oscillating cylinder engine|R|Cylinder rocks on trunnions so no connecting rod is needed. Toy steam engines.
-Eccentric and strap|L|Large disc on a shaft acts as a short crank. Valve gear and fuel pumps.
-Slider-crank with variable stroke|L|Crank pin moves in a slot to change the stroke length.
-Bull engine linkage|L|Inverted slider-crank placing the cylinder directly above the load.
-Hand pump linkage|L|Fixed-slider inversion: lever pumps a rod through a fixed barrel.
-Double-throw crank slider|L|Two cranks at 180 degrees move opposed slides for balance.
-Toothed-wheel stroke doubler|L|Pinion rolling on a fixed rack moves a second rack twice as far.
-Crank with rack and sector|L|Rocker with a gear sector drives a rack for a long stroke.
-Drag-link quick return press|L|A drag link feeds a slider-crank for slow, steady drawing presses.
-Bourke yoke drive|L|Opposed pistons on one yoke with a rolling triplet bearing.
-Swash-rod wobble drive|L|Angled crank pin wobbles a plate that pushes rods. Reciprocating saws.
-Atkinson linkage|L|Extra links give unequal compression and expansion strokes per turn.
-Double-slider coupling|P|Two slides at right angles joined by a bar; the basis of the ellipsograph.
-Multi-slider crank|L|One crank drives several slides through a master rod.
-Reciprocating saw drive|L|Bevel gear and slotted crosshead turn motor spin into a short stroke.
-Double crank press|L|Two geared cranks push a wide ram evenly so it does not tilt.
-Rhombic drive|L|Two geared cranks and four rods move two coaxial rods with no side force.
-Slotted link quick-feed|L|Slotted bar with adjustable slide block for changing the feed.
-Crank with spring return|L|Crank drives one way only; a spring brings the slide back.
-Long-dwell slider linkage|I|Six-bar slide that pauses near one end of its stroke.
+In-line slider-crank|L|A crank and connecting rod turn rotation into equal back-and-forth strokes, or pressure into rotation.|Car engines, compressors, piston pumps, punch presses|Crankshaft, connecting rod, slider or piston, guide or cylinder, bearings
+Offset slider-crank|L|The slide line misses the crank centre, so one stroke takes longer than the other and side load changes.|Some engines, quick-return presses, shears|Crank, connecting rod, slider, offset guide, bearings
+Scotch yoke|L|A crank pin slides in a slot across the moving yoke and produces an exact sine motion.|Valve actuators, vibration tables, small compressors|Crank disc, pin or sliding block, slotted yoke, guide bearings, output rod
+Whitworth quick return|L|A crank pin drives a slotted arm that turns fully about an off-centre pivot, giving a slow cut and fast return.|Slotting and shaping machines|Crank, sliding block, slotted arm, two fixed pivots, connecting rod, ram
+Crank and slotted lever|L|A rotating pin rocks a slotted arm hinged below it. The return takes less crank angle than the cutting stroke.|Shaping machines, sawing machines|Bull gear with crank pin, sliding block, slotted lever, short link, ram, guideways
+Oscillating cylinder engine|R|The cylinder rocks to follow the crank pin, opening and closing its own steam ports.|Toy steam engines, old paddle steamers|Rocking cylinder, trunnion pivot, piston and rod, crank, port plate, flywheel
+Eccentric and strap|L|An off-centre disc inside a ring acts like a crank with a very short throw.|Steam valve gear, fuel pumps, presses|Eccentric disc, strap in two halves, eccentric rod, guided slide, shaft
+Slider-crank with variable stroke|L|Moving the crank pin along a radial slot changes the stroke length.|Dosing pumps, test rigs, shapers|Slotted crank disc, adjustable pin, adjusting screw, connecting rod, slider, guide
+Bull engine linkage|L|The cylinder sits directly over the shaft or pump, so the piston rod works without a beam.|Mine pumping engines, early ship engines|Inverted cylinder, piston and rod, pump rod or crank, balance weight, frame
+Hand pump linkage|L|The slider is the fixed part. Swinging the handle moves the plunger rod up and down through it.|Village hand pumps, grease guns|Handle, link, plunger rod, fixed barrel or guide, pins, foot valve
+Double-throw crank slider|L|Two crank pins at 180 degrees move two slides in opposite directions, so their shaking forces mostly cancel.|Opposed compressors, balanced pumps, saws|Two-throw crankshaft, two connecting rods, two sliders, guides, bearings
+Toothed-wheel stroke doubler|L|A pinion rolls on a fixed rack and pushes a second rack through twice the travel.|Printing press beds, telescopic slides, transfer units|Fixed rack, moving rack, pinion on a carriage, crank or cylinder, guides
+Crank with rack and sector|L|A crank rocks a toothed sector, which moves a rack through a longer stroke.|Automatic feeders, winding and packing machines|Crank, connecting rod, rocker with gear sector, rack, guide
+Drag-link quick return press|L|A drag link makes the crank turn unevenly, so the ram is slow in the work and quick on return.|Deep-drawing presses, metal forming|Drive crank, drag link, driven crank, connecting rod, ram, guides
+Bourke yoke drive|L|Two opposed pistons are fixed to one yoke; the crank pin moves in it through a rolling bearing.|Experimental engines, compressors|Scotch yoke, triple-ring slipper bearing, two rigid piston rods, crankshaft, cylinders
+Swash-rod wobble drive|L|An angled journal on a turning shaft makes a non-rotating arm wobble and push a rod.|Reciprocating saws, hammer drills, wobble-plate compressors|Angled journal, ball bearing, wobble arm, output rod, guide, drive shaft
+Atkinson linkage|L|A toggle-type linkage makes four piston strokes of unequal length in a single crank turn.|Atkinson's 1887 gas engine, efficiency studies|Piston, connecting rod, toggle link, swinging arm, crank, frame
+Double-slider coupling|P|A bar joins two slides moving at right angles, so any point on it traces an ellipse.|Ellipse trammels, Oldham couplings, Scotch yokes|Two slides, crossed guides, connecting bar, two pins
+Multi-slider crank|L|Several rods share one crank and move several slides in a fixed sequence.|Radial engines and pumps, multi-slide forming machines|Crankshaft, master rod, link rods, several sliders or pistons, guides
+Reciprocating saw drive|L|A motor turns a crank gear whose pin runs in a slotted crosshead and drives the blade.|Jigsaws, sabre saws, surgical saws|Motor pinion, crank gear with pin, slotted crosshead, blade rod, counterweight, guide bushes
+Double crank press|L|Two cranks geared together push a wide ram at two points and keep it square to the bed.|Car body panel presses, large blanking presses|Motor and flywheel, clutch, gear train, two cranks, two connecting rods, ram, guides
+Rhombic drive|L|Two counter-rotating cranks and four rods move two rods on one axis without side force.|Philips Stirling engines|Two geared crankshafts, four connecting rods, two yokes, power piston rod, displacer rod
+Slotted link quick-feed|L|A block fixed at different points in a slot sets how far each stroke feeds.|Machine tool feeds, planers|Slotted link, sliding block, lock screw, crank, feed rod
+Crank with spring return|L|The crank or cam pushes the slide one way and a spring brings it back.|Staplers, small pumps, trigger mechanisms|Crank or eccentric, push rod, slide, return spring, guide
+Long-dwell slider linkage|I|Extra links hold the slide almost still near the end of its stroke while the crank keeps turning.|Deep-drawing presses, heat sealing, moulding|Crank, coupler, rocker, extra link, slide, guide, pins
 # Cams and followers|Shaped parts that program a motion
-Disc cam with roller follower|L|Rise, dwell and return shaped into a rotating plate. Valve trains.
-Eccentric cam with flat follower|L|Off-centre circle gives smooth sine lift. Fuel lift pumps.
-Heart cam|L|Constant-speed rise and fall. Bobbin winders and chronograph resets.
-Constant-breadth cam|L|Rounded triangle always touches both yoke faces, so no spring is needed.
-Snail (drop) cam|L|Slow rise then a sudden drop. Trip hammers and clock striking.
-Barrel (cylindrical) cam|L|Groove around a drum moves a follower along its axis. Indexers, fishing reels.
-Face groove cam|L|Roller in a closed groove is driven both ways without a spring.
-Globoidal cam|I|Concave drum cam with preloaded rollers. Precise tool changers.
-Wedge (translating) cam|L|Sliding ramp lifts a follower at right angles.
-Conjugate cams|O|Paired cams push a rocker both ways with no clearance. Textile looms.
-Rocker-arm valve train|L|Cam lifts one end of a lever so the other opens a valve.
-Desmodromic valve cam|L|One cam opens and another closes the valve, with no return spring.
-Finger follower|L|Light pivoted lever between cam and valve in high-speed engines.
-Three-dimensional cam (camoid)|L|Turning and sliding gives an output that depends on two inputs.
-Swash cam|L|Tilted disc lifts a rod in a sine motion.
-Inverse cam|O|The follower carries the profile and the driver is a simple pin.
-Oscillating roller-follower cam|O|Cam drives a swinging arm. Printing presses and packers.
-Positive-return yoke cam|L|Frame with two rollers rides opposite sides of one cam.
-Cam with adjustable dwell|I|Two overlapping plates rotate on each other to lengthen the dwell.
-Self-reversing screw cam|L|Crossed left and right grooves send the follower to and fro. Level winders.
-Cam-controlled gripper|F|Fixed track opens and closes jaws as they travel past.
-Variable valve timing phaser|R|Turns the camshaft relative to its sprocket while running.
-Cam timer drum|I|Slow drum with pegs or lobes trips switches in order. Washing machines.
-Music box cylinder|I|Pins on a drum pluck tuned teeth in programmed order.
-Quick-release cam lever|F|Eccentric lever pulls a skewer tight and holds past centre. Bicycle wheels.
+Disc cam with roller follower|L|The edge of a shaped rotating plate pushes a roller; its profile sets the rise, dwell and return.|Engine valves, packaging machines, automatic lathes|Cam disc, camshaft, roller, follower stem, guide, return spring
+Eccentric cam with flat follower|L|A round disc mounted off centre lifts a flat plate with smooth sine motion.|Fuel lift pumps, small compressors, vibrating tools|Eccentric disc, shaft, flat-faced follower, guide, spring
+Heart cam|L|A heart-shaped cam moves the follower at constant speed up and down, or returns itself to one position.|Bobbin winders, stopwatch reset levers|Heart-shaped cam, shaft, roller or pointed follower, guide, spring
+Constant-breadth cam|L|The rounded triangle has the same width in every direction, so it always touches both faces of the yoke.|Film projectors, sewing machines, positive-return drives|Constant-breadth cam, shaft, box-shaped yoke, guides
+Snail (drop) cam|L|The follower climbs slowly, then falls suddenly at a step.|Trip hammers, clock striking, impact testers|Snail cam, shaft, follower or hammer lever, guide, spring or weight
+Barrel (cylindrical) cam|L|A groove cut around a drum pushes a pin along the drum's axis.|Fishing reels, sewing machines, camera zoom lenses, gear selectors|Grooved drum, shaft, follower pin or roller, linear guide, bearings
+Face groove cam|L|A roller runs in a closed groove in the face of a disc and is pushed both ways.|Textile machines, printing presses, packing machines|Grooved disc, shaft, roller, follower arm or slide, guide
+Globoidal cam|I|A waisted cam drum engages rollers on a turret, giving stiff motion with no play.|CNC tool changers, indexing tables|Globoidal cam, roller turret, two shafts at right angles, preload adjustment, oil-bath housing
+Wedge (translating) cam|L|A sliding ramp raises a follower at right angles to its own travel.|Mould slides, door locks, levelling units|Wedge plate, guideway, roller or sliding follower, return spring
+Conjugate cams|O|Two matched cams on one shaft push two rollers on the same rocker, one for each direction.|High-speed looms, paper and packaging machines|Two cam discs, shaft, rocker with two rollers, pivot, output arm
+Rocker-arm valve train|L|The cam lifts one end of a pivoted arm and the other end opens the valve.|Pushrod and overhead-cam engines|Camshaft, tappet, push rod, rocker arm, rocker shaft, valve, spring, retainer
+Desmodromic valve cam|L|Separate lobes open and close the valve, so it cannot float at high speed.|Ducati motorcycles, some racing engines|Opening cam, closing cam, two rocker arms, valve, shims, camshaft
+Finger follower|L|A light arm pivoted at one end sits between cam and valve and reduces sliding friction.|Modern car and motorcycle engines|Finger arm, roller or coated pad, pivot or lash adjuster, cam, valve, spring
+Three-dimensional cam (camoid)|L|A sculpted body turns and slides, so follower lift depends on two inputs.|Old fuel controls, mechanical computers, variable valve lift|Contoured cam body, splined shaft, ball or roller follower, axial shift lever, spring
+Swash cam|L|A disc fixed at an angle on a shaft moves a rod in and out along the shaft direction.|Hydraulic pumps, air-conditioner compressors|Tilted disc, shaft, follower rod with shoe, guide, spring
+Inverse cam|O|A plain driving pin moves inside a slot whose shape sets the motion of the follower.|Sewing machines, light instruments|Driving crank with pin, follower arm with shaped slot, pivot, frame
+Oscillating roller-follower cam|O|The cam pushes a roller on a pivoted arm, which swings instead of sliding.|Printing presses, packing machines, engine rockers|Cam, shaft, swing arm, roller, pivot, spring
+Positive-return yoke cam|L|Two rollers on one frame touch opposite sides of the cam, so it drives both ways.|Steam engine valves, pumps, automatic machines|Cam disc, yoke frame, two rollers, guides, output rod
+Cam with adjustable dwell|I|Two overlapping cam plates are turned relative to each other to lengthen or shorten the pause.|Packing machines, process timers|Two cam plates, hub, clamp screws, roller follower, spring
+Self-reversing screw cam|L|Left- and right-hand grooves cross on a shaft; a pivoting blade follows one, then the other.|Fishing reels, cable winches, textile winding|Diamond screw shaft, swivelling pawl or blade, carriage, guide rod
+Cam-controlled gripper|F|A roller on the gripper meets a fixed track that opens and closes the jaws as they pass.|Bottling lines, printing press sheet grippers|Fixed cam track, roller, lever, jaws, closing spring, moving carrier
+Variable valve timing phaser|R|Oil pressure turns the camshaft a few degrees relative to its sprocket.|Most modern petrol engines|Sprocket housing, vaned rotor, oil chambers, lock pin, control valve, camshaft
+Cam timer drum|I|A slowly turning set of cams closes and opens electrical contacts in a fixed order.|Older washing machines, traffic signals, dishwashers|Small motor, reduction gears, cam stack, contact springs, terminals
+Music box cylinder|I|Pins on a turning cylinder lift and release tuned steel teeth to play a tune.|Music boxes, barrel organs, chiming clocks|Pinned cylinder, steel comb, spring motor, gear train, air-brake governor
+Quick-release cam lever|F|Turning an off-centre lever pulls a rod tight and holds because it passes the highest point.|Bicycle wheels and seat posts, camera tripods|Eccentric lever, skewer or rod, cup washer, adjusting nut, springs
 # Gears and gear trains|Toothed wheels on parallel shafts
-Spur gear pair|R|Two toothed wheels set speed ratio and reverse direction.
-Idler gear train|R|Middle gear changes direction but not the overall ratio.
-Compound gear train|R|Two gears on one shaft multiply the ratio in stages. Gearboxes.
-Internal gear pair|R|Pinion inside a ring turns the same way as the ring, in a small space.
-Rack and pinion|L|Gear rolls on a toothed bar. Steering, lifts, machine axes.
-Helical gears|R|Slanted teeth engage gradually for quiet running, with some end thrust.
-Herringbone gears|R|Opposed helices cancel the end thrust. Mill drives and turbines.
-Elliptical gears|R|Two equal ellipses turning on their foci give a varying speed.
-Square gears|R|Non-circular pair whose ratio pulses four times per turn.
-Nautilus gears|R|Spiral-shaped pair with a steadily changing ratio and a sudden reset.
-Lantern pinion|R|Pins between two discs act as teeth. Windmills and clocks.
-Sector gear and pinion|O|Part of a gear drives a pinion over a limited angle.
-Sliding-mesh gearbox|R|Gears slide on a splined shaft to select the ratio.
-Constant-mesh gearbox|R|All gears stay engaged; dog clutches choose which one drives.
-Reverted gear train|R|Input and output lie on the same axis. Clock hands, lathe back gears.
-Reversing tumbler gear|R|Swinging idler plate selects forward or reverse. Lathe feeds.
-Norton quick-change gearbox|R|Sliding idler picks one gear from a stepped cone.
-Anti-backlash split gear|R|Two sprung gear halves take up the tooth clearance.
-Scissor gear|R|Spring-loaded twin gear that quietens camshaft drives.
-Magnetic gears|R|Magnet poles in place of teeth; no contact and slips if overloaded.
-Cycloidal clock gears|R|Low-friction tooth form for step-up clock trains.
-Double-rack pinion opener|L|One pinion between two racks moves them equally apart.
-Gear with rolling-key selector|R|Sliding key locks one of several loose gears to the shaft.
-Split-power gear train|R|Load shared by several parallel paths into one large output gear.
-Fine-adjust change gears|R|Swap-in gears set an exact ratio. Thread cutting and gear hobbing.
+Spur gear pair|R|Straight teeth on parallel shafts give a fixed speed ratio and opposite rotation.|Gearboxes, clocks, washing machines, machine tools|Pinion, gear, two shafts, keys, bearings, housing
+Idler gear train|R|A gear between two others restores the direction of rotation and fills the centre distance.|Reverse gears, printing rollers, engine timing gears|Driver, idler, driven gear, three shafts, bearings
+Compound gear train|R|Two gears share a middle shaft, so the ratios of the two stages multiply.|Car gearboxes, winches, clocks, accessory gearboxes|Four gears, three shafts, keys or splines, bearings, casing
+Internal gear pair|R|A small gear turns inside a toothed ring, giving a compact drive with the same direction of rotation.|Planetary gearboxes, slewing drives, screwdrivers|Internal ring gear, pinion, two shafts, bearings
+Rack and pinion|L|A gear rolls on a straight toothed bar and turns rotation into linear travel.|Car steering, stair lifts, machine axes, sluice gates|Pinion, rack, shaft, bearings, linear guide
+Helical gears|R|Slanted teeth come into contact gradually, so they run quietly and carry more load, but push along the shaft.|Car gearboxes, turbines, compressors|Two helical gears, shafts, thrust bearings, housing, oil supply
+Herringbone gears|R|Two opposite helices on each gear cancel the end thrust and share the load.|Rolling mills, ship turbines, large pumps|Two double-helical gears, shafts, one floating shaft, bearings, casing
+Elliptical gears|R|Two equal ellipses turn about their foci and keep contact while the speed ratio varies.|Flow meters, quick-return drives, packing machines|Two elliptical gears, two shafts, bearings, frame
+Square gears|R|Rounded square pitch curves make the output speed rise and fall four times a turn.|Demonstration models, pulsing drives|Two matched non-circular gears, two shafts, bearings
+Nautilus gears|R|Spiral-shaped gears give a steadily changing ratio, then jump back at the step.|Kinetic art, demonstration models, variable-torque ideas|Two spiral gears, two shafts, bearings, base
+Lantern pinion|R|Round pins held between two discs mesh with an ordinary toothed wheel. It is easy to make and tolerates dirt.|Windmills, water mills, cheap clocks, slewing rings|Two end discs, round pins, shaft, mating gear
+Sector gear and pinion|O|Only part of a gear is needed when the output turns through a limited angle.|Pressure gauges, car seat and window winders, steering boxes|Toothed sector, pinion, pivot, return spring, input link
+Sliding-mesh gearbox|R|Straight-cut gears are slid along a splined shaft into mesh to select a ratio.|Early cars, tractors, lathe headstocks|Lay shaft, splined main shaft, sliding gears, selector fork, gear lever, casing
+Constant-mesh gearbox|R|All gear pairs stay engaged, and a sliding collar locks one of them to the shaft.|Motorcycles, trucks, modern manual cars|Input shaft, lay shaft, free-running gears, dog collar or synchroniser, selector fork, casing
+Reverted gear train|R|A two-stage train brings the output back in line with the input.|Clock hour and minute hands, lathe back gears, car gearboxes|Four gears, lay shaft, two coaxial shafts, bearings
+Reversing tumbler gear|R|A swinging plate puts either one or two idlers between driver and driven gear, which changes the direction.|Lathe lead-screw drive|Driver, two idlers, driven gear, pivoting plate, lock pin
+Norton quick-change gearbox|R|An idler on a sliding lever meshes with any gear of a stepped cone.|Screw-cutting lathes|Cone of gears, sliding key gear, tumbler lever with idler, locating pin, feed shaft
+Anti-backlash split gear|R|One gear is cut into two thin halves that springs twist apart to fill the tooth space.|Instruments, radar, telescope drives, CNC encoders|Two half gears, springs, hub, mating pinion, retaining ring
+Scissor gear|R|A thin spring-loaded gear beside the main one takes up clearance and stops rattle.|Engine camshaft and balancer drives|Main gear, thin auxiliary gear, C-shaped spring, locking pin for assembly, clip
+Magnetic gears|R|Rings of magnets push and pull each other across a gap, so torque passes without contact.|Sealed pumps, wave-energy research, quiet drives|Two magnetic rotors, permanent magnets, steel back rings, bearings, sometimes pole pieces
+Cycloidal clock gears|R|Rounded tooth tips on large wheels drive small pinions with little friction when stepping up speed.|Mechanical clocks and watches|Brass wheels, steel pinions, arbors, pivots or jewels, plates
+Double-rack pinion opener|L|One pinion between two racks moves them equally in opposite directions.|Sliding doors, centring grippers, gates|Pinion, two racks, guides, motor or cylinder, door panels or jaws
+Gear with rolling-key selector|R|Several gears spin freely on a shaft; a sliding or rolling key locks only one of them.|Drill press feeds, light lathes, mopeds|Hollow shaft, set of free gears, sliding key, pull rod, mating gear cluster
+Split-power gear train|R|Torque divides between two or more parallel paths and joins again in one large gear.|Helicopter gearboxes, ship drives|Input pinion, two compound intermediate gears, output bull gear, load-sharing shafts, casing
+Fine-adjust change gears|R|Loose gears are swapped on a quadrant to obtain an exact ratio.|Screw-cutting lathes, gear hobbing machines|Set of change gears, slotted quadrant plate, stud and bush, keys, nuts
 # Planetary and cycloidal drives|Gears whose axes travel around other gears
-Planetary gear set|R|Sun, planets and ring give high torque in line. Automatic gearboxes.
-Cardan (hypocycloid) gear drive|L|Planet half the ring's size turns rotation into an exact straight stroke.
-Cycloidal reducer|R|Lobed disc wobbles inside pins for a large, shock-proof reduction.
-Strain-wave (harmonic) gear|R|Flexing toothed cup gives high reduction with near-zero backlash. Robot joints.
-Sun-and-planet gear|R|Watt's crank substitute; the output turns twice per engine cycle.
-Bevel gear differential|R|Splits torque between two wheels that may turn at different speeds.
-Spur gear differential|R|Flat differential using paired spur planets.
-Ravigneaux gear set|R|Two suns and two planet sets sharing a ring give four speeds.
-Simpson gear set|R|Two planetary sets with a common sun. Classic three-speed automatics.
-Wolfrom drive|R|Stepped planets between two rings give a very high ratio.
-Ferguson's paradox|R|Gears differing by one tooth appear to turn forwards, backwards and not at all.
-Planocentric gear drive|R|One internal gear nutates in a ring with slightly more teeth.
-Nutating bevel reducer|R|Wobbling bevel gear gives a high ratio on one axis.
-Torsen worm differential|R|Worm pairs bias torque to the wheel with more grip.
-Limited-slip clutch differential|R|Clutch packs resist one wheel spinning away.
-Epicyclic hub gear|R|Bicycle hub with several planetary ratios inside.
-Overdrive planetary unit|R|Fixes the sun to make the output faster than the engine.
-Planetary mixer|P|Beater spins while orbiting the bowl so it reaches everywhere.
-Epitrochoid stirrer|P|Planet-mounted tool sweeps a looping flower path.
-Compound planetary hoist|R|Two stages within a drum. Chain hoists and winches.
-Double-ring paradox drive|R|Split ring gears with slightly different teeth make a compact high reducer.
-Planetary roller traction drive|R|Smooth rollers under pressure in place of teeth; very quiet.
-Power-split hybrid gear set|R|One planetary joins engine, generator and motor. Hybrid cars.
-Pin-wheel cycloid winch|R|Large rollers meshing with a cycloid disc for heavy slewing.
-Geared five-bar epicycle|P|Two gear-tied cranks trace looped curves with their joined arms.
+Planetary gear set|R|Planet gears run between a central sun and an outer ring. Holding one member sets the ratio.|Automatic gearboxes, wind turbines, screwdrivers, hub drives|Sun gear, planet gears, ring gear, planet carrier, planet pins and bearings
+Cardan (hypocycloid) gear drive|L|A gear rolling inside a ring twice its size carries a pin along an exact straight line.|Printing presses, special engines and compressors|Internal ring gear, half-size planet, crank, output pin, counterweight
+Cycloidal reducer|R|An eccentric makes a lobed disc roll inside a ring of pins; output pins collect its slow reverse rotation.|Robot joints, conveyors, mixers|Eccentric input shaft, cycloid discs, ring pins, output pins and rollers, output flange, housing
+Strain-wave (harmonic) gear|R|An oval plug flexes a thin toothed cup inside a rigid ring with two more teeth.|Robot joints, satellites, antenna drives|Wave generator with flexible bearing, flexspline cup, circular spline, output flange
+Sun-and-planet gear|R|A gear fixed to the connecting rod circles another on the shaft and turns it twice per engine cycle.|Watt's rotative steam engines|Sun gear, planet gear fixed to rod, linking arm, beam, flywheel
+Bevel gear differential|R|Bevel pinions in a turning cage drive two side gears equally but let them turn at different speeds.|Car, truck and tractor axles|Crown wheel, differential cage, two or four bevel pinions, pinion shaft, two side gears, half shafts
+Spur gear differential|R|Meshing pairs of spur planets link two equal suns, so one can gain what the other loses.|Compact front-wheel-drive cars, instruments|Two sun gears, paired planet gears, carrier, output shafts
+Ravigneaux gear set|R|Two suns, long planets, short planets and one ring provide several ratios in a short space.|Automatic car gearboxes|Small sun, large sun, short planets, long planets, ring gear, common carrier, clutches and brakes
+Simpson gear set|R|Two simple planetary sets share one sun gear, giving three forward speeds and reverse.|Classic three-speed automatic gearboxes|Common sun, two planet sets, two carriers, two ring gears, clutches, brake bands
+Wolfrom drive|R|Stepped planets mesh with one fixed and one turning ring of slightly different size, giving a very high ratio.|Robot joints, hoists, actuators|Sun gear, stepped planets, fixed ring, output ring, carrier, bearings
+Ferguson's paradox|R|One planet meshes with three gears of nearly equal tooth count, and they appear to turn forwards, stand still and turn backwards.|Teaching, orreries, demonstrations|Fixed gear, wide planet, rotating arm, three thin gears, central post
+Planocentric gear drive|R|An external gear wobbles inside an internal gear with a few more teeth and turns slowly backwards.|Compact reducers, hoists, valve actuators|Eccentric shaft, external gear, fixed internal gear, output pins or coupling, counterweight
+Nutating bevel reducer|R|A tilted bevel gear wobbles round a fixed one; the tooth difference becomes slow rotation.|Helicopter studies, compact actuators|Angled input shaft, nutating gear, fixed bevel gear, output gear or coupling, bearings
+Torsen worm differential|R|Worms and worm wheels resist speed difference, so more torque goes to the wheel with grip.|All-wheel-drive cars, off-road vehicles|Two side worms, pairs of worm wheels with spur ends, cage, thrust washers, output shafts
+Limited-slip clutch differential|R|Friction plates between side gears and cage oppose one wheel spinning away.|Sports cars, off-road vehicles, tractors|Bevel differential, clutch plate packs, preload springs, ramped pressure rings, cage
+Epicyclic hub gear|R|A planetary set inside the wheel hub gives direct, low and high speeds.|City and folding bicycles|Fixed axle with sun, planets and cage, ring gear, sliding clutch, pawls, hub shell
+Overdrive planetary unit|R|The sun is held and the carrier driven, so the ring turns faster than the engine.|Cars of the 1950s to 1980s, wind turbines|Sun gear, planet carrier, ring gear, brake or cone clutch, one-way clutch
+Planetary mixer|P|A tool spins on its own axis while its carrier circles the bowl, so every part is reached.|Bakeries, kitchens, pharmaceuticals, adhesives|Motor, planetary head, fixed ring gear, planet shaft, beater, bowl
+Epitrochoid stirrer|P|A tool on a gear rolling around a fixed gear draws loops like petals.|Mixers, polishing machines, drawing toys|Fixed gear, rolling gear, arm, tool holder, motor
+Compound planetary hoist|R|The carrier of the first set drives the sun of the second, so the ratios multiply.|Chain hoists, vehicle winches, crane slew drives|Two sun gears, two planet carriers, shared ring gear, drum, brake, hook
+Double-ring paradox drive|R|One set of planets meshes with two rings that differ by a few teeth, so one ring creeps past the other.|Window blinds, car seat adjusters, 3D-printed reducers|Sun gear, planets, fixed ring, output ring, carrier or cage
+Planetary roller traction drive|R|Smooth rollers under high pressure carry torque through a thin oil film instead of teeth.|High-speed spindles, dental tools, superchargers|Sun roller, planet rollers, outer ring, carrier, preload device, traction fluid
+Power-split hybrid gear set|R|Engine, generator and wheels connect to the three members of one planetary set, so engine speed can be chosen freely.|Toyota Prius and similar hybrid cars|Sun with generator, carrier with engine, ring with motor and wheels, planets, inverter and battery
+Pin-wheel cycloid winch|R|Large rollers around a wheel mesh with a lobed pinion and carry heavy load at low speed.|Cranes, slewing gear, lock gates, winches|Pin wheel with rollers, cycloid pinion, drum, shaft, frame
+Geared five-bar epicycle|P|Two cranks tied by gears move a pair of links whose joint traces a looped curve.|Drawing machines, stirrers, packaging paths|Two meshing gears, two crank pins, two links, joint, frame
 # Worm, bevel and screw drives|Power across angled shafts and along threads
-Worm and wheel|R|Screw meshes with a gear for large reduction, often self-locking.
-Bevel gear pair|R|Conical gears turn the drive through a corner.
-Lead screw and nut|L|Turning thread moves a nut in a straight line. Lathes and jacks.
-Turnbuckle|F|Left- and right-hand threads pull two rods together at once.
-Differential screw|L|Two slightly different pitches give very fine travel per turn.
-Ball screw|L|Recirculating balls replace sliding contact for efficient motion.
-Planetary roller screw|L|Threaded rollers carry heavy loads. Electric landing-gear actuators.
-Spiral bevel gears|R|Curved teeth run more quietly than straight bevels. Helicopter gearboxes.
-Hypoid gears|R|Offset bevel pair lowers the drive shaft. Rear axles.
-Mitre gears|R|Equal bevel gears for a 1:1 right-angle turn.
-Crossed helical gears|R|Helical gears on skew shafts with light point contact.
-Face (crown) gear|R|Spur pinion meets teeth cut on a disc face.
-Double-enveloping worm|R|Worm wraps the wheel so more teeth share the load.
-Duplex worm drive|R|Two-lead worm shifts sideways to remove backlash.
-Spiroid gear|R|Tapered worm meets a face-type wheel, off to one side of its centre.
-Reversing bevel box|R|Dog clutch chooses one of two opposed bevels to reverse the output.
-Screw press|F|Threaded spindle turns hand torque into heavy squeeze.
-Archimedes screw conveyor|L|Rotating flight pushes grain or water along a tube.
-Rolling-ring linear drive|L|Tilted bearings on a plain shaft travel along it and reverse by tilting.
-Telescopic screw|L|Nested threads extend several stages from a short body.
-Split-nut engagement|F|Half nuts close on a screw to start the feed. Lathe carriage.
-Micrometer screw|L|Fine accurate thread turns angle into measured distance.
-Yankee push screwdriver|R|Pushing a nut along a steep spiral spins the shaft.
-Spiral scroll chuck|F|Flat spiral moves three jaws together to centre a workpiece.
-Wedge-screw height adjuster|L|Screw drives a wedge to lift a machine foot by small steps.
+Worm and wheel|R|A screw-like worm turns a toothed wheel slowly with high torque. Low lead angles resist being driven backwards.|Lifts, conveyors, guitar tuners, rotary tables|Worm shaft, bronze worm wheel, thrust bearings, housing, oil
+Bevel gear pair|R|Cone-shaped gears carry the drive between shafts that meet at an angle, usually 90 degrees.|Hand drills, differentials, printing machines|Bevel pinion, bevel gear, two shafts, thrust bearings, shims, housing
+Lead screw and nut|L|Turning a screw moves a nut along it, giving slow, strong and accurate travel.|Lathes, 3D printers, vices, jacks|Threaded screw, nut, end bearings, guide rail, handwheel or motor
+Turnbuckle|F|A body with a right-hand thread at one end and left-hand at the other pulls both rods in together.|Rigging, fencing, aircraft bracing, tie rods|Threaded body, right-hand rod, left-hand rod, eyes or hooks, lock nuts
+Differential screw|L|Two threads of slightly different pitch move the slide by only the difference per turn.|Fine adjusters, micrometers, boring heads|Screw with two pitches, fixed nut, sliding nut, guide, knob
+Ball screw|L|Balls roll between screw and nut and return through a channel, cutting friction to a few per cent.|CNC machines, robots, aircraft actuators|Ground screw, ball nut, steel balls, return tubes, seals, support bearings
+Planetary roller screw|L|Threaded rollers placed around the screw share the load over many contact lines.|Heavy electric actuators, presses, aircraft systems|Multi-start screw, threaded rollers, nut, ring gears, spacer rings
+Spiral bevel gears|R|Curved, slanted teeth engage gradually, so right-angle drives run smoothly at high speed.|Helicopter gearboxes, vehicle axles, accessory gearboxes|Spiral bevel pinion, gear, taper roller bearings, shims, housing, oil jets
+Hypoid gears|R|The pinion axis passes below or above the gear centre, giving larger, stronger teeth with some sliding.|Rear axles of cars and trucks|Offset pinion, crown wheel, taper roller bearings, housing, extreme-pressure oil
+Mitre gears|R|Two equal bevel gears turn the drive through 90 degrees without changing speed.|Hand tools, blinds, conveyors, machine drives|Two equal bevel gears, two shafts, bearings, housing
+Crossed helical gears|R|Two helical gears touch at a point and connect shafts that cross without meeting.|Engine oil pump and distributor drives, instruments|Two helical gears, two skew shafts, thrust washers, housing
+Face (crown) gear|R|A spur pinion meshes with teeth cut on the flat face of a disc. Its axial position is not critical.|Toys, fishing reels, helicopter studies|Spur pinion, face gear, two shafts, bearings
+Double-enveloping worm|R|The worm is hourglass-shaped and wraps the wheel, so many teeth share the load.|Heavy hoists, rolling mills, slewing drives|Hourglass worm, throated wheel, thrust bearings, stiff housing, oil cooling
+Duplex worm drive|R|The two worm flanks have slightly different leads, so shifting it sideways removes backlash.|Rotary tables, gear hobbing machines|Dual-lead worm, worm wheel, axial adjuster, shims, bearings
+Spiroid gear|R|A tapered worm meshes with a face-type wheel, with many teeth in contact.|Aircraft actuators, power tools, valve drives|Tapered pinion, face wheel, offset shafts, bearings, housing
+Reversing bevel box|R|One bevel pinion drives two facing gears in opposite directions; a clutch picks either one.|Boat gearboxes, tapping machines, rolling mills|Drive pinion, two bevel gears, sliding dog clutch, output shaft, shift lever
+Screw press|F|A coarse screw turned by a long bar or wheel gives a large, steady force.|Book binding, juice and oil pressing, workshops|Frame, screw spindle, nut, handle or flywheel, pressure plate
+Archimedes screw conveyor|L|A helical blade turning in a tube or trough carries material along or uphill.|Grain handling, sewage lifting, snow blowers, meat mincers|Helical flight on shaft, trough or tube, motor and gearbox, end bearings, inlet and outlet
+Rolling-ring linear drive|L|Tilted bearings roll along a plain turning shaft as if on a thread; flipping the tilt reverses travel.|Cable winding, scanners, light positioning|Smooth shaft, tilting ring bearings, carriage, spring preload, flip lever
+Telescopic screw|L|Screws nested in one another extend in turn, giving a long stroke from a short body.|Hospital beds, lifting columns, radio masts|Outer nut tube, hollow screw, inner screw, stops, drive gear, thrust bearing
+Split-nut engagement|F|A nut cut in two halves closes on the turning screw to start travel and opens to stop it.|Lathe carriages for thread cutting|Two half nuts, cam plate, lever, guide, lead screw
+Micrometer screw|L|A very accurate thread turns small angles into readable movement, commonly 0.5 mm per turn.|Workshop micrometers, microscope stages|Fine screw spindle, nut, thimble scale, sleeve scale, ratchet stop, frame
+Yankee push screwdriver|R|Pushing the handle forces a nut along steep spiral grooves and spins the bit.|Carpentry, old assembly lines, push drills|Spiral shaft, two nuts, ratchet selector, spring, handle, chuck
+Spiral scroll chuck|F|A flat spiral thread moves all three jaws in or out together to centre round work.|Lathes, drilling machines, dividing heads|Scroll plate, bevel pinion with key, three jaws, chuck body, back plate
+Wedge-screw height adjuster|L|A screw pushes a wedge between two plates, raising a heavy load by small steps.|Machine tool levelling, turbine and engine alignment|Lower plate, sliding wedge, top plate, adjusting screw, lock nut
 # Indexing and intermittent motion|Steady input, stepped output with rests between
-Four-slot Geneva drive|I|Pin enters a slot and turns the wheel a quarter, then locks it. Film projectors.
-Six-slot Geneva drive|I|Six smaller steps per output turn with gentler acceleration.
-Internal Geneva drive|I|Driver works inside the slotted wheel for a longer, softer index.
-Mutilated (partial-tooth) gears|I|Missing teeth let the driven gear rest for part of the turn.
-Claw pull-down|I|A coupler point hooks film holes, pulls one frame, then retracts.
-Spherical Geneva drive|I|Slotted hemisphere indexes on an axis at a right angle.
-Star wheel indexer|I|Pins turn a star wheel by fixed steps. Counters and stamp machines.
-Parallel cam indexer|I|Two plate cams turn a roller wheel in exact steps.
-Barrel cam indexer|I|Ribbed drum moves pins on a dial plate one station a turn.
-Roller gear indexer|I|Globoidal cam and roller turret for fast, precise indexing.
-Pin-gear intermittent drive|I|Groups of pins on a disc drive a star-shaped pinion.
-Cycloidal-gear dwell drive|I|Planet pin path pauses momentarily with constant input.
-Counter carry mechanism|I|One full turn of a wheel nudges the next by a tenth. Odometers.
-Rotary dial plate drive|I|Air cylinder and pawl step a round table station by station.
-Walking-beam transfer|I|Beam lifts, carries and lowers parts one pitch at a time.
-Ratchet-fed strip advance|I|Swinging arm feeds strip stock into a press.
-One-way clutch roll feed|I|Rocking clutch turns feed rolls in one direction only.
-Inverse Geneva with rollers|I|Driver rollers engage outside slots for heavier loads.
-Differential dwell drive|I|Adding a cam's reverse motion to steady rotation creates a pause.
-Linear Geneva rack|I|Rotating pin steps a slotted bar sideways.
-Paper escape feed|I|Friction pad separates and advances one sheet per cycle.
-Bottle star-wheel infeed|I|Pocketed wheel spaces containers for filling.
-Curvic coupling turret|I|Lifts, turns and drops into face teeth for exact station locking.
-Zoetrope shutter drive|I|Slotted drum shows one drawing at a time.
-Trip-gear intermittent drive|I|Latch engages a clutch for exactly one turn, then releases.
+Four-slot Geneva drive|I|A pin enters a slot and turns the wheel a quarter, then a round shoulder locks it until the next turn.|Film projectors, indexing tables, watches|Drive disc with pin, locking shoulder, four-slot wheel, two shafts
+Six-slot Geneva drive|I|Six slots give 60-degree steps with longer moving time and gentler starts.|Assembly dials, filling machines, coin counters|Drive disc with pin, locking shoulder, six-slot wheel, two shafts
+Internal Geneva drive|I|The driving pin works from inside the slotted wheel, so moving time is longer than the rest.|Slow indexing tables, packing machines|Drive arm with pin, internal slotted wheel, locking ring, shafts
+Mutilated (partial-tooth) gears|I|Part of the driver has no teeth, so the driven gear stops for part of each turn.|Counters, toys, old film cameras, simple feeders|Partly toothed driver, driven gear, locking segments, shafts
+Claw pull-down|I|A claw follows a D-shaped path: in, down, out and up, moving film by one frame.|Film cameras and projectors|Crank or eccentric, claw arm, swivel guide or cam, film gate, sprocketed film
+Spherical Geneva drive|I|A slotted dome turns about an axis at right angles to the driving pin's shaft.|Compact right-angle indexers|Drive arm with pin, hemispherical slotted wheel, locking disc, two crossed shafts
+Star wheel indexer|I|A pin or finger catches one point of a star wheel and moves it one step per turn.|Counters, revolution limiters, boring-head feeds|Finger or pin wheel, star wheel, detent spring, shafts
+Parallel cam indexer|I|Two plate cams push rollers on both sides of a wheel, giving smooth indexing without play.|Conveyor indexing, die cutting, carton machines|Two plate cams, roller wheel, two parallel shafts, housing, motor
+Barrel cam indexer|I|A ribbed drum passes between pins under a dial and moves it one station per turn.|Large rotary assembly tables|Barrel cam, dial plate, cam followers, gear motor, bearing ring
+Roller gear indexer|I|A globoidal cam rib is gripped between two rollers of a turret, so there is no backlash.|Tool changers, precision assembly machines|Globoidal cam, turret with rollers, crossed shafts, oil-filled housing
+Pin-gear intermittent drive|I|Groups of pins on a disc turn a shaped pinion; blank areas let it rest while locked.|Packaging, textile and vending machines|Pin disc, star-shaped pinion, locking rim, shafts
+Cycloidal-gear dwell drive|I|A pin on a rolling planet pauses at the cusp of its curve, so the output stops briefly.|Printing, packing, indexing with smooth motion|Fixed gear, planet gear with pin, carrier, slotted output wheel
+Counter carry mechanism|I|When one digit wheel passes 9, a tooth moves the next wheel by one tenth of a turn.|Car odometers, tally counters, old calculators|Number wheels, transfer pinions, single-tooth carry segment, shaft, detents
+Rotary dial plate drive|I|A cylinder strokes a pawl that pushes the table one station; a second pin locks it.|Assembly, drilling and welding tables|Dial plate, air cylinder, pawl, locking pin, bearing, stop
+Walking-beam transfer|I|A beam rises under the parts, carries them one pitch forward, lowers them and returns empty.|Reheating furnaces, electronics assembly, food lines|Fixed rails, moving beam, lifting crank or cam, traverse drive, guides
+Ratchet-fed strip advance|I|A swinging arm pulls metal strip forward one step per press stroke, then slides back.|Punch presses, labelling machines|Feed arm, pawl or gripper, ratchet feed roll, holding pawl, adjustable crank
+One-way clutch roll feed|I|A rocking input turns the feed rolls forwards only, through a one-way clutch.|Strip feeders, printing and paper machines|Feed rolls, one-way clutch, rocker arm, connecting rod, adjustable crank, brake
+Inverse Geneva with rollers|I|Several driver rollers engage slots in turn, spreading the load on a heavy wheel.|Heavy turntables, large indexing drums|Roller carrier, slotted wheel, locking surface, shafts, bearings
+Differential dwell drive|I|A cam motion is added to steady rotation through a differential so that they cancel for a moment.|Printing and cutting on moving webs|Differential gear, cam and follower, constant input shaft, output shaft
+Linear Geneva rack|I|A rotating pin enters slots in a straight bar and moves it step by step.|Step conveyors, slide feeders|Drive disc with pin and locking rim, slotted bar, guide rail
+Paper escape feed|I|A rubber roller pushes the top sheet while a friction pad holds back the ones below.|Printers, copiers, cash counters|Pickup roller, separation pad, paper tray, lifting spring, one-way clutch
+Bottle star-wheel infeed|I|A wheel with curved pockets places bottles at exact spacing for the next machine.|Bottling, canning, labelling lines|Pocketed star wheel, timing screw, guide rails, drive shaft, conveyor
+Curvic coupling turret|I|The turret lifts, turns and drops into matching curved face teeth, which locate it exactly.|CNC lathe turrets, turbine rotors, rotary tables|Two curvic tooth rings, turret, lifting piston, indexing motor, clamp springs
+Zoetrope shutter drive|I|Slots in a spinning drum show one drawing at a time, so the eye sees motion.|Early animation toys, museums|Slotted drum, picture strip, spindle, base, hand or motor drive
+Trip-gear intermittent drive|I|A trip lever releases a clutch for exactly one turn, then disengages it.|Punch presses, balers, wire stitching machines|Single-turn clutch, trip lever, stop, spring, constantly turning flywheel
 # Ratchets and escapements|One-way motion and controlled release
-Ratchet and pawl|I|Lever pushes the wheel forward while a pawl stops it slipping back.
-Double-pawl ratchet|I|Two pawls half a tooth apart halve the backlash.
-Anchor escapement|I|Pendulum lets the wheel pass half a tooth per swing. Clocks.
-Ratchet bar lift|I|Rocking lever climbs a toothed bar one notch at a time. Farm jacks.
-Crank-driven ratchet feed|I|Crank-rocker feeds a ratchet wheel each turn. Shaper tables.
-Deadbeat escapement|I|Curved pallets stop recoil for better accuracy. Regulator clocks.
-Verge escapement|I|Two flags on a rod catch a crown wheel. The earliest mechanical clocks.
-Swiss lever escapement|I|Fork and jewelled pallets impulse a balance wheel. Wristwatches.
-Pin-pallet escapement|I|Lever type with steel pins. Cheap alarm clocks.
-Cylinder escapement|I|Balance staff itself is a cut tube that catches the teeth.
-Chronometer detent escapement|I|Balance unlocks a spring detent once per cycle. Ship clocks.
-Gravity escapement|I|Small falling arms give constant impulse. Tower clocks.
-Grasshopper escapement|I|Harrison's hinged pallets work without sliding.
-Co-axial escapement|I|Two-level wheel gives radial impulses and needs little oil.
-Silent friction ratchet|I|Sprags or cams wedge instead of clicking.
-Reversible ratchet wrench|I|Flip a pawl to choose the driving direction.
-Ratchet tie-down|F|Slotted spool and pawl tighten a strap.
-Cable-tie ratchet|F|Moulded strip locks against a tiny pawl.
-Ratcheting screwdriver|I|Handle turns back freely while the bit holds still.
-Face-tooth (Hirth) ratchet|I|Axial saw teeth slip one way and drive the other. Bicycle hubs.
-Escapement-type part feeder|I|Two alternating fingers release one part at a time.
-Roller escapement gate|I|Rocking gate drops one ball or bottle per swing.
-Freewheel bicycle hub|R|Pawls drive forwards and click when coasting.
-Clock striking rack|I|Snail and rack count the number of strokes to strike.
-Typewriter escapement|I|Each key press lets the carriage move one space.
+Ratchet and pawl|I|A pawl pushes a saw-toothed wheel one way, and a second pawl stops it running back.|Hand winches, jacks, turnstiles, wrenches|Ratchet wheel, driving pawl, holding pawl, springs, lever, shaft
+Double-pawl ratchet|I|Two pawls set half a tooth apart engage in turn, giving finer steps with the same teeth.|Fine wrenches, bicycle hubs, hoists|Ratchet wheel, two pawls, springs, pawl carrier
+Anchor escapement|I|A swinging pendulum rocks an anchor that frees the escape wheel half a tooth at a time and gets a small push back.|Grandfather and wall clocks|Escape wheel, anchor with two pallets, pendulum, crutch, weight or spring drive
+Ratchet bar lift|I|A pumping lever climbs or lifts a notched bar one tooth per stroke while a second pawl holds.|Farm jacks, sluice gates, caulking guns|Toothed bar, lever, climbing pawl, holding pawl, springs, frame
+Crank-driven ratchet feed|I|A rotating crank rocks an arm whose pawl turns a ratchet wheel a small step per turn.|Shaper and planer table feeds, lubricators|Crank, connecting rod, rocker arm, pawl, ratchet wheel, feed screw
+Deadbeat escapement|I|Pallet faces are arcs about the anchor pivot, so the wheel rests without recoil.|Regulator and laboratory clocks|Escape wheel, deadbeat pallets, pendulum, crutch, drive train
+Verge escapement|I|Two flags on a rod catch opposite teeth of a crown wheel and swing a weighted bar.|Medieval tower clocks, early watches|Crown wheel, verge rod with two pallets, foliot or balance, weight drive
+Swiss lever escapement|I|A fork with two jewels locks and releases the escape wheel and pushes a balance wheel.|Almost all mechanical wristwatches|Escape wheel, pallet fork, two pallet jewels, balance wheel, hairspring, roller jewel
+Pin-pallet escapement|I|Upright steel pins replace jewels on the lever, making it cheap to produce.|Alarm clocks, inexpensive watches, timers|Escape wheel, lever with steel pins, balance wheel, hairspring
+Cylinder escapement|I|Teeth pass one at a time through a cut-away tube on the balance shaft.|Eighteenth- and nineteenth-century pocket watches|Escape wheel with raised teeth, cylinder, balance wheel, hairspring
+Chronometer detent escapement|I|A delicate spring detent frees the wheel once per full swing and disturbs the balance very little.|Marine chronometers|Escape wheel, spring detent, passing spring, balance with rollers, helical hairspring
+Gravity escapement|I|The clock train lifts small arms, whose fall pushes the pendulum with constant force.|Big Ben and other tower clocks|Escape wheel with legs, two gravity arms, pendulum, air-brake fly, drive train
+Grasshopper escapement|I|Hinged pallets touch and leave the wheel without sliding, so no oil is needed.|Harrison's clocks, the Corpus Clock in Cambridge|Escape wheel, two hinged pallets, composer weights, anchor frame, pendulum
+Co-axial escapement|I|Two wheels on one axis share locking and impulse, with little sliding friction.|Omega wristwatches|Two-level escape wheel, three-pallet lever, balance wheel, hairspring
+Silent friction ratchet|I|Shaped wedges grip a smooth rim at any point, so there are no teeth and no clicks.|Quiet hubs, starters, conveyors|Smooth ring, wedges or rollers, springs, inner hub
+Reversible ratchet wrench|I|A switch presses either end of a double pawl against the gear to choose the direction.|Socket sets, workshops|Toothed drive, reversible pawl, switch lever, detent spring, handle, square drive
+Ratchet tie-down|F|Pumping the handle winds webbing on a slotted spool, and spring pawls hold it.|Truck cargo, car transport, camping|Slotted spool, two ratchet wheels, handle with pawl, frame pawl, webbing, hooks
+Cable-tie ratchet|F|A small moulded pawl in the head slides over the teeth of the strap and stops it coming back.|Cable bundling, packaging, security seals|Toothed strap, head, moulded pawl, tapered tip
+Ratcheting screwdriver|I|The bit turns with the handle one way and stays still as the hand returns.|Electrical and assembly work|Handle, toothed ring, two pawls, direction switch, spring, bit holder
+Face-tooth (Hirth) ratchet|I|Two rings with axial saw teeth are pressed together by a spring; they drive one way and click the other.|Bicycle hubs, starter dogs|Two star ratchet rings, springs, splined hub and freehub
+Escapement-type part feeder|I|Two linked fingers alternate, so one part passes while the next is held.|Assembly machines, vending machines|Feed track, two blades or fingers, rocker or cylinder, sensor
+Roller escapement gate|I|A rocking gate opens on one side as it closes on the other and drops one item each time.|Bottle and ball dispensers, sorting machines|Inclined track, rocking gate, pivot, solenoid or cylinder, stops
+Freewheel bicycle hub|R|Spring pawls drive the wheel when pedalling and click over the teeth when coasting.|Bicycles, wheelchairs, exercise machines|Sprocket body, pawls, pawl spring, toothed ring, ball bearings, hub shell
+Clock striking rack|I|A stepped snail turning with the hour hand limits how far a rack falls, which sets the number of blows.|Striking house and carriage clocks|Snail cam, toothed rack, gathering pallet, rack hook, hammer, bell, striking train
+Typewriter escapement|I|Each key press rocks a dog, which lets the spring-pulled carriage move one letter space.|Mechanical typewriters|Star wheel, fixed dog, loose dog, carriage rack, main spring, universal bar
 # Belts, chains and pulleys|Flexible drives and rope tackle
-Open belt drive|R|Belt joins two pulleys turning the same way.
-Crossed belt drive|R|Crossing the belt reverses the output and increases wrap.
-Chain and sprocket|R|Links on teeth give a positive drive with no slip. Bicycles.
-Serpentine belt with tensioner|R|One belt drives several pulleys; a sprung idler keeps it tight.
-Block and tackle|F|Rope around several sheaves trades distance for force.
-Timing belt drive|R|Toothed belt keeps shafts in step. Camshafts and printers.
-V-belt drive|R|Wedge section grips the groove for more torque.
-Differential chain hoist|F|Two joined pulleys of nearly equal size lift heavy loads.
-Quarter-turn belt drive|R|Belt twists 90 degrees between crossed shafts.
-Step-cone pulleys|R|Moving the belt between steps changes the speed. Drill presses.
-Variable-diameter pulley CVT|R|Sliding cones change the ratio smoothly. Scooters.
-Capstan winch|F|Turns of rope on a drum multiply holding force by friction.
-Fast and loose pulleys|F|Shifting the belt to a free pulley stops the machine.
-Silent (inverted-tooth) chain|R|Stacked link plates mesh smoothly at high speed.
-Derailleur gear shifter|R|Guides move a chain across sprockets, with a sprung tensioner.
-Cable and drum drive|L|Wire wound both ways on a drum moves a carriage.
-CoreXY belt drive|P|Two fixed motors and crossed belts move a print head in X and Y.
-H-bot belt drive|P|Single belt loop moves a gantry in two axes.
-Spanish burton tackle|F|Movable pulleys pulling on each other add up advantage.
-Fusee and chain|F|Cone-shaped drum evens out the fading pull of a mainspring. Old clocks.
-Bowden cable|L|Inner wire slides within a sheath to send a pull around bends.
-Ladder chain paternoster|L|Endless chain carries cars or trays in a loop.
-Bucket elevator|L|Buckets on a belt raise loose material.
-Friction wheel drive|R|Two smooth wheels pressed together; slips when overloaded.
-Tape and drum equaliser|F|Rope over a floating pulley shares load equally between two lines.
+Open belt drive|R|A flat, V or round belt joins two pulleys, which turn the same way. It slips if overloaded.|Fans, sewing machines, workshop machines|Two pulleys, belt, shafts, keys, tension adjustment
+Crossed belt drive|R|The belt is crossed between pulleys, so they turn in opposite directions and the wrap is larger.|Old line-shaft factories, threshing machines|Two pulleys, flat belt, two shafts, belt guides
+Chain and sprocket|R|Chain links fit over sprocket teeth, so power passes without slip.|Bicycles, motorcycles, conveyors, engine timing|Driving sprocket, driven sprocket, roller chain, joining link, tensioner
+Serpentine belt with tensioner|R|A single long belt bends both ways around several pulleys and is kept tight by a sprung arm.|Car engine alternator, water pump and air conditioner|Multi-rib belt, crank pulley, accessory pulleys, idler, spring tensioner
+Block and tackle|F|A rope runs between a fixed and a moving block. Effort falls with the number of rope lines carrying the load.|Sailing boats, cranes, construction hoists|Fixed block, moving block, sheaves, axles, rope, hook
+Timing belt drive|R|Moulded teeth on the belt fit grooves in the pulleys and keep the shafts in step.|Engine camshafts, 3D printers, robots|Toothed belt, two toothed pulleys, flanges, tensioner
+V-belt drive|R|The wedge-shaped belt is pulled into the pulley groove, which increases grip.|Compressors, lathes, agricultural machines|V-belt, two grooved pulleys, keys, motor slide base
+Differential chain hoist|F|A chain passes over two joined pulleys of slightly different size, so the load moves only by half the difference.|Garages, workshops, engine lifting|Two-diameter chain wheel, lower pulley, endless chain, hooks, frame
+Quarter-turn belt drive|R|The belt twists between shafts at right angles; each side must run straight onto its pulley.|Old mills, farm machinery|Two pulleys, flat belt, crossed shafts, sometimes guide pulleys
+Step-cone pulleys|R|Matching stepped pulleys allow several speeds by moving the belt from step to step.|Drill presses, lathes|Two stepped pulleys, belt, motor on a sliding base, belt cover
+Variable-diameter pulley CVT|R|Conical pulley halves move together or apart, so the belt runs on a larger or smaller radius.|Scooters, cars, snowmobiles|Two variable pulleys, steel or rubber belt, centrifugal weights or hydraulics, springs
+Capstan winch|F|A few turns of rope on a rotating drum multiply a light hand pull through friction.|Ships, sailing yachts, tape recorders|Drum, drive motor or bars, pawls, base, rope
+Fast and loose pulleys|F|The belt is moved between a pulley fixed to the shaft and one that spins freely.|Line-shaft workshops, old machine tools|Fixed pulley, loose pulley, flat belt, belt shifter fork, shaft
+Silent (inverted-tooth) chain|R|Toothed link plates wrap the sprocket smoothly, with less noise than roller chain.|Engine timing, transfer cases, generator drives|Stacked toothed plates, pins or rocker joints, guide plates, sprockets
+Derailleur gear shifter|R|A parallelogram arm pushes the chain sideways onto another sprocket, and a sprung cage takes up slack.|Road and mountain bicycles|Parallelogram body, jockey wheels, cage, springs, cable, shifter, sprocket cassette
+Cable and drum drive|L|One end of a cable winds onto a drum as the other winds off, moving a carriage without backlash.|Car window lifters, plotters, telescope drives|Grooved drum, wire cable, end pulleys, carriage, tension spring
+CoreXY belt drive|P|Two fixed motors and two belts move a head in X and Y. Turning both the same way gives one axis, opposite the other.|3D printers, laser cutters, plotters|Two motors, two belts, corner pulleys, gantry, linear rails, carriage
+H-bot belt drive|P|A single belt in an H-shaped loop moves a gantry in two axes using two fixed motors.|Plotters, pick-and-place machines|Two motors, one long belt, eight pulleys, gantry, rails, carriage
+Spanish burton tackle|F|Movable pulleys pull on each other's ropes, giving a higher advantage from few blocks.|Sailing ships, rigging|Two or more single blocks, ropes, hook, anchor point
+Fusee and chain|F|The chain unwinds from a cone-shaped drum, so a weakening mainspring still gives steady torque.|Old watches, bracket clocks, marine chronometers|Cone-shaped fusee, fine chain, spring barrel, mainspring, stop work
+Bowden cable|L|A wire slides inside a flexible sheath and carries a pull around corners.|Bicycle brakes and gears, throttles, camera releases|Inner wire, coiled outer sheath, liner, end nipples, adjuster
+Ladder chain paternoster|L|An endless chain carries cars or trays in a continuous loop.|Paternoster lifts, storage towers, parking systems|Two chains, sprockets, cars or trays, guides, motor
+Bucket elevator|L|Buckets on a belt or chain scoop material at the bottom and tip it out at the top.|Grain mills, cement plants, quarries|Belt or chain, buckets, head and boot pulleys, casing, motor, take-up
+Friction wheel drive|R|Two smooth wheels are pressed together and drive by friction, slipping when overloaded.|Record players, toy cars, light presses|Driving wheel, driven wheel, rubber or leather rim, pressure spring, shafts
+Tape and drum equaliser|F|A rope passes over a floating pulley, so both sides always carry the same tension.|Lift ropes, crane hooks, vehicle hand brakes|Equaliser pulley or beam, rope or cable, two load lines, anchor
 # Couplings and shaft joints|Joining shafts that do not line up perfectly
-Universal (Hooke) joint|R|Cross and two yokes bend a drive; speed ripples twice per turn.
-Double universal joint|R|Two joints in phase cancel each other's speed ripple.
-Oldham coupling|R|Slotted disc slides crosswise to join offset parallel shafts.
-Schmidt coupling|R|Three discs and links join shafts whose offset changes while turning.
-Jaw coupling with spider|R|Rubber star between metal jaws absorbs shock.
-Rzeppa CV joint|R|Six balls in curved grooves keep output speed exactly constant. Front axles.
-Tripod joint|R|Three rollers in straight tracks allow angle and plunge.
-Tracta joint|R|Two sliding pieces form a simple constant-velocity joint.
-Thompson coupling|R|Nested universal joints kept aligned by a control yoke.
-Flange coupling|R|Two bolted discs join aligned shafts rigidly.
-Gear coupling|R|Crowned teeth inside a sleeve allow small angles at high torque.
-Bushed-pin coupling|R|Rubber-sleeved pins take up slight misalignment.
-Disc-pack coupling|R|Thin flexing plates give backlash-free drive. Turbine and test-rig shafts.
-Bellows coupling|R|Metal bellows join servo shafts with no backlash.
-Helical beam coupling|R|Spiral cut in one solid piece acts as a flexible shaft.
-Grid (spring) coupling|R|Serpentine spring in slotted hubs cushions shock.
-Tyre coupling|R|Rubber tyre between flanges allows large misalignment.
-Chain coupling|R|Double-strand chain wrapped around two sprockets.
-Sleeve (muff) coupling|R|Keyed tube over both shaft ends.
-Spline joint|R|Matching ridges transmit torque and allow sliding.
-Hobson (elbow) coupling|R|Bent pins slide in both hubs to carry drive around a corner.
-Knuckle joint|F|Pinned fork and eye join rods in tension.
-Ball joint|P|Ball in a socket allows swivel in every direction. Steering.
-Flexible shaft|R|Wound wire core turns within a casing around curves.
-Double Cardan CV joint|R|Two crosses with a centring ball act nearly constant-velocity.
+Universal (Hooke) joint|R|Two forks joined by a cross carry rotation through an angle, but output speed ripples twice per turn.|Truck propeller shafts, steering columns, socket sets|Two yokes, cross (spider), four needle bearings, circlips
+Double universal joint|R|A second joint, correctly phased and at an equal angle, cancels the speed ripple of the first.|Truck and car propeller shafts, rolling mills|Two crosses, two end yokes, intermediate shaft with aligned yokes, needle bearings
+Oldham coupling|R|A middle disc with crossed keys slides between two hubs and joins parallel shafts that are out of line.|Servo drives, printers, pumps|Two slotted hubs, middle disc with keys at 90 degrees, set screws or clamps
+Schmidt coupling|R|Three discs joined by links keep turning together even when the shaft offset changes under load.|Printing rollers, paper and packaging machines|Three discs, two sets of links, needle bearings, pins
+Jaw coupling with spider|R|Curved jaws press on a rubber star, which softens shocks and allows slight misalignment.|Pumps, compressors, conveyors|Two jaw hubs, elastomer spider, keys, set screws
+Rzeppa CV joint|R|Six balls in curved grooves are held by a cage on the plane that halves the angle, so speed stays constant.|Front wheel ends of most cars|Outer race, inner race, six balls, cage, rubber boot, grease
+Tripod joint|R|Three rollers on a spider run in straight tracks, allowing both angle and change of length.|Gearbox end of car drive shafts|Tulip housing, three-arm spider, rollers with needle bearings, boot, grease
+Tracta joint|R|Two interlocked sliding pieces between forks act like two joints placed very close together.|Older military and off-road front axles|Two forks, two swivel pieces, grease, housing
+Thompson coupling|R|Two universal joints share one centre, and a control yoke keeps the middle part on the halving plane.|Industrial drives, marine shafts, test rigs|Input and output yokes, intermediate ring, two sets of trunnions, control yoke, bearings
+Flange coupling|R|Two flanges keyed to the shafts are bolted face to face for a rigid joint.|Large pumps, turbines, line shafts|Two flanged hubs, keys, fitted bolts, nuts, locating spigot
+Gear coupling|R|Barrel-shaped teeth on each hub rock inside a toothed sleeve and carry high torque.|Steel mills, cranes, turbines, accessory drives|Two crowned-tooth hubs, two internal-tooth sleeves, bolts, seals, grease
+Bushed-pin coupling|R|Pins with rubber sleeves pass from one flange into holes in the other.|Electric motor to pump drives|Two flanges, pins, rubber bushes, nuts, keys
+Disc-pack coupling|R|Thin steel plates bend slightly to take up misalignment, without wear or lubrication.|Turbines, compressors, test rigs, helicopter shafts|Two hubs, spacer, laminated disc packs, bolts, bushes, washers
+Bellows coupling|R|A thin corrugated metal tube is stiff in twist but flexible in bending.|Servo motors, encoders, CNC axes|Metal bellows, two clamp hubs, screws
+Helical beam coupling|R|A spiral slot turns one solid cylinder into a flexible joint.|Encoders, small motors, 3D printers|One-piece slotted cylinder, set screws or clamps
+Grid (spring) coupling|R|A zig-zag spring strip sits in slots of two hubs and flexes under shock load.|Conveyors, crushers, fans|Two slotted hubs, steel grid spring, split cover, seals, grease
+Tyre coupling|R|A rubber tyre clamped between two flanges absorbs shock and large misalignment.|Pumps, crushers, diesel drives|Two flanges, split rubber tyre, clamp rings, screws
+Chain coupling|R|A double-strand chain wraps two sprockets side by side and is easily opened.|Conveyors, mixers, agricultural machines|Two sprockets, duplex roller chain, joining link, cover, grease
+Sleeve (muff) coupling|R|A thick sleeve keyed over both shaft ends joins them rigidly.|Line shafts, small machines|Sleeve, key or keys, set screws
+Spline joint|R|Many ridges on the shaft fit grooves in the hub, so torque is shared and the hub can slide.|Propeller shafts, gearboxes, aircraft accessory drives|Splined shaft, splined hub, grease or oil, seal, circlip
+Hobson (elbow) coupling|R|Several bent pins slide in holes of both hubs as they carry rotation around a right angle.|Demonstration models, light right-angle drives|Two drilled hubs, L-shaped pins, two shafts, support frame
+Knuckle joint|F|An eye fits into a fork and a pin joins them, carrying tension while allowing swing.|Tie rods, bicycle chains, tractor hitches, trusses|Fork end, eye end, knuckle pin, collar, taper pin or split pin
+Ball joint|P|A ball held in a socket allows swing in any direction and rotation.|Car steering and suspension, tie rods, camera heads|Ball stud, socket, bearing liner, spring or preload, dust boot, nut
+Flexible shaft|R|Layers of wire wound in opposite directions turn inside a casing and carry torque around curves.|Speedometer cables, hand grinders, concrete vibrators|Wound wire core, flexible casing, end fittings, bearings, grease
+Double Cardan CV joint|R|Two crosses share a short centre yoke, and a ball centres them so each takes half the angle.|Front-axle shafts and propeller shafts of off-road vehicles|Two crosses, centre yoke, centring ball and socket, spring, two end yokes
 # Clutches and brakes|Connect, slip, hold or stop rotation
-Overrunning roller clutch|R|Rollers wedge one way and run free the other. Starters.
-Dog clutch|R|Square teeth lock two shafts with no slip.
-Centrifugal clutch|R|Weights fly out and grip a drum once speed rises. Karts and chainsaws.
-Disc brake|F|Caliper squeezes pads on a disc.
-Drum brake|F|Shoes expand against a drum; one of them self-tightens.
-Single-plate friction clutch|R|Spring pressure clamps a lined disc to the flywheel. Cars.
-Multi-plate clutch|R|Stacked plates give high torque in a small diameter. Motorcycles.
-Cone clutch|R|Tapered faces wedge together for more grip.
-Sprag clutch|R|Shaped wedges tilt to lock. Helicopter freewheels.
-Wrap-spring clutch|R|Coil spring tightens around a hub to drive.
-Electromagnetic clutch|R|Coil pulls an armature plate into contact. Car air conditioners.
-Magnetic particle clutch|R|Iron powder stiffens in a field for smooth torque control.
-Eddy-current brake|F|Magnets drag on a moving metal disc without touching it.
-Hydrodynamic (water) brake|F|Rotor churns water to absorb power. Dynamometers.
-Torque converter|R|Oil flow links pump and turbine, multiplying torque at take-off.
-Fluid coupling|R|Two bladed cups drive through oil for a soft start.
-Band brake|F|Flexible strap tightens around a drum.
-Block (shoe) brake|F|Lever presses a block on a wheel rim.
-Differential band brake|F|Band ends on both sides of a pivot make it nearly self-locking.
-Ball-detent torque limiter|F|Sprung balls jump out of pockets at a set torque.
-Shear-pin coupling|F|Weak pin breaks to protect the machine.
-Slipper clutch|R|Ramps ease the plates apart during engine braking.
-Hysteresis brake|F|Magnetised ring gives steady drag at any speed.
-Caliper V-brake|F|Two long arms squeeze a bicycle rim.
-Weston load brake|F|Load torque itself tightens the screw brake. Hoists.
+Overrunning roller clutch|R|Rollers jam in narrowing pockets one way and roll free the other way.|Engine starters, bicycle hubs, automatic gearboxes|Inner cam, outer ring, rollers, small springs, cage
+Dog clutch|R|Square teeth on two halves interlock, giving drive with no slip. Speeds must be nearly equal to engage.|Motorcycle gearboxes, tractors, winches|Fixed toothed half, sliding toothed half on splines, shift fork, lever
+Centrifugal clutch|R|Spring-held shoes move outwards as speed rises and grip a drum.|Mopeds, go-karts, chainsaws, brush cutters|Hub, shoes with lining, springs, outer drum
+Disc brake|F|A caliper pushes pads against both sides of a disc and turns motion into heat.|Cars, motorcycles, bicycles, trains, wind turbines|Disc, caliper, pistons, brake pads, hydraulic line, mounting bracket
+Drum brake|F|Shoes inside a drum are pushed outwards; the leading shoe is pulled harder into contact.|Truck axles, rear wheels of small cars, scooters|Drum, two shoes with lining, wheel cylinder or cam, return springs, backing plate
+Single-plate friction clutch|R|A spring presses a lined disc between flywheel and pressure plate; the pedal releases it.|Manual-gearbox cars and trucks|Flywheel, friction disc, pressure plate, diaphragm spring, release bearing, fork
+Multi-plate clutch|R|Several thin plates, splined alternately to drum and hub, share the torque.|Motorcycles, racing cars, automatic gearboxes|Clutch basket, hub, friction plates, steel plates, springs, pressure plate, oil
+Cone clutch|R|A lined cone is pushed into a matching cup, and the wedge action increases grip.|Synchromesh rings, machine tools, old cars|Outer cone, inner cone with lining, spring, splined shaft, release lever
+Sprag clutch|R|Shaped wedges between two round rings tilt to jam in one direction and lie back in the other.|Helicopter freewheels, conveyor backstops, gearboxes|Inner ring, outer ring, sprags, cage, garter spring
+Wrap-spring clutch|R|A coil spring tightens around two hubs when turned one way and drives through friction.|Copiers, printers, appliances|Input hub, output hub, coil spring, control tang or collar
+Electromagnetic clutch|R|Current in a coil pulls an armature plate against the rotor to connect the drive.|Car air-conditioning compressors, copiers, machine tools|Field coil, rotor with friction face, armature plate, leaf springs, hub, bearing
+Magnetic particle clutch|R|A magnetic field links fine iron powder into chains, so torque follows the current.|Web tension control, winding machines, test stands|Input rotor, output member, coil, iron powder, seals, cooling
+Eddy-current brake|F|A magnet near a moving conductor creates currents that oppose the motion, with no contact.|Roller coasters, trains, trucks, dynamometers|Conducting disc or rail, magnets or coils, frame, control supply
+Hydrodynamic (water) brake|F|A rotor throws water against fixed cups; the drag absorbs power, which leaves as warm water.|Engine and turbine dynamometers|Rotor, stator casing, water inlet and outlet valves, torque arm, load cell, bearings
+Torque converter|R|Oil thrown by a pump drives a turbine, and a stator turns the returning oil to multiply torque.|Automatic cars, buses, earthmovers|Pump impeller, turbine, stator with one-way clutch, casing, oil, lock-up clutch
+Fluid coupling|R|Oil circulating between two bladed cups carries torque smoothly, with a little slip.|Conveyors, diesel locomotives, crushers|Pump impeller, turbine runner, casing, oil, fusible safety plug
+Band brake|F|A flexible lined band is pulled tight around a drum by a lever.|Winches, automatic gearboxes, hoists|Drum, steel band, lining, lever, pivot, return spring
+Block (shoe) brake|F|A lever presses a shaped block against the rim of a wheel.|Railway wagons, cranes, bullock carts|Wheel or drum, brake block, lever, pivot, actuator or weight
+Differential band brake|F|Both band ends join the lever on opposite sides of its pivot, so friction helps to apply the brake.|Hoists, backstops|Drum, band, lever with two pins, pivot, lining
+Ball-detent torque limiter|F|Spring-loaded balls sit in pockets and jump out when torque is too high, then reset.|Packaging machines, power tools, conveyors|Two plates, balls, pockets, springs, adjusting nut, limit switch
+Shear-pin coupling|F|A pin of known strength breaks first and protects costlier parts.|Snow blowers, boat propellers, conveyors|Two flanges or hubs, shear pin, hardened bushes, spare pins
+Slipper clutch|R|Ramps ease the plates apart when the wheel tries to drive the engine, so the tyre does not hop.|Sports motorcycles|Clutch basket, two-piece ramped hub, plates, springs, pressure plate
+Hysteresis brake|F|A ring of special magnetic alloy turns in a field and gives the same drag at any speed.|Wire winding, fitness machines, motor testing|Magnetic pole structure, coil or magnets, hysteresis ring, shaft, bearings
+Caliper V-brake|F|A cable pulls two long arms together so the pads squeeze the wheel rim.|Mountain, city and touring bicycles|Two arms, frame bosses, brake pads, cable with noodle, return springs, lever
+Weston load brake|F|The hanging load tightens a screw against friction discs, so it holds itself until it is driven down.|Hand chain hoists, winches|Threaded shaft, friction discs, ratchet wheel, pawl, load gear
 # Lifting and moving platforms|Raise, tip and level a load
-Scissor lift|L|Crossed arms raise a level deck from a short push at the base.
-Worm-driven three-arm lift table|L|One worm swings three arms together so the round top rises level. From reel D0213.
-Scissor car jack|L|Screw pulls the side joints in and lifts the diamond.
-Tipping dump body|O|Hydraulic ram pivots a truck bed to slide its load out.
-Parallelogram boom lift|P|Twin arms keep the basket level all the way up.
-Screw jack|L|Turning a nut raises a threaded post.
-Bottle jack|L|Small hand piston feeds a large lifting piston.
-Rack jack|L|Crank and pinion climb a toothed bar.
-Forklift mast|L|Ram and chain raise the forks at twice the ram speed.
-Multi-stage scissor lift|L|Stacked scissors multiply travel for tall access platforms.
-Dock leveller|O|Hinged plate rises and its lip folds out to a truck.
-Z-lift table|L|Single-pivot folding arm for low-profile lifts.
-Four-post car lift|L|Cables tie four corners so the runways stay level.
-Two-post car lift|L|Synchronised carriages with swing arms lift by the chassis.
-Tail lift|P|Folding parallelogram platform on the back of a truck.
-Spiral (rigid) lift column|L|Interlocking steel bands form a rising column from a flat coil.
-Rigid chain actuator|L|Chain that locks straight pushes a load and coils away.
-Push-chain stage lift|L|Theatre platforms raised by interlocking chains.
-Counterweight elevator|L|Weight balances the car so the motor moves only the difference.
-Bascule bridge|O|Counterweighted deck pivots up to let ships pass.
-Balanced drawbridge linkage|O|Overhead beam and links balance the leaf at all angles.
-Vertical lift bridge|L|Towers and counterweights raise the whole span.
-Luffing crane linkage|P|Four-bar jib keeps the hook level as it moves in.
-Excavator arm|P|Boom, stick and bucket linked by three rams.
-Loader bucket Z-bar|P|Bell crank gives the bucket strong breakout and self-levelling.
+Scissor lift|L|Crossed arms pinned in the middle fold and unfold to raise a level platform.|Loading bays, access platforms, car workshops|Base frame, scissor arms, platform, hydraulic ram, rollers, pivot pins
+Worm-driven three-arm lift table|L|One central worm turns three wheels at once, so three arms lift the round top evenly.|Coffee-to-dining tables, display stands, compact lifts|Motor, worm, three worm wheels with arms, three links, table top, base, legs
+Scissor car jack|L|Turning a screw pulls the side corners together, and the diamond grows taller.|Car tool kits|Four arms, screw with trunnion nut, base plate, saddle, gear-shaped arm ends, handle
+Tipping dump body|O|A ram lifts the front of the body about a hinge at the rear and the load slides out.|Tipper trucks, trailers, mining dumpers|Truck body, rear hinge, telescopic ram, hydraulic pump, tailgate, chassis
+Parallelogram boom lift|P|Two parallel arms keep the basket level at every height.|Street-light maintenance, fruit picking, fire service|Base, two parallel arms, end frame, basket, hydraulic ram, pins
+Screw jack|L|A threaded post rises as it or its nut is turned; friction normally holds the load.|House levelling, workshops, stage lifts|Base with nut, screw spindle, swivel cup, handle or worm drive
+Bottle jack|L|A small piston pumped by hand pushes oil under a large piston, multiplying force.|Car and truck repair, presses|Pump plunger, lifting ram, oil reservoir, two check valves, release valve, handle
+Rack jack|L|A crank and gears climb a toothed bar, with a pawl or worm to hold.|Railway work, farms, sluice gates|Toothed rack, gear train, crank, holding pawl, housing, foot
+Forklift mast|L|The ram raises the inner mast, and a chain over its top lifts the forks twice as far.|Warehouses, factories, docks|Outer mast, inner mast, hydraulic rams, lift chains, chain sheaves, fork carriage, rollers
+Multi-stage scissor lift|L|Several scissor pairs stacked together turn a short push into a tall lift.|Building maintenance, aircraft servicing|Base, stacked scissor arms, rams, platform with rails, pins, control box
+Dock leveller|O|A hinged plate rises, a lip folds out, and the plate rests on the truck bed.|Warehouse loading bays|Hinged deck, folding lip, hydraulic ram or springs, pit frame, controls
+Z-lift table|L|A folding arm under one side raises the table and leaves the floor area open.|Pallet handling, assembly benches|Base, folding arms, table, hydraulic ram, pins, rollers
+Four-post car lift|L|Wire ropes from one ram raise all four corners together.|Garages, wheel alignment, home parking|Four posts, two runways, ropes and sheaves, ram, safety latches, power unit
+Two-post car lift|L|Carriages rise on two columns and lift the car by its chassis, leaving the wheels free.|Car repair workshops|Two columns, carriages, swing arms, rams or screws, equaliser cables, safety locks
+Tail lift|P|A parallelogram raises a level platform from the ground to the truck floor, then folds it.|Delivery trucks, wheelchair vans|Platform, parallel arms, lift rams, tilt rams, chassis tube, power pack
+Spiral (rigid) lift column|L|Flat steel bands join edge to edge as they unwind and form a stiff rising tube.|Theatre stages, orchestra pits|Horizontal and vertical bands, drive unit, storage magazine, base, top plate
+Rigid chain actuator|L|Chain links lock straight under push but bend one way for storage.|Stage lifts, die changing, window openers|Shouldered chain links, drive sprocket, guide, storage magazine, motor
+Push-chain stage lift|L|Interlocking chains rise from below the floor and push the platform without deep pits.|Theatres, concert halls, exhibition centres|Push chains, drive shaft, gearbox, guides, platform, magazines
+Counterweight elevator|L|A weight equal to the car plus about half its load hangs on the other side of the drive pulley.|Passenger lifts in buildings|Car, counterweight, traction sheave, ropes, guide rails, motor, brake, safety gear, buffers
+Bascule bridge|O|The road deck swings up about a hinge, balanced by a heavy tail.|Tower Bridge in London, harbour crossings|Bridge leaf, trunnion, counterweight, rack and pinion or rams, locks
+Balanced drawbridge linkage|O|A rocking overhead beam and links form a parallelogram, so the leaf is balanced at any angle.|Dutch canal bridges|Bridge leaf, overhead balance beam, counterweight, hanger rods, towers, hinges
+Vertical lift bridge|L|The complete span rises between two towers, helped by counterweights.|Navigable rivers and railway crossings; the new Pamban Bridge|Lifting span, two towers, sheaves, ropes, counterweights, drive machinery, guides
+Luffing crane linkage|P|A four-bar jib is shaped so that its tip moves level while reach changes.|Harbour and shipyard cranes|Jib, fly jib, back stay, tower, luffing screw or rack, hoist rope, counterweight
+Excavator arm|P|Three rams move boom, stick and bucket; a small linkage increases bucket rotation.|Earthmoving, mining, demolition|Boom, stick, bucket, bucket links, three sets of rams, pins, slewing platform
+Loader bucket Z-bar|P|A reversing lever turns ram push into strong bucket curl and helps keep it level.|Wheel loaders|Lift arms, lift rams, tilt ram, bell crank, bucket link, bucket, pins
 # Grippers, clamps and toggles|Hold parts and multiply force
-Rack-driven parallel gripper|F|A sliding double rack swings two geared arms; links keep the jaws parallel. From reel D0273.
-Toggle clamp|F|Handle passes over centre so the clamp stays shut by itself.
-Knuckle-joint press|F|Straightening knee gives huge force near the end of the stroke.
-Lazy tongs|L|Chain of crossed levers extends a long way from a small squeeze.
-Screw-driven parallel jaws|F|Left- and right-hand thread closes both jaws equally. Vices.
-Locking pliers|F|Toggle with adjusting screw locks jaws at a set size.
-Bolt cutter|F|Compound levers multiply hand force at short blades.
-Angular gripper|F|Jaws swing about fixed pins. Simple pick and place.
-Pneumatic wedge gripper|F|Sliding wedge forces jaws together evenly.
-Three-jaw centring gripper|F|Jaws at 120 degrees close on round parts.
-Underactuated finger|F|One tendon curls several joints that adapt to the object.
-Jamming gripper|F|Bag of granules hardens under vacuum around any shape.
-Soft pneumatic finger|F|Ribbed rubber chamber bends when inflated.
-Fin-ray gripper|F|Ribbed triangle curls towards whatever it touches.
-Vacuum cup gripper|F|Suction holds flat sheets and glass.
-Ice tongs|F|Load weight itself tightens the grip.
-Collet chuck|F|Split tapered sleeve squeezes a tool on its axis.
-Scissor tongs lifter|F|Hanging linkage grips blocks as the crane pulls.
-Bench vice|F|Screw draws a sliding jaw to a fixed one.
-C-clamp|F|Screw within a rigid frame presses parts together.
-Swing clamp|F|Cylinder arm turns 90 degrees, then pulls down. Fixtures.
-Edge (pitbull) clamp|F|Low cam pushes the part sideways and down.
-Hose (worm band) clamp|F|Screw meshes with slots in a band.
-Over-centre buckle|F|Lever pulls a loop tight past dead centre. Ski boots.
-Stone crusher toggle|F|Double toggle swings a jaw plate to crush rock.
+Rack-driven parallel gripper|F|A double-sided rack turns two geared arms, and parallel links keep the jaws facing each other.|Robot hands, pick-and-place machines|Motor or cylinder, double rack, two gear sectors with arms, two side links, two jaws, body
+Toggle clamp|F|Links pass just beyond a straight line, so the clamp holds without hand force.|Welding and drilling fixtures, woodworking jigs|Base, clamp arm, handle, link, four pins, rubber-tipped spindle
+Knuckle-joint press|F|Two links straighten like a knee and give very high force at the end of the stroke.|Coining, embossing, cold forging|Frame, upper link, lower link, connecting rod, crank, ram, guides
+Lazy tongs|L|A chain of crossed levers extends far when its handles are squeezed.|Reaching tools, shaving mirrors, folding gates, rivet guns|Pairs of crossed bars, pivot pins, handles or base, tip or jaw
+Screw-driven parallel jaws|F|A screw with opposite threads brings both jaws in at the same rate and keeps the part centred.|Self-centring vices, robot grippers|Left- and right-hand screw, two jaws with nuts, guide rails, handle or motor
+Locking pliers|F|A screw sets the jaw size and an over-centre link locks the grip.|Workshops, plumbing, welding|Fixed jaw and handle, moving jaw, lower handle, toggle link, adjusting screw, spring, release lever
+Bolt cutter|F|Long handles work a second pair of levers, multiplying hand force many times at the blades.|Cutting chain, padlocks, wire and rods|Two long handles, link plates, two cutting jaws, pivot bolts, stop screws
+Angular gripper|F|Jaws swing open and shut about fixed pins; it is simple, but the jaw angle changes with part size.|Pick and place, press unloading|Body, piston, two pivoted jaws, links or cam pin, pivot pins
+Pneumatic wedge gripper|F|An air piston pushes a wedge whose sloping slots pull the jaws together evenly.|Robot assembly, machine loading|Body, piston, wedge hook, base jaws, fingers, seals
+Three-jaw centring gripper|F|Three jaws at 120 degrees close together and centre round parts.|Lathe loading, bottle handling, bearing assembly|Body, piston, wedge or cam plate, three base jaws, fingers
+Underactuated finger|F|One cable or link bends several joints; when one touches, the others keep closing.|Prosthetic hands, adaptive robot grippers|Finger segments, pivots, tendon or links, return springs, motor
+Jamming gripper|F|A bag of grains moulds round an object and turns hard when air is sucked out.|Research robots, handling odd shapes|Rubber bag, coffee grounds or beads, filter, vacuum pump, mounting cup
+Soft pneumatic finger|F|Air swells ribs on one side of a rubber finger, so it curls gently.|Fruit and bakery handling, medical gloves|Moulded silicone finger, air chambers, stiff base layer, air supply, valve
+Fin-ray gripper|F|A triangular ribbed finger bends towards the object when pushed, like a fish fin.|Food handling, soft robot hands|Two flexible side walls, cross ribs, finger base, parallel gripper drive
+Vacuum cup gripper|F|Suction in a rubber cup lets air pressure hold smooth surfaces.|Glass, sheet metal and carton handling|Rubber cups, vacuum pump or ejector, hoses, filter, valve, mounting frame
+Ice tongs|F|The heavier the block, the harder the pivoted arms pinch it.|Ice blocks, stones, logs, bales|Two curved arms, pivot, lifting links or chain, points or pads
+Collet chuck|F|A slit sleeve pulled into a cone closes evenly on a tool or bar.|Milling machines, routers, lathes, pencils|Slotted collet, tapered holder, closing nut or drawbar, spindle
+Scissor tongs lifter|F|Crane pull on crossed arms closes the jaws on a block.|Kerb stones, concrete blocks, slabs|Two crossed arms, pivot, lifting ring, links, padded jaws, latch
+Bench vice|F|A screw draws the sliding jaw towards a jaw fixed to the bench.|Metal and wood workshops, plumbing|Fixed jaw, sliding jaw, screw, nut, handle, jaw plates, base
+C-clamp|F|A screw in a C-shaped frame presses parts together.|Welding, carpentry, assembly|C frame, screw, swivel pad, sliding handle
+Swing clamp|F|The arm turns aside for loading, swings over the part and then pulls down.|CNC machining fixtures|Cylinder, piston rod with spiral groove, guide pin, clamp arm, seals
+Edge (pitbull) clamp|F|A low clamp presses the side of a part and also pushes it down, leaving the top clear.|Milling fixtures, multi-part machining|Hardened jaw, cam or tapered screw, body, base plate
+Hose (worm band) clamp|F|A worm screw engages slots in a steel band and tightens it around a hose.|Car cooling systems, gas and water hoses|Slotted steel band, worm screw, screw housing
+Over-centre buckle|F|A lever pulls a loop past its dead point and stays shut under tension.|Ski boots, tool boxes, trunks, lap belts|Lever, wire loop or strap, catch, base plate, pivots
+Stone crusher toggle|F|A crank lifts a rod that straightens two toggle plates and pushes a jaw against the rock.|Quarries, mining, recycling|Eccentric shaft, pitman, two toggle plates, moving jaw, fixed jaw, flywheel, tension rod
 # Robots and parallel manipulators|Several motors positioning one tool
-Two-link planar arm|P|Shoulder and elbow angles are solved so the tool follows a path.
-Five-bar parallel robot|P|Two base motors share one tool point for light, fast motion.
-Delta robot|P|Three arms with parallelograms move a level plate very quickly. Packing lines.
-Stewart platform (hexapod)|P|Six rams give a platform all six freedoms. Flight simulators.
-Coaxial spherical manipulator|P|Three stacked drives tilt and turn a plate about one point. From reel 1344.
-SCARA arm|P|Stiff vertically, free horizontally. Quick assembly work.
-Six-axis articulated arm|P|Shoulder, elbow and wrist joints reach any pose. Welding and painting.
-Cartesian gantry|P|Three slides at right angles. CNC machines and 3D printers.
-Cylindrical robot|P|Turn, lift and reach axes.
-Polar robot|P|Turn, tilt and extend. The first industrial arms.
-Agile eye|P|Compact three-axis spherical parallel camera pointer.
-3-RPS platform|P|Three hinged rams give lift and two tilts. Telescope mirrors.
-3-RRR planar platform|P|Three arms place and turn a plate in a flat plane.
-Tripteron|P|Three legs that each control one straight axis independently.
-Cable-driven parallel robot|P|Winches pull a tool across a stadium-sized space. Sky cameras.
-Linear delta printer|P|Three vertical slides carry the arms of a 3D printer.
-Remote centre-of-motion arm|P|Parallelograms pivot a tool about a point in space. Surgery robots.
-Spherical robot wrist|P|Three crossing axes orient the tool. Pitch, yaw and roll.
-Differential wrist|P|Two motors and bevel gears give pitch and roll.
-Continuum (snake) arm|P|Tendons bend a flexible backbone into curves.
-Hexaglide|P|Six sliding legs move a platform along rails.
-Tendon-driven finger|P|Cables act like muscles across finger joints.
-Counterbalanced arm|P|Springs cancel gravity at every angle.
-Pan-tilt mount|P|Two stacked axes aim a camera or antenna.
-Gimbal|P|Nested rings keep an object level or free to point.
+Two-link planar arm|P|Two joint angles are solved so that the hand reaches any point within the arm's range.|SCARA robots, drawing arms, teaching robotics|Base, shoulder motor, upper arm, elbow motor, forearm, tool, encoders
+Five-bar parallel robot|P|Two base motors move one tool point through a closed loop, so the arms stay light.|Fast sorting, drawing robots, haptic devices|Base, two motors, two upper arms, two forearms, tool joint, controller
+Delta robot|P|Three motor arms move light parallel rods, which carry a plate that never tilts.|Food packing, electronics assembly, 3D printing|Fixed base, three motors, three upper arms, six forearm rods, ball joints, moving plate, tool
+Stewart platform (hexapod)|P|Six legs change length together to move and tilt the platform in any direction.|Flight simulators, telescopes, machining, test rigs|Base, top platform, six linear actuators, twelve ball or universal joints, controller
+Coaxial spherical manipulator|P|Three stacked rotary drives move curved links whose axes all meet at one point, so the plate only rotates.|Camera and antenna pointing, robot wrists|Three motors, three coaxial geared hubs, three arms, three curved links, platform, nine pins, bearings
+SCARA arm|P|Two parallel vertical joints move in the plane and a third axis moves up and down.|Electronics assembly, screw driving, packing|Base, two arms, two rotary joints, ball-screw spline, wrist axis, motors
+Six-axis articulated arm|P|Six rotary joints in series let the tool reach any position and direction in its range.|Welding, painting, machine loading, assembly|Base, shoulder, upper arm, forearm, three-axis wrist, six motors, gear reducers, encoders, controller
+Cartesian gantry|P|Three straight slides at right angles move a tool along X, Y and Z.|CNC routers, 3D printers, overhead cranes|Frame, linear rails, ball screws or belts, motors, carriage, tool, limit switches
+Cylindrical robot|P|The arm turns about a column, rises and reaches out.|Machine loading, laboratory automation|Rotating base, vertical column, lift axis, telescopic arm, gripper
+Polar robot|P|The arm turns, tilts and extends, covering part of a sphere.|Unimate die-casting robot, old spot-welding robots|Rotating base, tilt joint, telescopic arm, wrist, hydraulic or electric drives
+Agile eye|P|Three motors and curved links turn a camera very quickly about a fixed centre.|Camera pointing, research robots|Three motors, three lower links, three upper links, camera plate, nine revolute joints
+3-RPS platform|P|Three extending legs with hinges below and ball joints above give height and two tilts.|Telescope mirrors, machining heads, motion platforms|Base, three hinges, three linear actuators, three ball joints, platform
+3-RRR planar platform|P|Three two-bar arms hold a plate and control its position and angle in a plane.|Precision positioning, micro-manipulators|Base, three motors, six links, moving triangle, nine revolute joints
+Tripteron|P|Each of three legs controls one straight axis, so the axes do not affect one another.|Research machines, simple-control positioning|Three linear drives, three jointed legs, moving platform, frame
+Cable-driven parallel robot|P|Winches at the corners change cable lengths to move a platform over a huge area.|Stadium cameras, large painting and inspection|Four to eight winches, cables, pulleys, platform, tension control
+Linear delta printer|P|Carriages sliding on three towers move the nozzle through pairs of rods.|3D printers|Three towers, three carriages, belts, motors, six rods, nozzle platform, heated bed
+Remote centre-of-motion arm|P|Parallelogram links make a tool pivot about a point outside the machine, such as an incision.|Surgical robots|Base joint, double parallelogram or arc guide, tool slide, motors, sterile tool holder
+Spherical robot wrist|P|Three axes meet at one point, so the tool can turn without moving that point.|Industrial robot arms|Three rotary joints, nested shafts, bevel gears, motors, tool flange
+Differential wrist|P|Two bevel gears driven the same way give pitch, and driven opposite ways give roll.|Robot wrists, camera heads|Two side bevel gears, one or two output bevels, two motors, yoke, belts
+Continuum (snake) arm|P|Cables pull on discs along a flexible backbone and bend it into smooth curves.|Endoscopes, turbine inspection|Flexible backbone, spacer discs, cables, motor pack, tool tip
+Hexaglide|P|Six fixed-length legs slide on rails; their positions set the pose of the platform.|Long-travel machine tools, test stands|Parallel rails, six sliders, six rods, twelve joints, platform, linear motors
+Tendon-driven finger|P|Cables routed over joints bend and straighten the finger from motors placed elsewhere.|Humanoid and prosthetic hands|Finger bones, joints, cables, sheaths or pulleys, motors, return springs
+Counterbalanced arm|P|Springs or weights cancel the arm's weight, so it stays where it is left.|Desk lamps, monitor arms, dental lights, studio microphones|Arm links, tension or gas springs, pivots, friction adjusters, base
+Pan-tilt mount|P|One axis turns sideways and another up and down to aim a device.|Security cameras, antennas, stage lights|Base, pan motor, tilt motor, bracket, bearings, cable loop
+Gimbal|P|Rings pivoted at right angles keep an object steady or let it face any way.|Ship compasses, drone cameras, gyroscopes, rocket engines|Two or three rings, pivots, bearings, motors, sensors
 # Walking, steering and suspension|Legs, wheels and how vehicles ride
-Theo Jansen leg|P|Eleven rods turn a crank into a smooth step. Strandbeest walkers.
-Chebyshev lambda walker leg|P|Three-link leg with a flat footstep and quick lift.
-Ackermann steering|O|Trapezium linkage turns the inner wheel more than the outer.
-Double wishbone suspension|P|Unequal arms keep the tyre upright through bumps.
-MacPherson strut|P|One lower arm and a sliding strut. Most small cars.
-Klann leg|P|Six-bar leg that lifts high over obstacles like a spider.
-Ghassaei leg|P|Compact crank-driven walking linkage.
-Trotbot leg|P|Multi-foot linkage with a higher step for rough ground.
-Rocker-bogie|P|Six-wheel linkage climbs rocks without springs. Mars rovers.
-Rack-and-pinion steering|L|Pinion moves a toothed bar tied to both wheels.
-Recirculating-ball steering|O|Screw, ball nut and sector turn the drop arm. Trucks.
-Pitman arm steering|O|Drop arm moves a centre link and tie rods.
-Trailing arm suspension|O|Wheel swings on an arm hinged ahead of it.
-Multi-link suspension|P|Four or five separate links set each wheel angle independently.
-Leaf spring and shackle|O|Stacked strips flex and a swinging shackle allows for their change in length.
-Anti-roll bar|F|Twisting bar resists body lean between left and right wheels.
-de Dion axle|P|Light tube keeps wheels parallel while the differential stays on the body.
-Telescopic fork|L|Sprung sliding tubes guide a motorcycle wheel.
-Mecanum wheel drive|P|Angled rollers let a vehicle move sideways.
-Omni wheel drive|P|Rim rollers slide freely across the drive direction.
-Swerve drive module|P|Each wheel both drives and steers.
-Caterpillar track|L|Looped track laid under road wheels spreads the load.
-Tri-star climbing wheel|P|Three-wheel cluster rolls on the flat and tumbles up stairs.
-Active tilting trike|P|Parallelogram lets three-wheelers lean into corners.
-Caster wheel|O|Offset pivot makes the wheel trail and align itself.
+Theo Jansen leg|P|A crank moves a set of rods whose foot runs flat on the ground, then lifts and steps forward.|Strandbeest wind walkers, walking robots, toys|Crank, eleven rods or two triangles and links, fixed pivot, foot, frame
+Chebyshev lambda walker leg|P|A crank, a rocker and a long leg give a flat footstep and a quick lift.|Simple walking robots, teaching models|Crank, rocker, long leg link, frame, four joints, foot
+Ackermann steering|O|A trapezium of links turns the inner wheel more, so all wheels roll about one centre.|Cars, trucks, tractors, go-karts|Front axle, two kingpins, two steering arms, tie rod, drag link, steering box
+Double wishbone suspension|P|Two A-shaped arms of different length guide the wheel and control its tilt.|Sports and racing cars, larger SUVs|Upper arm, lower arm, upright, two ball joints, spring and damper, bushes
+MacPherson strut|P|The damper strut itself guides the top of the wheel, and one arm guides the bottom.|Front suspension of most small cars|Strut with coil spring, lower arm, ball joint, hub carrier, top bearing, anti-roll bar
+Klann leg|P|One crank and five links raise the foot high and set it down flat, like a spider's leg.|Walking robots, toys, rough-ground vehicles|Crank, two rockers, coupler, leg, frame, seven joints
+Ghassaei leg|P|A compact crank linkage gives a smooth footstep with few parts.|Student walking robots, toys|Crank, coupler links, two rockers, foot link, frame, pins
+Trotbot leg|P|Extra links and toe or heel pieces raise the step and share the weight between feet.|Walking robots, rideable walkers|Crank, several links, toe and heel, frame, pins
+Rocker-bogie|P|Linked side frames keep all six wheels on the ground over rocks nearly as high as a wheel.|Mars rovers such as Curiosity and Perseverance|Two rockers, two bogies, six driven wheels, differential bar, body
+Rack-and-pinion steering|L|The steering wheel turns a pinion that moves a rack tied to both front wheels.|Most passenger cars|Steering column, pinion, rack, two tie rods, ball joints, power-assist motor
+Recirculating-ball steering|O|Balls run between the steering screw and a nut, whose teeth turn a sector shaft.|Trucks, buses, off-road vehicles|Worm shaft, ball nut, balls, sector gear, Pitman arm, housing
+Pitman arm steering|O|The steering box swings an arm that moves a centre link and both tie rods.|Trucks, older cars, off-road vehicles|Steering box, Pitman arm, idler arm, centre link, tie rods, ball joints
+Trailing arm suspension|O|The wheel is carried behind a hinge on a swinging arm.|Rear wheels of small cars, trailers, scooters|Trailing arm, chassis pivot, bush, spring, damper, wheel hub
+Multi-link suspension|P|Each wheel is held by several separate rods, so ride and handling can be tuned independently.|Rear axles of medium and large cars|Three to five links, bushes, ball joints, hub carrier, spring, damper
+Leaf spring and shackle|O|A stack of curved strips supports the axle, and a swinging link allows it to lengthen as it flattens.|Trucks, jeeps, railway wagons|Leaf stack, centre bolt, U-bolts, fixed eye, shackle, bushes, axle
+Anti-roll bar|F|A bar joining left and right wheels twists when the body leans and resists it.|Most cars and buses|Torsion bar, two drop links, body bushes, clamps
+de Dion axle|P|A light tube holds the wheels parallel while the heavy differential stays on the body.|Smart cars, some sports cars|De Dion tube, body-mounted differential, two drive shafts, locating links, springs, dampers
+Telescopic fork|L|Tubes slide in each other against springs and oil to guide the front wheel.|Motorcycles, mountain bikes|Two stanchions, two sliders, springs, damper oil, seals, yokes, axle
+Mecanum wheel drive|P|Rollers at 45 degrees let four separately driven wheels move a vehicle in any direction.|Warehouse and factory robots, forklifts|Four Mecanum wheels, angled rollers, four motors, frame, controller
+Omni wheel drive|P|Small rollers across the rim allow free sideways movement.|Competition robots, conveyor transfer tables|Three or four omni wheels, rim rollers, motors, frame, controller
+Swerve drive module|P|One motor turns the wheel and another steers it, so the robot can move any way while facing any way.|Competition robots, automated vehicles|Wheel, drive motor, steering motor, bevel gears, turntable bearing, encoder
+Caterpillar track|L|A looped track spreads the weight and grips soft ground.|Bulldozers, excavators, tractors, snow vehicles|Track shoes, pins, drive sprocket, idler, road wheels, return rollers, tensioner
+Tri-star climbing wheel|P|Three wheels on a rotating frame roll on level ground and tumble over steps.|Stair-climbing trolleys and wheelchairs|Three wheels, star frame, central axle, gears for powered types, handle
+Active tilting trike|P|A parallelogram lets both front wheels lean with the rider and stay on the ground.|Three-wheeled scooters, delivery trikes|Two front wheels, parallelogram arms, steering links, tilt lock, springs and dampers
+Caster wheel|O|The wheel axle sits behind the swivel axis, so it swings into line with the motion.|Trolleys, office chairs, aircraft nose wheels|Wheel, axle, fork, swivel bearing, top plate, brake
 # Engines and power conversion|Pressure into rotation
-Four-stroke engine|R|Suck, squeeze, bang, blow in two crank turns with cam-driven valves.
-V-twin engine|R|Two angled cylinders share one crank pin.
-Radial engine|R|Cylinders around one crank with a master rod and link rods. Older aircraft.
-Wankel rotary engine|R|Three-sided rotor turns in a waisted housing.
-Double-acting steam engine|R|Slide valve feeds steam to both ends of the piston in turn.
-Two-stroke engine|R|Ports in the wall give a power stroke every turn.
-Boxer engine|R|Opposed pistons move out together and balance each other.
-Inline-four engine|R|Outer and inner pistons move in opposite pairs.
-Opposed-piston engine|R|Two pistons in one bore squeeze charge between them.
-Beta Stirling engine|R|Displacer and piston share a cylinder heated from outside.
-Alpha Stirling engine|R|Hot and cold cylinders at 90 degrees shuttle the gas.
-Gamma Stirling engine|R|Separate displacer and power cylinders. Desk models.
-Rotary-cylinder (Gnome) engine|R|Crank stays still while the cylinders spin. WWI aircraft.
-Swash-plate engine|R|Pistons parallel to the shaft push on a tilted plate.
-Free-piston engine|L|No crank; piston bounces and drives a generator.
-Atkinson-cycle engine|R|Longer expansion than compression for economy.
-Walschaerts valve gear|O|Linkage that times and reverses steam locomotive valves.
-Stephenson valve gear|O|Two eccentrics and a curved link set cut-off and direction.
-Corliss valve gear|I|Trip valves snap shut for efficient steam engines.
-Centrifugal (Watt) governor|F|Spinning balls rise with speed and throttle the engine.
-Turbocharger|R|Exhaust turbine spins an air compressor.
-Axial gas turbine|R|Compressor, combustor and turbine on one shaft.
-Pelton wheel|R|Water jets strike split buckets. High mountain dams.
-Kaplan turbine|R|Adjustable propeller blades for low water heads.
-Savonius wind rotor|R|Two half-drums catch wind from any side.
+Four-stroke engine|R|Intake, compression, power and exhaust take two crank turns, with valves driven at half speed.|Cars, motorcycles, generators, tractors|Piston and rings, connecting rod, crankshaft, cylinder, valves, camshaft, timing drive, spark plug or injector
+V-twin engine|R|Two cylinders set at an angle share one crank pin, making a narrow engine.|Harley-Davidson and Ducati motorcycles, small tractors|Two cylinders, two pistons, two rods on one pin, crankshaft, valve gear, flywheel
+Radial engine|R|Cylinders stand like spokes; one master rod sits on the crank pin and the other rods pin onto it.|Propeller aircraft of the 1920s to 1950s|Cylinders, pistons, master rod, link rods, single-throw crankshaft, cam ring, valves
+Wankel rotary engine|R|A three-sided rotor turns in an oval housing and forms three moving chambers.|Mazda RX cars, drones, light aircraft|Rotor, housing, eccentric shaft, stationary gear, rotor gear, apex and side seals, spark plugs
+Double-acting steam engine|R|Steam pushes the piston from each side in turn, switched by a sliding valve.|Locomotives, mills, ships|Cylinder, piston, piston rod, crosshead, connecting rod, crank, slide valve, eccentric, flywheel
+Two-stroke engine|R|Ports in the cylinder wall handle gas flow, so there is a power stroke every turn.|Chainsaws, older scooters, very large ship engines|Piston, cylinder with ports, crankcase, crankshaft, connecting rod, spark plug or injector
+Boxer engine|R|Opposed pistons move outward together on separate crank pins, so shaking forces cancel.|Subaru and Porsche cars, BMW motorcycles, light aircraft|Flat cylinders, pistons, rods, crankshaft with paired pins, two cylinder heads, camshafts
+Inline-four engine|R|Four cylinders in a row; the outer pair and the inner pair move in opposite directions.|Most small and medium cars|Four pistons, four rods, flat-plane crankshaft, cylinder block, head, camshafts, timing drive
+Opposed-piston engine|R|Two pistons in one cylinder move towards each other and need no cylinder head.|Locomotives, ships, submarines, new truck engines|Shared cylinder, two pistons, two crankshafts, connecting gears, ports, blower, injectors
+Beta Stirling engine|R|A displacer moves gas between hot and cold ends of one cylinder while a piston takes the power.|Solar generators, demonstration models|Cylinder, displacer, power piston, crank or rhombic drive, heater, cooler, regenerator, flywheel
+Alpha Stirling engine|R|Separate hot and cold pistons, about 90 degrees apart, push the gas back and forth.|Research, waste-heat engines, models|Hot cylinder, cold cylinder, two pistons, regenerator, crankshaft, flywheel
+Gamma Stirling engine|R|The displacer and the power piston work in separate connected cylinders.|Low-temperature desk models, water pumps|Displacer cylinder, displacer, power cylinder and piston, crankshaft, flywheel, connecting passage
+Rotary-cylinder (Gnome) engine|R|The crankshaft is fixed while cylinders and propeller spin together, which cools them well.|First World War aircraft|Fixed crankshaft, rotating crankcase, cylinders, pistons, master rod, propeller hub
+Swash-plate engine|R|Pistons parallel to the shaft push on a tilted plate and turn it.|Experimental and special marine engines|Cylinder barrel, pistons, slippers or rollers, swash plate, main shaft
+Free-piston engine|L|The piston is not tied to a crank; gas pressure bounces it and power is taken as air or electricity.|Research generators, old air compressors|Piston, combustion chamber, bounce chamber, linear generator or compressor, ports
+Atkinson-cycle engine|R|The gas expands more than it was compressed, which takes more work from the fuel. Modern types delay valve closing.|Hybrid cars|Standard engine parts, late-closing intake cam or variable timing, or special linkage
+Walschaerts valve gear|O|Motion from crosshead and return crank is combined to time the valve; a radius rod sets reverse and cut-off.|Steam locomotives worldwide|Return crank, eccentric rod, expansion link, radius rod, combination lever, valve rod, reach rod
+Stephenson valve gear|O|Two eccentrics, one for each direction, move a curved link; shifting it selects direction and cut-off.|Steam locomotives and stationary engines|Two eccentrics, two eccentric rods, curved link, die block, lifting arm, valve rod
+Corliss valve gear|I|Separate rotary valves for steam and exhaust are tripped to close quickly, saving steam.|Large factory and power-station steam engines|Four rotary valves, wrist plate, trip latches, dashpots, governor, eccentric
+Centrifugal (Watt) governor|F|Balls swing outwards as speed rises and move a sleeve that reduces the steam or fuel.|Steam engines, old diesel engines, gramophones|Spindle, two fly balls, arms, sliding sleeve, lever, throttle link, spring
+Turbocharger|R|Exhaust gas spins a turbine whose shaft drives a compressor, packing more air into the engine.|Diesel and petrol cars, trucks, ships|Turbine wheel, compressor wheel, shaft, floating bearings, housings, wastegate
+Axial gas turbine|R|Air is compressed, burned with fuel and expanded through turbine blades on the same shaft.|Aircraft engines, power stations, ships|Intake, compressor stages, combustor, turbine stages, shaft, bearings, casing, nozzle
+Pelton wheel|R|High-speed water jets strike split buckets and give up almost all their energy.|Mountain hydroelectric stations with high head|Runner with buckets, nozzles, spear valves, jet deflector, casing, shaft, generator
+Kaplan turbine|R|A propeller-type runner with turning blades suits large flow and low height.|River and tidal hydroelectric stations|Runner with adjustable blades, guide vanes, spiral casing, draft tube, shaft, generator
+Savonius wind rotor|R|Two curved half-drums catch wind on one side more than the other and turn slowly with good torque.|Small water pumps, ventilators, garden turbines|Two or three curved vanes, end plates, vertical shaft, bearings, generator or pump
 # Pumps, compressors and valves|Moving and controlling fluids
-External gear pump|R|Fluid rides round the outside in tooth gaps. Lubrication systems.
-Sliding vane pump|R|Vanes slide out from an off-centre rotor to sweep the chambers.
-Roots (lobe) blower|R|Two lobed rotors carry air around without touching. Superchargers.
-Axial piston swash-plate pump|L|Tilted plate strokes pistons in a rotating barrel. Aircraft hydraulics.
-Peristaltic pump|L|Rollers squeeze a tube to push fluid along. Medical lines.
-Gerotor pump|R|Inner rotor with one tooth fewer than the outer. Engine oil pumps.
-Internal crescent gear pump|R|Crescent separates suction and delivery between gears.
-Screw compressor|R|Two meshing helical rotors squeeze gas along their length.
-Scroll compressor|R|Orbiting spiral traps and shrinks gas pockets. Air conditioners.
-Diaphragm pump|L|Flexing sheet moves fluid with no sliding seal.
-Reciprocating plunger pump|L|Crank and check valves for high pressure.
-Radial piston pump|L|Pistons around an eccentric shaft.
-Bent-axis pump|L|Angled cylinder barrel strokes the pistons.
-Progressive cavity pump|R|Single helix rotor in a double-helix rubber stator. Slurry.
-Centrifugal pump|R|Spinning impeller throws fluid outwards into a volute.
-Liquid-ring pump|R|Rotating ring of water acts as the pistons. Vacuum service.
-Hydraulic ram pump|L|Uses water hammer to lift some of its own flow.
-Rope pump|L|Discs on a loop of rope lift water up a pipe.
-Ball check valve|F|Ball lifts for forward flow and seats against reverse.
-Butterfly valve|F|Disc turns a quarter to open the pipe.
-Ball valve|F|Bored ball gives full flow with a quarter turn.
-Gate valve|L|Screw raises a wedge clear of the flow.
-Spool valve|L|Sliding grooved rod directs hydraulic flow.
-Pressure relief valve|F|Spring-loaded poppet opens at a set pressure.
-Rotary airlock valve|R|Pocketed rotor feeds powder while holding pressure.
+External gear pump|R|Two meshing gears carry fluid round the casing in their tooth gaps and squeeze it out where they mesh.|Engine and gearbox oil systems, hydraulics|Two gears, two shafts, close-fitting casing, bushes, seals, relief valve
+Sliding vane pump|R|Vanes slide in an off-centre rotor, so the spaces between them grow and shrink.|Power steering, vacuum pumps, fuel dispensers|Slotted rotor, vanes, cam ring, end plates, shaft, seals
+Roots (lobe) blower|R|Two lobed rotors, timed by gears, carry gas around the casing without touching.|Superchargers, vacuum systems, sewage aeration|Two lobed rotors, timing gears, casing, bearings, shaft seals
+Axial piston swash-plate pump|L|Pistons in a turning barrel slide on a tilted plate; the tilt sets the flow.|Aircraft and excavator hydraulics|Cylinder barrel, pistons, slippers, swash plate, valve plate, shaft, control piston
+Peristaltic pump|L|Rollers squeeze a soft tube and push fluid along, and the fluid touches only the tube.|Dialysis, laboratories, dosing, concrete pumping|Flexible tube, rotor with rollers, curved track, motor, tube clamps
+Gerotor pump|R|An inner rotor turns inside an outer one with one more tooth, and the pockets between them change volume.|Engine oil pumps, fuel pumps, hydraulic motors|Inner rotor, outer rotor, housing, shaft, cover with ports
+Internal crescent gear pump|R|A small gear drives a ring gear, and a crescent-shaped wall separates inlet from outlet.|Automatic gearboxes, thick liquids, chocolate|Inner gear, ring gear, crescent, housing, shaft, seals
+Screw compressor|R|Two meshing helical rotors trap gas and shorten the pocket as it moves along.|Factory compressed air, refrigeration|Male rotor, female rotor, casing, bearings, oil system, inlet valve, separator
+Scroll compressor|R|One spiral orbits inside another and squeezes gas pockets towards the centre.|Air conditioners, heat pumps|Fixed scroll, orbiting scroll, eccentric shaft, Oldham ring, motor, discharge valve
+Diaphragm pump|L|A flexible sheet moves back and forth and draws fluid through check valves, without sliding seals.|Chemicals, paint, slurries, spraying|Diaphragm, pump chamber, two check valves, crank, solenoid or air drive
+Reciprocating plunger pump|L|A crank pushes a plunger that forces liquid out through valves at high pressure.|Pressure washers, boiler feed, water-jet cutting|Crankshaft, connecting rod, plunger, seals, suction valve, delivery valve, pulsation damper
+Radial piston pump|L|Pistons arranged like spokes are pushed by an eccentric shaft.|Presses, diesel common-rail pumps, machine tools|Eccentric shaft, radial pistons, cylinders, check valves or pintle, housing, springs
+Bent-axis pump|L|The cylinder barrel is set at an angle to the shaft, so pistons stroke as both turn.|Truck hydraulics, heavy hydraulic motors|Drive shaft with flange, pistons, angled barrel, synchronising gear or joint, valve plate, housing
+Progressive cavity pump|R|A single-helix rotor turns in a double-helix rubber sleeve and moves sealed pockets steadily.|Sewage, food, oil wells, slurry|Helical metal rotor, rubber stator, universal joint, drive shaft, motor, seal
+Centrifugal pump|R|A spinning impeller throws fluid outwards, and the casing turns its speed into pressure.|Water supply, irrigation, cooling systems|Impeller, volute casing, shaft, mechanical seal, bearings, motor
+Liquid-ring pump|R|An off-centre rotor spins a ring of water that acts as a piston in each blade space.|Vacuum in paper mills and chemical plants|Bladed rotor, round casing, sealing water, port plates, shaft, separator
+Hydraulic ram pump|L|Flowing water is stopped suddenly, and the pressure surge lifts a small part of it uphill without fuel.|Hill farms and villages|Drive pipe, waste valve, delivery check valve, air chamber, delivery pipe
+Rope pump|L|Discs on a looped rope rise through a pipe and lift water ahead of them.|Village wells, small farms|Rope, rubber discs, pulley wheel, rising pipe, handle, bottom guide
+Ball check valve|F|Forward flow lifts a ball off its seat, and reverse flow pushes it back.|Pumps, spray bottles, sewage lines|Ball, seat, body, spring or guide cage
+Butterfly valve|F|A disc on a central spindle turns a quarter to open or close the pipe.|Water and air ducts, throttle bodies|Disc, spindle, body, rubber seat, lever or gear operator
+Ball valve|F|A ball with a hole through it turns a quarter from open to shut.|Household gas and water, process plants|Bored ball, stem, two seats, body, handle, gland packing
+Gate valve|L|A screw lifts a flat gate completely out of the flow.|Water mains, pipelines|Gate or wedge, stem, bonnet, seats, handwheel, packing
+Spool valve|L|A grooved rod slides in a bore and joins different ports to direct the flow.|Excavator and aircraft hydraulics, pneumatics|Spool, ported body, centring springs, solenoids or lever, seals
+Pressure relief valve|F|A spring holds a valve shut until pressure exceeds the setting, then it opens to protect the system.|Boilers, hydraulic systems, pressure cookers, geysers|Poppet or ball, seat, spring, adjusting screw, body, outlet
+Rotary airlock valve|R|A pocketed rotor passes powder from one side to the other while limiting air leakage.|Flour mills, cement plants, dust collectors|Vaned rotor, housing, end plates, shaft, motor, shaft seals
 # Latches, locks, springs and flexures|Hold, release and bend on purpose
-Pin tumbler lock|F|Right key lifts every pin pair to the shear line. Door locks.
-Slam latch|F|Bevelled bolt is pushed back by the strike, then springs home.
-Over-centre draw latch|F|Lever hauls a hook tight and stays shut past centre. Toolboxes.
-Parallel-guiding flexure|L|Two bending blades guide a stage with no friction or play.
-Bistable buckled beam|F|Curved strip snaps between two stable positions. Switches.
-Push-push latch|F|Heart-shaped track holds on one press and releases on the next. Pens, drawers.
-Combination lock|F|Slotted discs line up so a fence can drop.
-Lever tumbler lock|F|Levers must rise to one exact height for the bolt to pass.
-Disc detainer lock|F|Rotating discs align for a sidebar.
-Warded lock|F|Fixed ridges block the wrong key.
-Rotary (jaw) latch|F|Claw captures a striker and a trigger holds it. Car doors.
-Bayonet catch|F|Push and twist into an L-shaped slot.
-Cam lock|F|Quarter turn swings a tongue behind the frame.
-Ball lock pin|F|Button lets balls retract so the pin slides out.
-Geneva-style bolt work|L|Vault wheel drives several bolts out together.
-Spring detent|F|Sprung ball clicks into notches to hold positions.
-Snap-action switch|F|Bent spring blade flips contacts at a precise point.
-Snap-fit cantilever|F|Plastic hook bends in and springs behind an edge.
-Cross-axis flexural pivot|O|Crossed blades make a hinge without rubbing.
-Living hinge|O|Thin plastic web flexes thousands of times.
-Belleville spring stack|F|Coned washers give high force in little space.
-Constant-force spring|F|Rolled strip pulls with nearly the same force throughout.
-Torsion spring hinge|O|Coil closes a clip or door.
-Gas spring strut|F|Sealed gas pushes a tailgate up under damping.
-Compliant displacement amplifier|L|Bridge flexure enlarges a piezo's tiny stroke.
+Pin tumbler lock|F|Pins of different length block the plug until the right key lines them all up at one level.|House doors, padlocks|Plug, housing, key pins, driver pins, springs, key, cam
+Slam latch|F|A sloped bolt slides back as the door closes, then springs into the frame.|Room and house doors, gates|Bevelled bolt, spring, handle spindle, latch case, strike plate
+Over-centre draw latch|F|A lever pulls a hook tight and stays closed once its pivots pass the straight line.|Tool boxes, flight cases, machine covers|Lever, loop or hook, base plate, strike, pivots
+Parallel-guiding flexure|L|Two thin blades bend like an S, so the stage moves parallel without friction or play.|Precision balances, scanners, optical mounts|Base, two or more leaf blades, moving stage, clamps, actuator
+Bistable buckled beam|F|A curved strip rests in either of two shapes and snaps through when pushed.|Switches, hair clips, MEMS relays|Curved or compressed strip, two fixed ends, frame, pusher
+Push-push latch|F|A pin follows a heart-shaped track: one push locks it and the next releases it.|Ball pens, cabinet doors, memory card slots|Heart-shaped cam track, follower pin or wire, spring, slider, housing
+Combination lock|F|Each disc has a notch; when all are lined up, a bar drops in and frees the bolt.|Safes, bicycle locks, lockers|Notched wheels, drive cam, spindle, dial, fence, lever, bolt
+Lever tumbler lock|F|Each lever must rise to exactly the right height for the bolt stump to pass.|House doors, safes, cupboards|Levers, springs, bolt with stump, key, case, wards
+Disc detainer lock|F|The key turns slotted discs to set angles so that a side bar can drop in.|High-security padlocks, bicycle locks|Slotted discs, spacers, side bar, housing, key, return bar
+Warded lock|F|Fixed obstacles stop keys that lack matching cuts. It is simple but gives little security.|Old doors, chests, cheap padlocks|Fixed wards, key with cuts, bolt, spring, case
+Rotary (jaw) latch|F|A claw closes round a striker bar, and a pawl holds it until the handle is pulled.|Car doors, bonnets, farm equipment|Rotating claw, pawl, springs, striker bar, release lever or cable
+Bayonet catch|F|Pins enter L-shaped slots and are locked by a push and a twist, held by a spring.|Light bulbs, camera lenses, hose couplings|Socket with L-slots, plug with pins, spring or seal
+Cam lock|F|A quarter turn of the key swings a tongue behind the frame.|Mailboxes, cabinets, vending machines|Lock cylinder, cam tongue, nut, key, stop washer
+Ball lock pin|F|Pressing a button lets small balls move inwards, so the pin slides in or out.|Aircraft panels, gym machines, fixtures|Hollow pin, two or four balls, spindle, spring, button, handle ring
+Geneva-style bolt work|L|One wheel turns a disc that drives several heavy bolts outwards together.|Bank vaults, safes, watertight doors|Handwheel, central disc or gear, links, sliding bolts, guides, lock interlock
+Spring detent|F|A sprung ball or roller drops into notches and holds a part in set positions.|Selector knobs, gear levers, sockets|Ball or plunger, spring, housing, notched shaft or plate
+Snap-action switch|F|A bent spring blade stores energy, then flips the contact quickly at a precise point.|Microwave door switches, limit switches, computer mice|Spring blade, moving contact, fixed contacts, plunger, case, terminals
+Snap-fit cantilever|F|A plastic hook bends over an edge and springs back to hold the parts.|Battery covers, buckles, toys, car trim|Flexible arm with hook, matching slot or edge, sometimes a release tab
+Cross-axis flexural pivot|O|Two crossed leaf springs join the parts and act as a hinge with no rubbing.|Instruments, satellites, precision mirrors|Two or more crossed strips, two rigid blocks, clamps
+Living hinge|O|A thin section of plastic bends many thousands of times without a separate pin.|Bottle caps, boxes, laptop accessories|Thin web moulded with both halves, usually polypropylene
+Belleville spring stack|F|Cone-shaped washers flatten under load; stacking order sets stiffness and travel.|Bolted joints, clutches, tool clamping|Disc springs, guide rod or sleeve, thrust washer, bolt
+Constant-force spring|F|A rolled steel strip pulls with nearly the same force as it unrolls.|Tape measures, shop displays, window balances|Pre-curved steel strip, drum or bush, mounting bracket
+Torsion spring hinge|O|A coil is twisted as the parts open and closes them when released.|Clothes pegs, clipboards, mouse traps, garage doors|Helical torsion spring, pivot pin, two arms or leaves
+Gas spring strut|F|Compressed nitrogen pushes the rod out, while oil slows the last part of the travel.|Car tailgates, office chairs, hospital beds|Cylinder, piston with orifice, rod, seal, nitrogen, oil, end fittings
+Compliant displacement amplifier|L|Thin hinges in one metal piece turn a tiny push into a larger movement.|Piezo valves, microscope stages, inkjet and optical devices|Flexure frame, piezo stack, preload, moving output point
 # Folding, aircraft and drawing mechanisms|Deploy, stow and trace shapes
-Folding landing gear|P|Ram and folding brace swing the leg up and lock it down.
-Hoberman ring|P|Bent scissor pairs open and close a circle evenly.
-Umbrella mechanism|P|Runner slides along the shaft and struts spread the ribs.
-Trammel of Archimedes|P|Two sliders in a cross make the bar end draw an ellipse.
-Pantograph|P|Parallelogram copies a drawing larger or smaller.
-Fowler flap track|P|Flap slides back and down to add wing area.
-Leading-edge slat drive|P|Rack and pinion on a curved track extends the slat.
-Helicopter swashplate|P|Tilting ring sets blade pitch around each turn.
-Variable-pitch propeller hub|O|Piston twists all blades together.
-Thrust reverser linkage|P|Folding doors or cascades turn engine flow forwards.
-Miura fold|P|Sheet folds flat in both directions with one pull. Space solar arrays.
-Bi-fold door|P|Hinged panels slide and fold along one track.
-Up-and-over garage door|P|Four-bar and springs swing the door overhead.
-Bus door linkage|P|Rotating post and arm move the door in and out.
-Concealed cabinet hinge|P|Four-bar cup hinge moves a door clear as it opens.
-Folding chair linkage|P|Crossed legs and seat form a collapsible four-bar.
-Sofa-bed mechanism|P|Multi-link frame unfolds a mattress level.
-Convertible roof linkage|P|Chained four-bars stack the roof into the boot.
-Pop-up headlight linkage|O|Crank turns and holds the lamp at dead centre.
-Iris diaphragm|P|Overlapping blades close to a small round opening.
-Spirograph|P|Gear inside a ring draws looping curves.
-Harmonograph|P|Swinging pendulums draw decaying figures.
-Conchoid drawing linkage|P|Sliding bar through a fixed point traces Nicomedes' conchoid.
-Tensegrity mast|P|Floating struts and cables deploy into a stiff tower.
-Lissajous drawing machine|P|Two cranks at right angles draw figures from their speed ratio.
+Folding landing gear|P|A ram swings the leg into the bay while a two-part brace folds; when down, the brace lies straight and is locked.|Passenger and combat aircraft|Main leg with shock absorber, folding brace, retraction actuator, down-lock, up-lock, wheel and brake, doors
+Hoberman ring|P|Pairs of bent bars form scissors around a ring that opens and closes evenly.|Hoberman sphere toy, stage sets, deployable roofs|Angled bars, centre pivots, end hinges, drive cable or motor
+Umbrella mechanism|P|A runner pushed up the shaft spreads struts, which push out the ribs and stretch the cloth.|Umbrellas, parasols, folding antennas|Shaft, runner, ribs, struts, top notch, catch spring, canopy, handle
+Trammel of Archimedes|P|A bar pinned to two sliders in crossed grooves carries a pen around an exact ellipse.|Ellipse drawing, routers, toys|Cross-grooved base, two sliders, bar, two pivots, pen or cutter
+Pantograph|P|A jointed parallelogram copies movement at a larger or smaller scale.|Engraving machines, map copying, sign making|Four bars, pivots, fixed anchor, tracing point, pen or cutter
+Fowler flap track|P|The flap first slides back, then bends down, so the wing gains both area and curve.|Airliners such as the Boeing 747|Flap panel, curved track, roller carriage, screw jack, torque shaft, fairing
+Leading-edge slat drive|P|Pinions move curved toothed tracks that carry the slat forward and down.|Airliner wings|Slat panel, curved tracks, rack, pinion, guide rollers, torque shaft
+Helicopter swashplate|P|A tilting fixed ring moves a rotating ring, whose rods change each blade's pitch as it goes round.|Helicopter main rotors|Fixed ring, rotating ring, bearing, control rods, pitch links, scissor links, sliding ball
+Variable-pitch propeller hub|O|A piston in the hub turns all blades about their length to suit speed and power.|Propeller aircraft, ship propellers, wind turbines|Hub, blades with root bearings, piston, links or cam, spring, oil supply, governor
+Thrust reverser linkage|P|Doors or sleeves move to turn the engine flow forwards and shorten the landing run.|Jet airliners, business jets|Doors or translating sleeve, cascade vanes, actuators, links, locks
+Miura fold|P|A pattern of parallelogram creases opens or closes a sheet in one movement.|Space solar arrays, folding maps|Creased sheet or hinged panels, fold lines, deployment arm or cable
+Bi-fold door|P|Two hinged panels fold against each other as their edge rolls along a track.|Wardrobes, buses, aircraft hangars|Two or more panels, hinges, top track, rollers, pivot pins, handle
+Up-and-over garage door|P|Side arms guide the panel up and overhead while springs carry its weight.|Home garages|Door panel, side arms, springs, tracks or rollers, frame, lock
+Bus door linkage|P|A turning post swings the door outwards and a guide arm keeps it parallel to the body.|City buses, trains|Vertical post, support arms, guide link, door leaf, air cylinder or motor, seals
+Concealed cabinet hinge|P|A small multi-bar hinge moves the door clear of its neighbour as it opens and is hidden when shut.|Kitchen cabinets, wardrobes|Hinge cup, arm, links, spring, mounting plate, adjusting screws
+Folding chair linkage|P|Crossed legs and seat form a four-bar that locks open under weight and folds flat.|Event seating, camping|Front legs, rear legs, seat, seat links, pivots, stop
+Sofa-bed mechanism|P|Several linked frames unfold in turn to form a level bed.|Sofa beds, recliner chairs|Folding frame sections, links, springs, legs, pivots, side brackets
+Convertible roof linkage|P|Chained four-bars fold the roof panels or fabric and lay them in the boot.|Convertible cars|Side links, roof bows or panels, main pivots, hydraulic rams, latches, tonneau cover
+Pop-up headlight linkage|O|A motor crank lifts the lamp and holds it firmly at its dead-centre position.|Sports cars of the 1960s to 1990s|Lamp housing, pivot, crank, link, motor, limit switch, stops
+Iris diaphragm|P|A ring turns several thin overlapping blades to make a round opening larger or smaller.|Camera lenses, microscopes, stage lights|Curved blades, base ring with pivots, slotted drive ring, lever
+Spirograph|P|A pen in a small gear draws looping curves as the gear rolls inside a ring.|Drawing toy, decorative patterns, banknote design by related machines|Toothed ring, gear wheels with holes, pen, paper, pins
+Harmonograph|P|Two or more pendulums move a pen and table, drawing figures that shrink as they slow.|Science exhibitions, art|Two or three pendulums, weights, gimbals, pen arm, table
+Conchoid drawing linkage|P|A bar always passes through a fixed point while a pin on it follows a straight line, and its end traces the curve.|Geometry teaching, angle trisection|Slotted bar, fixed pivot, straight guide, sliding pin, tracing point
+Tensegrity mast|P|Separate struts float in a net of tight cables and form a light, stiff tower.|Sculptures, deployable space masts|Struts, tension cables, end fittings, tensioners, base
+Lissajous drawing machine|P|Motion from two cranks at right angles is combined; their speed ratio and phase set the figure.|Physics demonstrations, art|Two cranks or motors, two crossed slides, gears for the ratio, pen, table
 </script>
 <script>
 /*
@@ -944,9 +946,9 @@ D('Weston load brake',t=>{const s=mod(t*.5,T),ph=s<2.6?0:s<3.9?1:2,up=min(s,2.6)
 {
 const $=i=>document.getElementById(i),store={get(k){try{return localStorage.getItem('mechlib-'+k)}catch(e){return null}},set(k,v){try{localStorage.setItem('mechlib-'+k,v)}catch(e){}}};
 const G=[],A=[];
-$('data').textContent.trim().split('\n').forEach(l=>{if(l[0]=='#'){const [n,d]=l.slice(2).split('|');G.push({n,d,i:G.length});return}const [n,k,d]=l.split('|'),g=G.length-1,no=A.length+1;A.push({n,k,d,g,no,id:'m'+String(no).padStart(3,'0'),m:M[n]})});
+$('data').textContent.trim().split('\n').forEach(l=>{if(l[0]=='#'){const [n,d]=l.slice(2).split('|');G.push({n,d,i:G.length});return}const [n,k,d,u,c]=l.split('|'),g=G.length-1,no=A.length+1;A.push({n,k,d,u,c,g,no,id:'m'+String(no).padStart(3,'0'),m:M[n]})});
 const anim=A.filter(a=>a.m),code=a=>a.id.toUpperCase();
-$('sum').textContent=`${A.length} mechanisms in ${G.length} groups, ${anim.length} moving so far. Tap one to open it.`;
+$('sum').textContent=`${A.length} mechanisms in ${G.length} groups, ${anim.length} moving so far. Tap any one for its working, uses and parts.`;
 let group=Math.min(+(store.get('group')||0),G.length),running=!matchMedia('(prefers-reduced-motion:reduce)').matches,clock=0,cur=null,ct=0,cplay=true,dir=1,par={};
 const defs=m=>Object.fromEntries(Object.entries(m.p||{}).map(([k,v])=>[k,v[2]]));
 const stageBg=()=>getComputedStyle(document.documentElement).getPropertyValue('--stage').trim()||'#fff';
@@ -961,20 +963,21 @@ $('gsel').onchange=e=>setGroup(+e.target.value);
 function draw(){
  seen.clear();io.disconnect();const q=$('q').value.trim().toLowerCase(),k=$('kind').value,only=$('only').checked,out=$('out');out.textContent='';
  document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',!q&&+b.dataset.g==group));$('gsel').value=group;
- const hit=A.filter(a=>(q||group==G.length||a.g==group)&&(!k||a.k==k)&&(!only||a.m)&&(!q||q.split(/\s+/).every(w=>(a.n+' '+a.d+' '+G[a.g].n+' '+a.id).toLowerCase().includes(w))));
+ const hit=A.filter(a=>(q||group==G.length||a.g==group)&&(!k||a.k==k)&&(!only||a.m)&&(!q||q.split(/\s+/).every(w=>(a.n+' '+a.d+' '+a.u+' '+a.c+' '+G[a.g].n+' '+a.id).toLowerCase().includes(w))));
  const key=el('div','key');[['#f08a00','driven input'],['#2f7fd6','links'],['#ffd23f','output'],['#9aa5b1','fixed frame']].forEach(([c,t])=>{const s=el('span','',''),i=el('i');i.style.background=c;s.append(i,t);key.append(s)});
  if(q)out.append(el('h2','',`${hit.length} found`));
  if(!hit.length)out.append(el('p','','Nothing matches. Try a shorter word, or set the motion back to “Any motion”.'));
  let first=true;
  G.forEach(g=>{const xs=hit.filter(a=>a.g==g.i);if(!xs.length)return;const s=el('div','sec'),mv=xs.filter(a=>a.m),st=xs.filter(a=>!a.m);s.append(el('h2','',g.n),el('p','',g.d));if(first){s.append(key);first=false}else s.append(el('p','',' '));
   if(mv.length){const c=el('div','cards');mv.forEach(a=>{const b=el('button','card'),cv=el('canvas'),t=el('span');cv.dataset.i=a.no-1;t.append(el('h3','',a.n),el('small','',a.d));b.append(cv,t);b.onclick=()=>open(a);c.append(b);io.observe(cv)});s.append(c)}
-  if(st.length){s.append(el('h3','nx',`Listed, animation to come (${st.length})`));const c=el('div','list');st.forEach(a=>{const d=el('div'),t=el('b','',a.n);d.append(el('span','no',code(a)+'  '),t,el('small','',a.d));c.append(d)});s.append(c)}
+  if(st.length){s.append(el('h3','nx',`Listed, animation to come (${st.length})`));const c=el('div','list');st.forEach(a=>{const d=el('button'),t=el('b','',a.n);d.append(el('span','no',code(a)+'  '),t,el('small','',a.d));d.onclick=()=>open(a);c.append(d)});s.append(c)}
   out.append(s)})}
-function open(a,quiet){cur=a;par=defs(a.m);ct=.8;cplay=running;dir=1;$('dg').textContent=`${code(a)} · ${G[a.g].n}`;$('dn').textContent=a.n;$('dd').textContent=a.d;$('dnote').textContent=a.m.n||'';$('dnote').hidden=!a.m.n;
- $('par').textContent='';Object.entries(a.m.p||{}).forEach(([k,v],i)=>{const l=el('label','',k+' '),o=el('output','',v[2]),r=el('input');r.type='range';r.id='par'+i;r.min=v[0];r.max=v[1];r.step=v[3]||.5;r.value=v[2];r.oninput=()=>{par[k]=+r.value;o.textContent=r.value;big()};l.append(o,r);$('par').append(l)});
+const cap=x=>x[0].toUpperCase()+x.slice(1),fill=(id,t)=>{const u=$(id);u.textContent='';t.split(/[,;] /).forEach(x=>u.append(el('li','',cap(x.trim()))))};
+function open(a,quiet){cur=a;const mv=!!a.m;$('big').hidden=$('ctl').hidden=!mv;$('soon').hidden=mv;$('dlg').classList.toggle('still',!mv);fill('du',a.u);fill('dc',a.c);$('dlg').scrollTop=0;par=mv?defs(a.m):{};ct=.8;cplay=running;dir=1;$('dg').textContent=`${code(a)} · ${G[a.g].n}`;$('dn').textContent=a.n;$('dd').textContent=a.d;$('dnote').textContent=mv&&a.m.n||'';$('dnote').hidden=!(mv&&a.m.n);
+ $('par').textContent='';Object.entries(mv&&a.m.p||{}).forEach(([k,v],i)=>{const l=el('label','',k+' '),o=el('output','',v[2]),r=el('input');r.type='range';r.id='par'+i;r.min=v[0];r.max=v[1];r.step=v[3]||.5;r.value=v[2];r.oninput=()=>{par[k]=+r.value;o.textContent=r.value;big()};l.append(o,r);$('par').append(l)});
  btn();if(!$('dlg').open)$('dlg').showModal();big();if(!quiet)try{history.replaceState(null,'','#'+a.id)}catch(e){}}
-const big=()=>{if(cur)paintOn($('big'),cur.m,ct,par)},btn=()=>{$('play').textContent=cplay?'Pause':'Play';$('so').textContent=(+$('spd').value).toFixed(1)+'×'};
-const step=()=>{cplay=false;ct+=dir*(cur.m.T||T)/24;btn();big()},go=d=>{const i=anim.indexOf(cur);open(anim[(i+d+anim.length)%anim.length])};
+const big=()=>{if(cur&&cur.m)paintOn($('big'),cur.m,ct,par)},btn=()=>{$('play').textContent=cplay?'Pause':'Play';$('so').textContent=(+$('spd').value).toFixed(1)+'×'};
+const step=()=>{if(!cur.m)return;cplay=false;ct+=dir*(cur.m.T||T)/24;btn();big()},go=d=>{const i=A.indexOf(cur);open(A[(i+d+A.length)%A.length])};
 const fs=e=>{if(document.fullscreenElement)document.exitFullscreen();else if(e.requestFullscreen)e.requestFullscreen().catch(()=>{})};
 $('play').onclick=()=>{cplay=!cplay;btn()};$('step').onclick=step;$('rev').onclick=()=>{dir=-dir;cplay=true;btn()};$('spd').oninput=btn;$('prev').onclick=()=>go(-1);$('next').onclick=()=>go(1);$('close').onclick=()=>$('dlg').close();$('dfull').onclick=()=>fs($('dlg'));$('full').onclick=()=>fs(document.documentElement);
 $('pos').oninput=e=>{cplay=false;ct=e.target.value/1000*(cur.m.T||T);btn();big()};
@@ -988,9 +991,9 @@ $('themeBtn').onclick=()=>{const v=document.documentElement.dataset.theme=='dark
 addEventListener('keydown',e=>{if(/INPUT|SELECT/.test(e.target.tagName)&&e.target.type!='range'||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();
  if(cur){if(k=='p'){cplay=true;btn()}else if(k=='x'){cplay=false;btn()}else if(k=='s'){if(!e.repeat)step()}else if(k=='f')fs($('dlg'));else if(e.target.type!='range'&&k=='arrowright')go(1);else if(e.target.type!='range'&&k=='arrowleft')go(-1)}
  else if(k=='m')nav();else if(k=='f')fs(document.documentElement);else if(k=='p'&&!running||k=='x'&&running)$('run').click()});
-const route=()=>{const a=anim.find(a=>'#'+a.id==location.hash);if(a){group=a.g;draw();open(a,true)}};
+const route=()=>{const a=A.find(a=>'#'+a.id==location.hash);if(a){group=a.g;draw();open(a,true)}};
 new MutationObserver(()=>theme()).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 theme(window.SiteTheme?null:store.get('theme'));draw();route();addEventListener('hashchange',route);
-let last=0;const loop=n=>{const dt=Math.min(.05,(n-last)/1000||0);last=n;if(cur){if(cplay){ct+=dir*dt*1.5*$('spd').value;const P=cur.m.T||T;$('pos').value=((ct%P)+P)%P/P*1000}big()}else if(running){clock+=dt*1.5;seen.forEach(one)}requestAnimationFrame(loop)};requestAnimationFrame(loop);
+let last=0;const loop=n=>{const dt=Math.min(.05,(n-last)/1000||0);last=n;if(cur){if(cplay&&cur.m){ct+=dir*dt*1.5*$('spd').value;const P=cur.m.T||T;$('pos').value=((ct%P)+P)%P/P*1000}big()}else if(running){clock+=dt*1.5;seen.forEach(one)}requestAnimationFrame(loop)};requestAnimationFrame(loop);
 }
 </script></body></html>

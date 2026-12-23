@@ -9,7 +9,7 @@ CHANGES: @@CHG@@
 -->
 <html lang="en"><head>@@HEAD@@<meta charset="utf-8">
 <title>Mechanism library</title>
-<meta name="claude:search" content="A library of 500 mechanical mechanisms in 20 groups, 180 of them animated so far. Pick a group, search, or filter by the motion wanted, then open a mechanism to play, step, change speed and adjust sizes. White page with orange, blue and yellow moving diagrams. Similar to 507 Mechanical Movements.">
+<meta name="claude:search" content="A library of 500 mechanical mechanisms in 20 groups, 180 of them animated so far. Each has a short description, where it is used and the parts it needs. Search or filter, then open one to play, step and adjust sizes. White page with orange, blue and yellow moving diagrams. Similar to 507 Mechanical Movements.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{color-scheme:light;--bg:#fff;--ink:#16202a;--mut:#51606e;--line:#ccd5dc;--soft:#eef3f7;--pri:#0b4f8a;--on:#fff;--stage:#fff}
@@ -37,7 +37,7 @@ nav button:hover{background:var(--soft)}nav button[aria-current=true]{background
 .card span{padding:10px 12px 12px;display:block}.card small,.list small{color:var(--mut);font-size:14px;display:block;line-height:1.4}
 .sec{margin-bottom:34px}.sec>p{color:var(--mut);margin-top:2px}.sec h3.nx{margin:0 0 8px}
 .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:0 24px}
-.list div{border-top:1px solid var(--line);padding:9px 0}.list b{font-weight:600}
+.list button{border:0;border-top:1px solid var(--line);border-radius:0;padding:9px 0;text-align:left;display:block;width:100%}.list button:hover b{text-decoration:underline}.list b{font-weight:600}
 .no{color:var(--mut);font-size:14px;font-variant-numeric:tabular-nums}
 dialog{border:0;padding:0;margin:auto;width:min(1240px,96vw);max-height:96dvh;background:var(--bg);color:var(--ink);border-radius:10px;overflow:auto}dialog::backdrop{background:#0b1218cc}
 dialog:fullscreen{width:100vw;height:100vh;max-height:none;max-width:none;border-radius:0}
@@ -45,6 +45,7 @@ dialog:fullscreen{width:100vw;height:100vh;max-height:none;max-width:none;border
 #big{width:100%;aspect-ratio:4/3;max-height:84dvh;background:var(--stage);display:block;touch-action:pan-y}dialog:fullscreen #big{height:100vh;max-height:none;aspect-ratio:auto}
 .side{padding:18px;display:flex;flex-direction:column;gap:12px}.row{display:flex;flex-wrap:wrap;gap:8px}.row button{flex:1 1 auto}
 .side label{display:block;font-size:15px}.side output{float:right;font-variant-numeric:tabular-nums}.side input[type=range]{width:100%;padding:0;min-height:32px;accent-color:#0b4f8a;border:0;background:none}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:14px;font-size:15px;line-height:1.4}.facts ul{margin:4px 0 0;padding-left:18px}.facts h3{font-size:15px}#ctl{display:flex;flex-direction:column;gap:10px}[hidden]{display:none!important}.still .view{grid-template-columns:minmax(0,1fr)}.still{width:min(680px,96vw)}
 .go{background:var(--pri);color:var(--on);border-color:var(--pri);font-weight:600}.hint{font-size:14px;color:var(--mut)}
 @media(max-width:900px){.tools{position:static;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#gsel{display:block;grid-column:1/-1}#q{grid-column:1/-1}main{grid-template-columns:minmax(0,1fr)}nav,#navb{display:none}.view{grid-template-columns:minmax(0,1fr)}.side{padding:14px 16px 20px}#keys{display:none}.tools label{white-space:normal;font-size:15px}}
 @media(max-width:560px){.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.card span{padding:8px}.card small{display:none}.card h3{font-size:15px}}
@@ -59,11 +60,11 @@ dialog:fullscreen{width:100vw;height:100vh;max-height:none;max-width:none;border
 </div>
 <main><nav id="nav" aria-label="Groups"></nav><section id="out" aria-live="off"></section></main>
 <dialog id="dlg" aria-labelledby="dn"><div class="view"><canvas id="big"></canvas><div class="side">
-<div><span class="no" id="dg"></span><h2 id="dn"></h2></div><p id="dd"></p><p class="hint" id="dnote"></p>
-<div class="row"><button id="play" class="go">Pause</button><button id="step">Step</button><button id="rev">Reverse</button></div>
+<div><span class="no" id="dg"></span><h2 id="dn"></h2></div><p id="dd"></p><div class="facts"><div><h3>Used in</h3><ul id="du"></ul></div><div><h3>Parts needed</h3><ul id="dc"></ul></div></div><p class="hint" id="dnote"></p>
+<p class="hint" id="soon">Animation to come.</p><div id="ctl"><div class="row"><button id="play" class="go">Pause</button><button id="step">Step</button><button id="rev">Reverse</button></div>
 <label for="pos">Position in the cycle<input id="pos" type="range" min="0" max="1000" value="0"></label>
 <label for="spd">Speed <output id="so"></output><input id="spd" type="range" min="0.1" max="3" step="0.1" value="1"></label>
-<div id="par"></div>
+<div id="par"></div></div>
 <div class="row"><button id="prev">Previous</button><button id="next">Next</button><button id="dfull">Full screen</button><button id="close">Close</button></div>
 <p class="hint" id="keys">Keys: P play, X pause, S step, left and right arrows for the next mechanism, F full screen, Esc close.</p>
 </div></div></dialog>
@@ -76,9 +77,9 @@ dialog:fullscreen{width:100vw;height:100vh;max-height:none;max-width:none;border
 {
 const $=i=>document.getElementById(i),store={get(k){try{return localStorage.getItem('mechlib-'+k)}catch(e){return null}},set(k,v){try{localStorage.setItem('mechlib-'+k,v)}catch(e){}}};
 const G=[],A=[];
-$('data').textContent.trim().split('\n').forEach(l=>{if(l[0]=='#'){const [n,d]=l.slice(2).split('|');G.push({n,d,i:G.length});return}const [n,k,d]=l.split('|'),g=G.length-1,no=A.length+1;A.push({n,k,d,g,no,id:'m'+String(no).padStart(3,'0'),m:M[n]})});
+$('data').textContent.trim().split('\n').forEach(l=>{if(l[0]=='#'){const [n,d]=l.slice(2).split('|');G.push({n,d,i:G.length});return}const [n,k,d,u,c]=l.split('|'),g=G.length-1,no=A.length+1;A.push({n,k,d,u,c,g,no,id:'m'+String(no).padStart(3,'0'),m:M[n]})});
 const anim=A.filter(a=>a.m),code=a=>a.id.toUpperCase();
-$('sum').textContent=`${A.length} mechanisms in ${G.length} groups, ${anim.length} moving so far. Tap one to open it.`;
+$('sum').textContent=`${A.length} mechanisms in ${G.length} groups, ${anim.length} moving so far. Tap any one for its working, uses and parts.`;
 let group=Math.min(+(store.get('group')||0),G.length),running=!matchMedia('(prefers-reduced-motion:reduce)').matches,clock=0,cur=null,ct=0,cplay=true,dir=1,par={};
 const defs=m=>Object.fromEntries(Object.entries(m.p||{}).map(([k,v])=>[k,v[2]]));
 const stageBg=()=>getComputedStyle(document.documentElement).getPropertyValue('--stage').trim()||'#fff';
@@ -93,20 +94,21 @@ $('gsel').onchange=e=>setGroup(+e.target.value);
 function draw(){
  seen.clear();io.disconnect();const q=$('q').value.trim().toLowerCase(),k=$('kind').value,only=$('only').checked,out=$('out');out.textContent='';
  document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',!q&&+b.dataset.g==group));$('gsel').value=group;
- const hit=A.filter(a=>(q||group==G.length||a.g==group)&&(!k||a.k==k)&&(!only||a.m)&&(!q||q.split(/\s+/).every(w=>(a.n+' '+a.d+' '+G[a.g].n+' '+a.id).toLowerCase().includes(w))));
+ const hit=A.filter(a=>(q||group==G.length||a.g==group)&&(!k||a.k==k)&&(!only||a.m)&&(!q||q.split(/\s+/).every(w=>(a.n+' '+a.d+' '+a.u+' '+a.c+' '+G[a.g].n+' '+a.id).toLowerCase().includes(w))));
  const key=el('div','key');[['#f08a00','driven input'],['#2f7fd6','links'],['#ffd23f','output'],['#9aa5b1','fixed frame']].forEach(([c,t])=>{const s=el('span','',''),i=el('i');i.style.background=c;s.append(i,t);key.append(s)});
  if(q)out.append(el('h2','',`${hit.length} found`));
  if(!hit.length)out.append(el('p','','Nothing matches. Try a shorter word, or set the motion back to “Any motion”.'));
  let first=true;
  G.forEach(g=>{const xs=hit.filter(a=>a.g==g.i);if(!xs.length)return;const s=el('div','sec'),mv=xs.filter(a=>a.m),st=xs.filter(a=>!a.m);s.append(el('h2','',g.n),el('p','',g.d));if(first){s.append(key);first=false}else s.append(el('p','',' '));
   if(mv.length){const c=el('div','cards');mv.forEach(a=>{const b=el('button','card'),cv=el('canvas'),t=el('span');cv.dataset.i=a.no-1;t.append(el('h3','',a.n),el('small','',a.d));b.append(cv,t);b.onclick=()=>open(a);c.append(b);io.observe(cv)});s.append(c)}
-  if(st.length){s.append(el('h3','nx',`Listed, animation to come (${st.length})`));const c=el('div','list');st.forEach(a=>{const d=el('div'),t=el('b','',a.n);d.append(el('span','no',code(a)+'  '),t,el('small','',a.d));c.append(d)});s.append(c)}
+  if(st.length){s.append(el('h3','nx',`Listed, animation to come (${st.length})`));const c=el('div','list');st.forEach(a=>{const d=el('button'),t=el('b','',a.n);d.append(el('span','no',code(a)+'  '),t,el('small','',a.d));d.onclick=()=>open(a);c.append(d)});s.append(c)}
   out.append(s)})}
-function open(a,quiet){cur=a;par=defs(a.m);ct=.8;cplay=running;dir=1;$('dg').textContent=`${code(a)} · ${G[a.g].n}`;$('dn').textContent=a.n;$('dd').textContent=a.d;$('dnote').textContent=a.m.n||'';$('dnote').hidden=!a.m.n;
- $('par').textContent='';Object.entries(a.m.p||{}).forEach(([k,v],i)=>{const l=el('label','',k+' '),o=el('output','',v[2]),r=el('input');r.type='range';r.id='par'+i;r.min=v[0];r.max=v[1];r.step=v[3]||.5;r.value=v[2];r.oninput=()=>{par[k]=+r.value;o.textContent=r.value;big()};l.append(o,r);$('par').append(l)});
+const cap=x=>x[0].toUpperCase()+x.slice(1),fill=(id,t)=>{const u=$(id);u.textContent='';t.split(/[,;] /).forEach(x=>u.append(el('li','',cap(x.trim()))))};
+function open(a,quiet){cur=a;const mv=!!a.m;$('big').hidden=$('ctl').hidden=!mv;$('soon').hidden=mv;$('dlg').classList.toggle('still',!mv);fill('du',a.u);fill('dc',a.c);$('dlg').scrollTop=0;par=mv?defs(a.m):{};ct=.8;cplay=running;dir=1;$('dg').textContent=`${code(a)} · ${G[a.g].n}`;$('dn').textContent=a.n;$('dd').textContent=a.d;$('dnote').textContent=mv&&a.m.n||'';$('dnote').hidden=!(mv&&a.m.n);
+ $('par').textContent='';Object.entries(mv&&a.m.p||{}).forEach(([k,v],i)=>{const l=el('label','',k+' '),o=el('output','',v[2]),r=el('input');r.type='range';r.id='par'+i;r.min=v[0];r.max=v[1];r.step=v[3]||.5;r.value=v[2];r.oninput=()=>{par[k]=+r.value;o.textContent=r.value;big()};l.append(o,r);$('par').append(l)});
  btn();if(!$('dlg').open)$('dlg').showModal();big();if(!quiet)try{history.replaceState(null,'','#'+a.id)}catch(e){}}
-const big=()=>{if(cur)paintOn($('big'),cur.m,ct,par)},btn=()=>{$('play').textContent=cplay?'Pause':'Play';$('so').textContent=(+$('spd').value).toFixed(1)+'×'};
-const step=()=>{cplay=false;ct+=dir*(cur.m.T||T)/24;btn();big()},go=d=>{const i=anim.indexOf(cur);open(anim[(i+d+anim.length)%anim.length])};
+const big=()=>{if(cur&&cur.m)paintOn($('big'),cur.m,ct,par)},btn=()=>{$('play').textContent=cplay?'Pause':'Play';$('so').textContent=(+$('spd').value).toFixed(1)+'×'};
+const step=()=>{if(!cur.m)return;cplay=false;ct+=dir*(cur.m.T||T)/24;btn();big()},go=d=>{const i=A.indexOf(cur);open(A[(i+d+A.length)%A.length])};
 const fs=e=>{if(document.fullscreenElement)document.exitFullscreen();else if(e.requestFullscreen)e.requestFullscreen().catch(()=>{})};
 $('play').onclick=()=>{cplay=!cplay;btn()};$('step').onclick=step;$('rev').onclick=()=>{dir=-dir;cplay=true;btn()};$('spd').oninput=btn;$('prev').onclick=()=>go(-1);$('next').onclick=()=>go(1);$('close').onclick=()=>$('dlg').close();$('dfull').onclick=()=>fs($('dlg'));$('full').onclick=()=>fs(document.documentElement);
 $('pos').oninput=e=>{cplay=false;ct=e.target.value/1000*(cur.m.T||T);btn();big()};
@@ -120,9 +122,9 @@ $('themeBtn').onclick=()=>{const v=document.documentElement.dataset.theme=='dark
 addEventListener('keydown',e=>{if(/INPUT|SELECT/.test(e.target.tagName)&&e.target.type!='range'||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();
  if(cur){if(k=='p'){cplay=true;btn()}else if(k=='x'){cplay=false;btn()}else if(k=='s'){if(!e.repeat)step()}else if(k=='f')fs($('dlg'));else if(e.target.type!='range'&&k=='arrowright')go(1);else if(e.target.type!='range'&&k=='arrowleft')go(-1)}
  else if(k=='m')nav();else if(k=='f')fs(document.documentElement);else if(k=='p'&&!running||k=='x'&&running)$('run').click()});
-const route=()=>{const a=anim.find(a=>'#'+a.id==location.hash);if(a){group=a.g;draw();open(a,true)}};
+const route=()=>{const a=A.find(a=>'#'+a.id==location.hash);if(a){group=a.g;draw();open(a,true)}};
 new MutationObserver(()=>theme()).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 theme(window.SiteTheme?null:store.get('theme'));draw();route();addEventListener('hashchange',route);
-let last=0;const loop=n=>{const dt=Math.min(.05,(n-last)/1000||0);last=n;if(cur){if(cplay){ct+=dir*dt*1.5*$('spd').value;const P=cur.m.T||T;$('pos').value=((ct%P)+P)%P/P*1000}big()}else if(running){clock+=dt*1.5;seen.forEach(one)}requestAnimationFrame(loop)};requestAnimationFrame(loop);
+let last=0;const loop=n=>{const dt=Math.min(.05,(n-last)/1000||0);last=n;if(cur){if(cplay&&cur.m){ct+=dir*dt*1.5*$('spd').value;const P=cur.m.T||T;$('pos').value=((ct%P)+P)%P/P*1000}big()}else if(running){clock+=dt*1.5;seen.forEach(one)}requestAnimationFrame(loop)};requestAnimationFrame(loop);
 }
 </script></body></html>

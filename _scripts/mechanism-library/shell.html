@@ -9,7 +9,7 @@ CHANGES: @@CHG@@
 -->
 <html lang="en"><head>@@HEAD@@<meta charset="utf-8">
 <title>Mechanism library</title>
-<meta name="claude:search" content="A library of 500 animated mechanical mechanisms in 20 groups. Each has a short description, where it is used and the parts it needs. Search or filter, then open one to play, step and adjust sizes. White page with orange, blue and yellow moving diagrams. Similar to 507 Mechanical Movements.">
+<meta name="claude:search" content="A library of 500 animated mechanical mechanisms in 20 groups. Each has a short description, where it is used and the parts it needs. Search or filter, then open one to play, step and adjust sizes, or switch on Study mode for driver, driven, degrees of freedom, equations and theory. White page with orange, blue and yellow moving diagrams. Similar to 507 Mechanical Movements.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{color-scheme:light;--bg:#fff;--ink:#16202a;--mut:#51606e;--line:#ccd5dc;--soft:#eef3f7;--pri:#0b4f8a;--on:#fff;--stage:#fff}
@@ -46,8 +46,12 @@ dialog:fullscreen{width:100vw;height:100vh;max-height:none;max-width:none;border
 .side{padding:18px;display:flex;flex-direction:column;gap:12px}.row{display:flex;flex-wrap:wrap;gap:8px}.row button{flex:1 1 auto}
 .side label{display:block;font-size:15px}.side output{float:right;font-variant-numeric:tabular-nums}.side input[type=range]{width:100%;padding:0;min-height:32px;accent-color:#0b4f8a;border:0;background:none}
 .facts{display:grid;grid-template-columns:1fr 1fr;gap:14px;font-size:15px;line-height:1.4}.facts ul{margin:4px 0 0;padding-left:18px}.facts h3{font-size:15px}#ctl{display:flex;flex-direction:column;gap:10px}[hidden]{display:none!important}.still .view{grid-template-columns:minmax(0,1fr)}.still{width:min(680px,96vw)}
+.std .view{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.std #big,dialog:fullscreen.std #big{position:sticky;top:0;align-self:start;height:min(84dvh,46vw);max-height:none;aspect-ratio:auto;z-index:1}
+#study{border-top:1px solid var(--line);padding-top:16px;display:grid;gap:18px;scroll-margin-top:4px}
+#study h3{margin-bottom:6px}#study p{margin:0 0 8px;overflow-wrap:anywhere}#study .wide{border-top:1px solid var(--line);padding-top:16px}#study dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 14px}#study dt{font-weight:600}#study dd{margin:0}
+.eq{background:var(--soft);padding:8px 12px;border-radius:6px;font-family:"Cambria Math",Cambria,Georgia,serif;font-size:18px;line-height:1.5}.eq sub,.eq sup,#study sub,#study sup{font-size:.72em;line-height:0}#study summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--pri)}
 .go{background:var(--pri);color:var(--on);border-color:var(--pri);font-weight:600}.hint{font-size:14px;color:var(--mut)}
-@media(max-width:900px){.tools{position:static;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#gsel{display:block;grid-column:1/-1}#q{grid-column:1/-1}main{grid-template-columns:minmax(0,1fr)}nav,#navb{display:none}.view{grid-template-columns:minmax(0,1fr)}.side{padding:14px 16px 20px}#keys{display:none}.tools label{white-space:normal;font-size:15px}}
+@media(max-width:900px){.tools{position:static;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#gsel{display:block;grid-column:1/-1}#q{grid-column:1/-1}main{grid-template-columns:minmax(0,1fr)}nav,#navb{display:none}.view,.std .view{grid-template-columns:minmax(0,1fr)}.std #big,dialog:fullscreen.std #big{height:34dvh;border-bottom:1px solid var(--line)}#study{scroll-margin-top:calc(34dvh + 4px)}.side{padding:14px 16px 20px}#keys{display:none}.tools label{white-space:normal;font-size:15px}}
 @media(max-width:560px){.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.card span{padding:8px}.card small{display:none}.card h3{font-size:15px}}
 </style></head><body>
 <header><div><h1>Mechanism library</h1><p id="sum"></p></div><span><button id="navb">Hide groups (M)</button>@@HOME@@<button id="themeBtn">Dark</button><button id="full">Full screen</button></span></header>
@@ -60,16 +64,20 @@ dialog:fullscreen{width:100vw;height:100vh;max-height:none;max-width:none;border
 </div>
 <main><nav id="nav" aria-label="Groups"></nav><section id="out" aria-live="off"></section></main>
 <dialog id="dlg" aria-labelledby="dn"><div class="view"><canvas id="big"></canvas><div class="side">
-<div><span class="no" id="dg"></span><h2 id="dn"></h2></div><p id="dd"></p><div class="facts"><div><h3>Used in</h3><ul id="du"></ul></div><div><h3>Parts needed</h3><ul id="dc"></ul></div></div><p class="hint" id="dnote"></p>
+<div><span class="no" id="dg"></span><h2 id="dn"></h2></div><p id="dd"></p><div class="row"><button id="stb" aria-pressed="false" aria-controls="study">Study mode</button></div><div class="facts"><div><h3>Used in</h3><ul id="du"></ul></div><div><h3>Parts needed</h3><ul id="dc"></ul></div></div><p class="hint" id="dnote"></p>
 <p class="hint" id="soon">Animation to come.</p><div id="ctl"><div class="row"><button id="play" class="go">Pause</button><button id="step">Step</button><button id="rev">Reverse</button></div>
 <label for="pos">Position in the cycle<input id="pos" type="range" min="0" max="1000" value="0"></label>
 <label for="spd">Speed <output id="so"></output><input id="spd" type="range" min="0.1" max="3" step="0.1" value="1"></label>
 <div id="par"></div></div>
 <div class="row"><button id="prev">Previous</button><button id="next">Next</button><button id="dfull">Full screen</button><button id="close">Close</button></div>
-<p class="hint" id="keys">Keys: P play, X pause, S step, left and right arrows for the next mechanism, F full screen, Esc close.</p>
-</div></div></dialog>
+<p class="hint" id="keys">Keys: P play, X pause, S step, left and right arrows for the next mechanism, T study mode, F full screen, Esc close.</p>
+<section id="study" aria-label="Study notes" hidden></section></div></div></dialog>
 <script type="text/plain" id="data">
 @@LIST@@</script>
+<script type="text/plain" id="sdata">
+@@STUDY@@</script>
+<script type="text/plain" id="tdata">
+@@THEORY@@</script>
 <script>
 @@ENGINE@@
 @@ANIM@@
@@ -79,7 +87,7 @@ const $=i=>document.getElementById(i),store={get(k){try{return localStorage.getI
 const G=[],A=[];
 $('data').textContent.trim().split('\n').forEach(l=>{if(l[0]=='#'){const [n,d]=l.slice(2).split('|');G.push({n,d,i:G.length});return}const [n,k,d,u,c]=l.split('|'),g=G.length-1,no=A.length+1;A.push({n,k,d,u,c,g,no,id:'m'+String(no).padStart(3,'0'),m:M[n]})});
 const anim=A.filter(a=>a.m),code=a=>a.id.toUpperCase();
-$('onlyl').hidden=anim.length==A.length;$('onlyl').style.display=anim.length==A.length?'none':'';$('sum').textContent=`${A.length} mechanisms in ${G.length} groups, ${anim.length==A.length?'all moving':anim.length+' moving so far'}. Tap any one for its working, uses and parts.`;
+$('onlyl').hidden=anim.length==A.length;$('onlyl').style.display=anim.length==A.length?'none':'';$('sum').textContent=`${A.length} mechanisms in ${G.length} groups, ${anim.length==A.length?'all moving':anim.length+' moving so far'}. Tap any one for its working, uses and parts, then Study mode for driver, driven, equation and theory.`;
 let group=Math.min(+(store.get('group')||0),G.length),running=!matchMedia('(prefers-reduced-motion:reduce)').matches,clock=0,cur=null,ct=0,cplay=true,dir=1,par={};
 const defs=m=>Object.fromEntries(Object.entries(m.p||{}).map(([k,v])=>[k,v[2]]));
 const stageBg=()=>getComputedStyle(document.documentElement).getPropertyValue('--stage').trim()||'#fff';
@@ -106,8 +114,22 @@ function draw(){
 const cap=x=>x[0].toUpperCase()+x.slice(1),fill=(id,t)=>{const u=$(id);u.textContent='';t.split(/[,;] /).forEach(x=>u.append(el('li','',cap(x.trim()))))};
 function open(a,quiet){cur=a;const mv=!!a.m;$('big').hidden=$('ctl').hidden=!mv;$('soon').hidden=mv;$('dlg').classList.toggle('still',!mv);fill('du',a.u);fill('dc',a.c);$('dlg').scrollTop=0;par=mv?defs(a.m):{};ct=.8;cplay=running;dir=1;$('dg').textContent=`${code(a)} · ${G[a.g].n}`;$('dn').textContent=a.n;$('dd').textContent=a.d;$('dnote').textContent=mv&&a.m.n||'';$('dnote').hidden=!(mv&&a.m.n);
  $('par').textContent='';Object.entries(mv&&a.m.p||{}).forEach(([k,v],i)=>{const l=el('label','',k+' '),o=el('output','',v[2]),r=el('input');r.type='range';r.id='par'+i;r.min=v[0];r.max=v[1];r.step=v[3]||.5;r.value=v[2];r.oninput=()=>{par[k]=+r.value;o.textContent=r.value;big()};l.append(o,r);$('par').append(l)});
- btn();if(!$('dlg').open)$('dlg').showModal();big();if(!quiet)try{history.replaceState(null,'','#'+a.id)}catch(e){}}
+ btn();showStudy();if(!$('dlg').open)$('dlg').showModal();big();if(!quiet)try{history.replaceState(null,'','#'+a.id)}catch(e){}}
 const big=()=>{if(cur&&cur.m)paintOn($('big'),cur.m,ct,par)},btn=()=>{$('play').textContent=cplay?'Pause':'Play';$('so').textContent=(+$('spd').value).toFixed(1)+'×'};
+/* ---------- study mode ---------- */
+const TH={};$('tdata').textContent.trim().split('\n').forEach(l=>{const [c,n,x,f,q,a]=l.split('|');TH[c]={n,x,f,q,a}});
+$('sdata').textContent.trim().split('\n').forEach((l,i)=>{const [n,t,dr,dn,fx,dof,eq,co]=l.split('|');if(A[i]&&A[i].n==n)A[i].s={t,dr,dn,fx,dof,eq,co}});
+/* text with _{sub} and ^{sup} */
+const mk=(tag,cls,x)=>{const e=el(tag,cls);x.split(/([_^]\{[^}]*\})/).forEach(k=>{if(/^[_^]\{/.test(k))e.append(el(k[0]=='_'?'sub':'sup','',k.slice(2,-1)));else e.append(k)});return e};
+let study=store.get('study')=='1';
+const showStudy=()=>{const box=$('study'),on=study&&cur&&cur.s;$('stb').setAttribute('aria-pressed',!!study);$('stb').textContent=study?'Close study mode':'Study mode';$('stb').classList.toggle('go',!study);$('dlg').classList.toggle('std',!!on);box.hidden=!on;if(!on)return;box.textContent='';const s=cur.s,h=TH[s.t],sec=(t,c)=>{const d=el('div',c||'');d.append(el('h3','',t));box.append(d);return d};
+ let d=sec('Driver and driven'),dl=el('dl');[['Driver (input)',s.dr],['Driven (output)',s.dn],['Fixed link',s.fx||'Frame']].forEach(([k,v])=>dl.append(el('dt','',k),mk('dd','',v)));d.append(dl);
+ d=sec('Links, joints and freedom');const [c,why]=s.dof.split('~');if(c){const [n,a,b]=c.split(',').map(Number),F=3*(n-1)-2*a-b;d.append(mk('p','',`Links n = ${n} (with the fixed link), pins and slides j_{1} = ${a}${b?`, rolling or tooth contacts j_{2} = ${b}`:''}`),mk('p','eq',`F = 3(n − 1) − 2j_{1} − j_{2} = 3 × ${n-1} − 2 × ${a} − ${b} = ${F<0?'−'+-F:F}`))}else d.append(el('p','','The planar link count is not used here.'));if(why)d.append(mk('p','',why));else if(c)d.append(el('p','','One input sets the position of every link.'));
+ d=sec('Equation for this mechanism');s.eq.split('$').forEach(x=>d.append(mk('p','eq',x)));
+ d=sec('Conditions it must satisfy');d.append(mk('p','',s.co));
+ d=sec('Theory: '+h.n,'wide');d.append(mk('p','',h.x));h.f.split('$').forEach(x=>d.append(mk('p','eq',x)));
+ const q=el('details'),m=el('summary','','Check yourself: show the answer');d.append(mk('p','',h.q));q.append(m,mk('p','',h.a));d.append(q)};
+const toggleStudy=()=>{study=!study;store.set('study',study?'1':'0');showStudy();big();if(study)$('study').scrollIntoView({block:'start'})};$('stb').onclick=toggleStudy;
 const step=()=>{if(!cur.m)return;cplay=false;ct+=dir*(cur.m.T||T)/24;btn();big()},go=d=>{const i=A.indexOf(cur);open(A[(i+d+A.length)%A.length])};
 const fs=e=>{if(document.fullscreenElement)document.exitFullscreen();else if(e.requestFullscreen)e.requestFullscreen().catch(()=>{})};
 $('play').onclick=()=>{cplay=!cplay;btn()};$('step').onclick=step;$('rev').onclick=()=>{dir=-dir;cplay=true;btn()};$('spd').oninput=btn;$('prev').onclick=()=>go(-1);$('next').onclick=()=>go(1);$('close').onclick=()=>$('dlg').close();$('dfull').onclick=()=>fs($('dlg'));$('full').onclick=()=>fs(document.documentElement);
@@ -120,7 +142,7 @@ const nav=()=>{document.body.classList.toggle('nonav');$('navb').textContent=doc
 const theme=v=>{if(v)document.documentElement.dataset.theme=v;BG=stageBg();$('themeBtn').textContent=document.documentElement.dataset.theme=='dark'?'Light':'Dark';seen.forEach(one);big()};
 $('themeBtn').onclick=()=>{const v=document.documentElement.dataset.theme=='dark'?'light':'dark';store.set('theme',v);theme(v)};
 addEventListener('keydown',e=>{if(/INPUT|SELECT/.test(e.target.tagName)&&e.target.type!='range'||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();
- if(cur){if(k=='p'){cplay=true;btn()}else if(k=='x'){cplay=false;btn()}else if(k=='s'){if(!e.repeat)step()}else if(k=='f')fs($('dlg'));else if(e.target.type!='range'&&k=='arrowright')go(1);else if(e.target.type!='range'&&k=='arrowleft')go(-1)}
+ if(cur){if(k=='p'){cplay=true;btn()}else if(k=='x'){cplay=false;btn()}else if(k=='s'){if(!e.repeat)step()}else if(k=='t'){if(!e.repeat)toggleStudy()}else if(k=='f')fs($('dlg'));else if(e.target.type!='range'&&k=='arrowright')go(1);else if(e.target.type!='range'&&k=='arrowleft')go(-1)}
  else if(k=='m')nav();else if(k=='f')fs(document.documentElement);else if(k=='p'&&!running||k=='x'&&running)$('run').click()});
 const route=()=>{const a=A.find(a=>'#'+a.id==location.hash);if(a){group=a.g;draw();open(a,true)}};
 new MutationObserver(()=>theme()).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});

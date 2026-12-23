@@ -13,6 +13,17 @@ Rebuild (needs python-pptx, Pillow, beautifulsoup4, playwright + chromium; templ
     ./qa_all.sh talk              # render for visual QA (LibreOffice)
     python3 ../_build.py --no-pdf # refresh paper pages so they link the decks
 
+## Voice narration
+
+`narrate_pptx.py` reads the speaker notes with a free offline voice (Kokoro, British male `bm_george`, speed 0.95) and embeds one MP3 per slide with auto-play and auto-advance:
+
+    pip install kokoro-onnx soundfile python-pptx     # also needs ffmpeg, LibreOffice and poppler for --mp4
+    python3 narrate_pptx.py ../ppt/<slug>-talk.pptx ../ppt/<slug>-talk-narrated.pptx --say specs/<slug>.say.json --mp4
+
+- `specs/<slug>.say.json` holds spoken text for slides whose notes are instructions to the presenter (usually outline, references, thank you), and an optional `"respell"` map for names the voice says wrongly.
+- `--redo 4,9` speaks only those slides again. The audio folder next to the output is a working folder: do not commit it.
+- `_build.py` links `<slug>-talk-narrated.mp4` and `.pptx` on the paper page when they exist.
+
 Optional spec lines read by `detailed.py`: `@rich 1` (show every sentence; for short papers), `@eqN symbols`, `@secN divider line`.
 
 Spec format (`specs/<slug>.txt`): `@sub`, `@outline a | b`, `@tnotes`; slides start with

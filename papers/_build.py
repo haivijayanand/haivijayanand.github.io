@@ -2,10 +2,11 @@
 """
 TOOL:    papers/_build.py
 FAMILY:  papers
-VERSION: 1.12.0
-DATE:    2026-12-23
-CHAT:    Evolution of today's AI - from levers to learning machines (article)
-CHANGES: 1.12.0 - new subject heading "AI" on the index
+VERSION: 1.13.0
+DATE:    2026-12-24
+CHAT:    Will AI search forever for what does not exist (article)
+CHANGES: 1.13.0 - links ppt/<slug>-talk-narrated.mp4 (video) and .pptx (voice on every slide) when present
+         1.12.0 - new subject heading "AI" on the index
          1.11.0 - each paper page and index card links ppt/<slug>-talk.pptx (20-slide, 15-min talk) and
                   ppt/<slug>-detailed.pptx (teaching deck) when present
          1.10.0 - index lists papers under subject headings ("group" in _papers.json: Aerodynamics, Energy & Power,
@@ -46,9 +47,9 @@ Adding a paper:
 """
 __version__ = "1.12.0"
 
-PAGE_VERSION = "1.7.0"
-PAGE_DATE = "2026-11-28"
-PAGE_CHANGES = "1.7.0 - download links for the talk and teaching slide decks (PPTX); 1.6.0 - shorter paper titles; index grouped by subject; 1.5.1 - loads assets/js/site-theme.js (light by default, one light / dark choice for the whole site); 1.5.0 - no paper number on new papers; previous/next links by short title; index lists papers and articles together; 1.4.0 - Aa button: theme, text size, font, line spacing, wraps to phone screen; 1.3.0 - Listen button reads the paper aloud; 1.2.0 - numbered figures with credits (click to enlarge) and a Figure credits list; 1.1.0 - side panel can be hidden from inside it (Hide) or the top bar (Hide/Show contents, M); choice remembered; 1.0.0 - first page template: title block, contents sidebar (M), theme, full screen, A4 PDF download"
+PAGE_VERSION = "1.8.0"
+PAGE_DATE = "2026-12-24"
+PAGE_CHANGES = "1.8.0 - links the narrated talk (video and PPTX) when present; 1.7.0 - download links for the talk and teaching slide decks (PPTX); 1.6.0 - shorter paper titles; index grouped by subject; 1.5.1 - loads assets/js/site-theme.js (light by default, one light / dark choice for the whole site); 1.5.0 - no paper number on new papers; previous/next links by short title; index lists papers and articles together; 1.4.0 - Aa button: theme, text size, font, line spacing, wraps to phone screen; 1.3.0 - Listen button reads the paper aloud; 1.2.0 - numbered figures with credits (click to enlarge) and a Figure credits list; 1.1.0 - side panel can be hidden from inside it (Hide) or the top bar (Hide/Show contents, M); choice remembered; 1.0.0 - first page template: title block, contents sidebar (M), theme, full screen, A4 PDF download"
 
 import datetime as dt
 import html
@@ -561,6 +562,12 @@ def slides_links(slug, index=False):
             out.append(f'<a href="ppt/{slug}-{suffix}.pptx" download>{label} · PPTX · {ppt_size(p)}</a>')
         else:
             out.append(f'      <a href="ppt/{slug}-{suffix}.pptx" download>{label} (PPTX)<small>{small} · {ppt_size(p)}</small></a>')
+    v, n = PPT_DIR / f"{slug}-talk-narrated.mp4", PPT_DIR / f"{slug}-talk-narrated.pptx"
+    if v.exists():
+        out.append(f'<a href="ppt/{v.name}">Watch the talk · MP4 · {ppt_size(v)}</a>' if index else
+                   f'      <a href="ppt/{v.name}">Watch the talk (MP4)<small>computer-generated voice · {ppt_size(v)}</small></a>')
+    if n.exists() and not index:
+        out.append(f'      <a href="ppt/{n.name}" download>Narrated slides (PPTX)<small>voice on every slide · {ppt_size(n)}</small></a>')
     return ("" if index else "\n").join(out) + ("" if index or not out else "\n")
 
 

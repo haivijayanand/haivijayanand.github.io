@@ -2,14 +2,15 @@
 """
 TOOL:    crisp.py
 FAMILY:  papers-presentations
-VERSION: 1.0.1
-DATE:    2026-11-29
-CHAT:    Technical papers - crisp and detailed teaching presentations
-CHANGES: 1.0.1 - specs read from the specs/ folder beside this script (no fixed /home/claude/decksrc path)
+VERSION: 1.1.0
+DATE:    2026-12-23
+CHAT:    Evolution of today's AI - from levers to learning machines (article)
+CHANGES: 1.1.0 - K: slides accept chart=Label:value;Label:value | title=... (native bar chart)
+         1.0.1 - specs read from the specs/ folder beside this script (no fixed /home/claude/decksrc path)
          1.0.0 - builds the 20-slide, 15-minute talk deck of a paper from specs/<slug>.txt (a small slide script)
                  using the paper's own figures, equations and tables from blocks.json
 """
-__version__ = "1.0.1"
+__version__ = "1.1.0"
 import json, re, sys
 from pathlib import Path
 from vadeck import Deck, best_table_size
@@ -99,7 +100,10 @@ def build(slug, meta):
                     note=opts.get('note', ''), size=int(opts['size']) if 'size' in opts else best_table_size(header, rows))
         elif k == 'K':
             img = str(d / figs[a[2]]['img']) if len(a) > 2 and a[2] in figs else None
-            D.key_result(a[0], a[1], s['items'], img=img, notes=s['N'])
+            o = dict(x.split('=', 1) for x in a[2:] if '=' in x)
+            chart = ([(p.rsplit(':', 1)[0], float(p.rsplit(':', 1)[1])) for p in o['chart'].split(';')],
+                     o.get('title', '')) if 'chart' in o else None
+            D.key_result(a[0], a[1], s['items'], img=img, notes=s['N'], chart=chart)
         elif k == '2':
             D.two_col(a[0], s['L'], s['R'], notes=s['N'], lhead=s.get('Lh'), rhead=s.get('Rh'))
         elif k == 'C':

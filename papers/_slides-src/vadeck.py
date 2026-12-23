@@ -2,10 +2,11 @@
 """
 TOOL:    vadeck.py
 FAMILY:  papers-presentations
-VERSION: 1.3.0
-DATE:    2026-11-28
-CHAT:    Technical papers - crisp and detailed teaching presentations
-CHANGES: 1.3.0 - per-equation scaling inside a group; eq_group_ok and best_table_size helpers
+VERSION: 1.4.0
+DATE:    2026-12-23
+CHAT:    Evolution of today's AI - from levers to learning machines (article)
+CHANGES: 1.4.0 - key_result can carry a native bar chart (chart_ph)
+         1.3.0 - per-equation scaling inside a group; eq_group_ok and best_table_size helpers
          1.2.0 - wide figures go across the top with the bullets below (smart_fig)
          1.1.0 - equations drawn in dark ink on a transparent ground inside the equation panel; 'where' text >= 14 pt
          1.0.0 - slide helpers on the VA A4 landscape template v2: title, outline, section, bullets, two-column,
@@ -344,10 +345,29 @@ class Deck:
             r = p.add_run(); r.text = ln; r.font.size = Pt(size); r.font.name = 'Courier New'
         return s
 
-    def key_result(self, heading, number, takeaway, img=None, notes=''):
+    def chart_ph(self, s, idx, data, title):
+        """Native bar chart in a placeholder; data = [(label, value)], last bar navy, the others grey."""
+        from pptx.chart.data import CategoryChartData
+        from pptx.enum.chart import XL_CHART_TYPE, XL_LABEL_POSITION
+        from pptx.enum.dml import MSO_THEME_COLOR
+        cd = CategoryChartData(); cd.categories = [a for a, _ in data]; cd.add_series(title, [v for _, v in data])
+        ch = s.placeholders[idx].insert_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, cd).chart
+        ch.has_legend = False; ch.has_title = True
+        p = ch.chart_title.text_frame.paragraphs[0]; r = p.add_run(); r.text = title; r.font.size = Pt(16); r.font.bold = True
+        ch.value_axis.visible = False; ch.value_axis.has_major_gridlines = False; ch.value_axis.minimum_scale = 0
+        ch.category_axis.tick_labels.font.size = Pt(14); ch.category_axis.format.line.color.rgb = RGBColor(0x7F, 0x8C, 0x8D)
+        pl = ch.plots[0]; pl.gap_width = 80; pl.has_data_labels = True
+        pl.data_labels.font.size = Pt(18); pl.data_labels.font.bold = True
+        pl.data_labels.show_value = True; pl.data_labels.position = XL_LABEL_POSITION.OUTSIDE_END
+        for i in range(len(data)):
+            f = pl.series[0].points[i].format.fill; f.solid()
+            f.fore_color.rgb = RGBColor(0x0A, 0x1F, 0x4E) if i == len(data) - 1 else RGBColor(0x7F, 0x8C, 0x8D)
+
+    def key_result(self, heading, number, takeaway, img=None, notes='', chart=None):
         s = self.new('VA Key Result', notes)
         self.title(s, heading)
-        if img: self.picture_ph(s, 1, img)
+        if chart: self.chart_ph(s, 1, *chart)
+        elif img: self.picture_ph(s, 1, img)
         else: self.drop(s, 1)
         self.text(s, 2, number, size=30 if len(number) < 10 else 22 if len(number) < 18 else 18)
         self.text(s, 3, takeaway, sizes=(16, 15, 14))

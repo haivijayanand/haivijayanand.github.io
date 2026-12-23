@@ -17,5 +17,5 @@ Optional spec lines read by `detailed.py`: `@rich 1` (show every sentence; for s
 
 Spec format (`specs/<slug>.txt`): `@sub`, `@outline a | b`, `@tnotes`; slides start with
 `B:` bullets, `F: heading | figN` (figure; with bullets it goes beside or above), `E: heading | eqN,eqM` + `W:` where-text,
-`T: heading | tabN | rows=0-5 | cols=0,2 | note=...`, `K: heading | key number | figN`, `2:` two columns (`L:`/`R:`),
+`T: heading | tabN | rows=0-5 | cols=0,2 | note=...`, `K: heading | key number | figN` (or `chart=Label:1;Label:2 | title=...` for a native bar chart), `2:` two columns (`L:`/`R:`),
 `V: heading | kural numbers`, `C:` conclusions + `FW:` future work, `REF: 1,3,5`. `N:` gives the speaker notes.

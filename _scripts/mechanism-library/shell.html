@@ -9,7 +9,7 @@ CHANGES: @@CHG@@
 -->
 <html lang="en"><head>@@HEAD@@<meta charset="utf-8">
 <title>Mechanism library</title>
-<meta name="claude:search" content="A library of 500 mechanical mechanisms in 20 groups, 420 of them animated so far. Each has a short description, where it is used and the parts it needs. Search or filter, then open one to play, step and adjust sizes. White page with orange, blue and yellow moving diagrams. Similar to 507 Mechanical Movements.">
+<meta name="claude:search" content="A library of 500 animated mechanical mechanisms in 20 groups. Each has a short description, where it is used and the parts it needs. Search or filter, then open one to play, step and adjust sizes. White page with orange, blue and yellow moving diagrams. Similar to 507 Mechanical Movements.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{color-scheme:light;--bg:#fff;--ink:#16202a;--mut:#51606e;--line:#ccd5dc;--soft:#eef3f7;--pri:#0b4f8a;--on:#fff;--stage:#fff}
@@ -55,7 +55,7 @@ dialog:fullscreen{width:100vw;height:100vh;max-height:none;max-width:none;border
 <select id="gsel" aria-label="Group"></select>
 <input id="q" type="search" placeholder="Search name or use, e.g. clock, press, robot" aria-label="Search">
 <select id="kind" aria-label="Motion wanted"><option value="">Any motion</option><option value="R">Rotation</option><option value="L">Straight or back-and-forth</option><option value="O">Swing</option><option value="I">Step and rest</option><option value="P">Guided path or pose</option><option value="F">Hold, lock or force</option></select>
-<label><input id="only" type="checkbox"> Animated only</label>
+<label id="onlyl"><input id="only" type="checkbox"> Animated only</label>
 <button id="run">Pause all</button>
 </div>
 <main><nav id="nav" aria-label="Groups"></nav><section id="out" aria-live="off"></section></main>
@@ -79,7 +79,7 @@ const $=i=>document.getElementById(i),store={get(k){try{return localStorage.getI
 const G=[],A=[];
 $('data').textContent.trim().split('\n').forEach(l=>{if(l[0]=='#'){const [n,d]=l.slice(2).split('|');G.push({n,d,i:G.length});return}const [n,k,d,u,c]=l.split('|'),g=G.length-1,no=A.length+1;A.push({n,k,d,u,c,g,no,id:'m'+String(no).padStart(3,'0'),m:M[n]})});
 const anim=A.filter(a=>a.m),code=a=>a.id.toUpperCase();
-$('sum').textContent=`${A.length} mechanisms in ${G.length} groups, ${anim.length} moving so far. Tap any one for its working, uses and parts.`;
+$('onlyl').hidden=anim.length==A.length;$('onlyl').style.display=anim.length==A.length?'none':'';$('sum').textContent=`${A.length} mechanisms in ${G.length} groups, ${anim.length==A.length?'all moving':anim.length+' moving so far'}. Tap any one for its working, uses and parts.`;
 let group=Math.min(+(store.get('group')||0),G.length),running=!matchMedia('(prefers-reduced-motion:reduce)').matches,clock=0,cur=null,ct=0,cplay=true,dir=1,par={};
 const defs=m=>Object.fromEntries(Object.entries(m.p||{}).map(([k,v])=>[k,v[2]]));
 const stageBg=()=>getComputedStyle(document.documentElement).getPropertyValue('--stage').trim()||'#fff';

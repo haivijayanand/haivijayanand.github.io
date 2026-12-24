@@ -2,10 +2,11 @@
 """
 TOOL:    speaks/_build.py
 FAMILY:  SITE
-VERSION: 1.7.1
-DATE:    2026-11-28
+VERSION: 1.7.2
+DATE:    2026-12-24
 CHAT:    Blogger to GitHub migration (Vijay Anand Speaks)
-CHANGES: 1.7.1 - page/index headers carry v1.3.1 (site-theme.js) so a rebuild no longer rolls them back to v1.3.0
+CHANGES: 1.7.2 - footer names the place of first publication: optional "first_on" in the content file (default: the Blogger blog)
+         1.7.1 - page/index headers carry v1.3.1 (site-theme.js) so a rebuild no longer rolls them back to v1.3.0
          1.7.0 - every page loads assets/js/site-theme.js (site-wide light / dark)
          1.6.0 - every page loads assets/js/site-progress.js (sign-in, reading progress, activity log)
          1.5.0 - Aa reading settings (light/dark theme, text size, font, line spacing) on every essay (assets/js/reader.js): text size, font incl. Tamil, line spacing; text wraps on phones
@@ -26,13 +27,14 @@ A blank App ID leaves the comment box out.
 
 Content file (_content/<yyyy>-<mm>-<slug>.json):
   path "yyyy/mm/slug", title, date (ISO, +05:30), lang ("en" or "ta"), tags [..], description,
-  hero {card, src, w, h} or null, words, blogger_url, body (cleaned HTML)
+  hero {card, src, w, h} or null, words, blogger_url, body (cleaned HTML),
+  first_on (optional; where the essay first appeared, default vijayanandspeaks.blogspot.com)
 
 Topics (_topics.json): { "<content file name without .json>": ["Management", "Philosophy"], ... }
   "_topics" lists the allowed topics in the order the filter shows them. Every essay needs at least one.
   Kept apart from _content so running _import_blogger.py again does not wipe them.
 """
-__version__ = "1.7.1"
+__version__ = "1.7.2"
 
 PAGE_VERSION = "1.3.1"
 PAGE_DATE = "2026-11-21"
@@ -280,7 +282,7 @@ def render_post(c, prev, nxt):
 <div class="share"><button type="button" id="share">Share</button><a id="wa" href="https://wa.me/?text={esc(html.escape(c['title']) + ' ' + SITE + c['url'])}" target="_blank" rel="noopener">WhatsApp</a><button type="button" id="copy">Copy link</button></div>
 <nav class="pn">{pn}</nav>
 {comments(c)}
-<p class="foot">By K Vijay Anand · first published {first} on vijayanandspeaks.blogspot.com</p>
+<p class="foot">By K Vijay Anand · first published {first} on {esc(c.get("first_on", "vijayanandspeaks.blogspot.com"))}</p>
 </div>
 <script>
 (function(){{

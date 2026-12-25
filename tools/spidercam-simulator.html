@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<!--
+TOOL: spidercam-simulator.html - Spidercam Simulator
+FAMILY: Interactive simulators
+VERSION: 1.0.1
+DATE: 2026-12-25
+CHAT: Spidercam working and simulator
+CHANGES: 1.0.1 - published in tools/: uses assets/js/site-theme.js and site-progress.js; meta description; link back to all tools
+         1.0.0 - First release - 3D stadium, point-to-point moves, winch/motor readouts, tension, plots, help page with equations
+STATUS: public
+-->
+<html lang="en"><head>
+<meta name="contrast-guard" content="off">
+<script src="/assets/js/site-theme.js"></script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spidercam Simulator</title>
+<meta name="description" content="Fly a four-cable Spidercam over a cricket stadium in 3D: pick a position and see cable lengths, winch and motor turns, motor speed, tension and torque, with a help page of equations and a worked example.">
+<script type="module" src="/assets/js/site-progress.js"></script>
+<meta name="claude:search" content="Interactive simulator of a four-cable stadium camera (Spidercam, Skycam, cable-driven parallel robot) over a cricket ground. Pick a camera position on a plan or by coordinates, fly the camera there in 3D, and read cable lengths, drum and motor turns, motor speed, tension and torque for each winch. A help page gives the equations and a worked example.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1220);--ink:light-dark(#0e1a2b,#eef3fa);--mute:light-dark(#4c5a6d,#a9b7ca);--line:light-dark(#cfd7e2,#2b3950);--soft:light-dark(#eef2f7,#141f33);--act:light-dark(#0a4fc4,#7db4ff);--on:light-dark(#fff,#07101f);--dk:#0c1a30}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Barlow",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Semi Condensed","Barlow",system-ui,sans-serif;line-height:1.1;margin:0}
+h1{font-size:clamp(26px,3vw,36px)}h2{font-size:26px}h3{font-size:19px}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 16px;border:1.5px solid var(--line);background:var(--bg);border-radius:6px;cursor:pointer;font-weight:600}
+button:hover{border-color:var(--act)}button.go,button[aria-pressed=true]{background:var(--act);border-color:var(--act);color:var(--on)}button:disabled{opacity:.45;cursor:default}
+input[type=number],select{min-height:44px;width:100%;padding:6px 8px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:32px;accent-color:var(--act)}
+:focus-visible{outline:3px solid #ff9f1c;outline-offset:2px}
+.pad{padding-inline:max(16px,1.6vw)}.scroll{overflow-x:auto}[hidden]{display:none!important}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Barlow+Semi+Condensed:wght@700&display=swap" media="print" onload="this.media='all'">
+</head><body>
+<style>
+header{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-block:12px}
+nav a{color:var(--act);font-weight:600;padding:10px 6px}
+</style>
+<header class="pad"><h1>Spidercam simulator</h1>
+<nav class="row"><button id="tabSim" aria-pressed="true">Simulator</button><button id="tabHelp" aria-pressed="false">Help and equations</button><button id="full">Full screen</button><a href="/tools/">All tools</a></nav></header>
+
+<main id="sim">
+<style>
+#top{display:grid;grid-template-columns:minmax(0,1fr) 390px;background:var(--dk)}
+#stage{position:relative;height:clamp(420px,72vh,860px);touch-action:none}#scene{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+#views{position:absolute;left:12px;top:12px;right:12px;display:flex;gap:6px;flex-wrap:wrap}
+#views button{background:#0c1a30d9;border-color:#6d84a6;color:#fff;font-size:15px;padding:6px 12px}#views button[aria-pressed=true]{background:#fff;color:#0c1a30}
+#hud{position:absolute;left:12px;bottom:12px;color:#fff;background:#0c1a30d9;padding:8px 12px;border-radius:6px;font-variant-numeric:tabular-nums;font-size:15px;pointer-events:none}
+#hud b{font-size:20px}
+#ctl{background:var(--bg);padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+#map{width:100%;max-height:250px;display:block;touch-action:none;cursor:crosshair;background:var(--soft);border-radius:6px}
+.ax{display:grid;grid-template-columns:104px minmax(0,1fr) 92px;gap:8px;align-items:center;font-weight:600}
+.ax small{display:block;font-weight:400;color:var(--mute);font-size:13px;line-height:1.2}
+#msg{margin:0;padding:8px 12px;border-radius:6px;background:var(--soft);font-size:15px}#msg.bad{background:#ffd34d;color:#1b1400;font-weight:600}
+@media(max-width:960px){#top{grid-template-columns:minmax(0,1fr)}#stage{height:min(56vh,520px)}#map{max-height:280px}}
+</style>
+<section id="top"><div id="stage"><canvas id="scene" aria-label="3D view of the stadium, cables and camera"></canvas>
+<div id="views"><button data-v="wide" aria-pressed="true">Stadium</button><button data-v="top" aria-pressed="false">Top</button><button data-v="side" aria-pressed="false">Side</button><button data-v="pov" aria-pressed="false">Camera view</button></div>
+<div id="hud"></div></div>
+<div id="ctl">
+<label for="preset" hidden>Shot position</label><select id="preset"></select>
+<svg id="map" role="img" aria-label="Plan of the ground. Tap to set the target position."></svg>
+<div class="ax"><label for="tx">X<small>across the pitch</small></label><input type="range" id="rx" step="0.5" aria-label="Target X"><input type="number" id="tx" step="0.5"></div>
+<div class="ax"><label for="ty">Y<small>along the pitch</small></label><input type="range" id="ry" step="0.5" aria-label="Target Y"><input type="number" id="ty" step="0.5"></div>
+<div class="ax"><label for="tz">Z<small>height, metres</small></label><input type="range" id="rz" step="0.5" aria-label="Target Z"><input type="number" id="tz" step="0.5"></div>
+<p id="msg" role="status"></p>
+<div class="row"><button id="go" class="go">Move camera</button><button id="pause">Pause</button><button id="tour">Tour</button>
+<select id="rate" aria-label="Playback speed" style="width:auto"><option value="0.25">¼ speed</option><option value="0.5">½ speed</option><option value="1" selected>Real time</option><option value="3">3× speed</option></select></div>
+</div></section>
+
+<style>
+#wins{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--dk);color:#fff;border-top:1px solid #33486a}
+.w{padding:16px max(14px,1.2vw);border-right:1px solid #33486a}
+.w header{padding:0;justify-content:flex-start;flex-wrap:nowrap;gap:12px}.w svg{width:64px;height:64px;flex:none}
+.w .big{font:700 27px/1.1 "Barlow Semi Condensed",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.w small{color:#c3d1e6;font-size:14px;display:block}
+.w dl{display:grid;grid-template-columns:auto auto;gap:3px 10px;margin:12px 0 0;font-size:15px;font-variant-numeric:tabular-nums}.w dt{color:#c3d1e6}.w dd{margin:0;text-align:right;font-weight:600}
+@media(max-width:1000px){#wins{grid-template-columns:repeat(2,minmax(0,1fr))}.w{border-bottom:1px solid #33486a}}
+@media(max-width:480px){.w{padding:12px 10px}.w svg{width:44px;height:44px}.w .big{font-size:21px}.w dl{font-size:14px;gap:3px 4px}.w header{gap:8px}}
+#charts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;background:var(--dk);color:#fff;padding-block:18px;border-top:1px solid #33486a}
+#charts svg{width:100%;height:220px;display:block}#charts h3{font-size:17px}
+@media(max-width:860px){#charts{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="wins" aria-label="Winch readouts"></section>
+<section id="charts" class="pad"><div><h3>Cable length change, m</h3><svg id="c0"></svg></div><div><h3>Motor speed, rpm</h3><svg id="c1"></svg></div><div><h3>Cable tension, N</h3><svg id="c2"></svg></div></section>
+
+<style>
+#set{padding-block:26px 40px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:28px}
+#set p{margin:6px 0 12px;color:var(--mute);max-width:70ch}
+#fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:12px}#fields label{font-size:15px;font-weight:600;display:flex;flex-direction:column;justify-content:flex-end;gap:4px}
+#set table{border-collapse:collapse;width:100%}#set th{font-size:15px;text-align:left;padding:4px}#set td{padding:4px}
+@media(max-width:860px){#set{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="set" class="pad"><div><h2>Stadium</h2><p>Pulley positions in metres, measured from the centre of the pitch at ground level.</p>
+<div class="row" style="margin-bottom:10px"><label for="stad" style="font-weight:600">Size</label><select id="stad" style="width:auto;flex:1"><option value="1">Typical ground, 68 × 75 m boundary</option><option value="0">Compact ground, 60 × 66 m boundary</option><option value="2">Large ground, 74 × 82 m boundary</option></select></div>
+<table><thead><tr><th>Pulley</th><th>X</th><th>Y</th><th>Height</th></tr></thead><tbody id="pul"></tbody></table></div>
+<div><h2>Winch, motor and camera</h2><p>Illustrative engineering values, not a manufacturer’s data. Change any of them and the move is recalculated.</p>
+<div id="fields"></div><div class="row" style="margin-top:16px"><button id="reset">Restore defaults</button><button id="copy">Copy motion table (CSV)</button><span id="copied" role="status"></span></div></div></section>
+</main>
+
+<main id="help" hidden>
+<style>
+#help{max-width:1240px;margin:auto;padding-block:20px 60px}
+#help section{display:grid;grid-template-columns:260px minmax(0,1fr);gap:10px 32px;padding-block:26px;border-top:2px solid var(--ink)}
+#help p,#help li{max-width:70ch}#help p{margin:0 0 12px}#help ul,#help ol{margin:0 0 12px;padding-left:22px}
+.eq{background:var(--soft);padding:14px 18px;margin:0 0 12px;font:italic 20px/1.7 "Cambria Math",Cambria,Georgia,serif;overflow-x:auto;white-space:nowrap;border-radius:6px}
+.eq sub,.eq sup{font-size:.7em;line-height:0}.eq u{font-style:normal;text-decoration:none}
+.f{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.3;margin:0 .2em}.f>span:first-child{border-bottom:1.5px solid;padding:0 .3em}
+#ex table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}#ex th,#ex td{text-align:right;padding:7px 8px;border-bottom:1px solid var(--line)}#ex th:first-child,#ex td:first-child{text-align:left}
+@media(max-width:760px){#help section{grid-template-columns:minmax(0,1fr)}.eq{font-size:17px;padding:12px;white-space:normal}#ex table{font-size:13px}#ex th,#ex td{padding:6px 4px}}
+</style>
+<div class="pad">
+<section><h2>Using the simulator</h2><div><ol>
+<li>Choose a shot from the list, tap the plan, or enter X, Y and Z. The dashed line shows the planned path.</li>
+<li>Press <b>Move camera</b>. The four winch panels show live motor turns, direction and speed.</li>
+<li>Drag the 3D view to turn it; use the wheel or pinch to zoom. <b>Camera view</b> shows the pitch as the flying camera sees it.</li>
+<li>Edit the pulleys, drum, gearbox, speed or mass below the plots to study another design.</li></ol>
+<p>Keys: <b>P</b> move or resume, <b>X</b> pause, <b>T</b> tour, <b>1 to 4</b> views, <b>F</b> full screen, <b>H</b> help.</p>
+<p>Positive turns pay cable out. Negative turns reel it in. Turns are counted from the start of each move.</p></div></section>
+<section><h2>Coordinates</h2><div><p>The origin is the centre of the pitch at ground level. X runs across the pitch, Y runs along it and Z is height. The camera is at P = (x, y, z), and pulley i is at A<sub>i</sub> = (a<sub>i</sub>, b<sub>i</sub>, h<sub>i</sub>), for i = 1 to 4. The winches stand at the mast bases. The cable from winch to pulley never changes length, so it drops out of every change below.</p></div></section>
+<section><h2>Position to cable length</h2><div><p>This is the inverse kinematics. Each cable is treated as the straight line from its pulley to the camera.</p>
+<div class="eq">L<sub>i</sub> = √[ (x − a<sub>i</sub>)² + (y − b<sub>i</sub>)² + (z − h<sub>i</sub>)² ]</div><div class="eq">ΔL<sub>i</sub> = L<sub>i</sub>(target) − L<sub>i</sub>(start)</div>
+<p>Each length has its own simple equation, so all four can be computed instantly for any position.</p></div></section>
+<section><h2>Cable length to motor turns</h2><div><p>The cable lies in one layer in a helical groove. One drum turn moves a length s, where D is drum diameter, d is cable diameter and p is groove pitch.</p>
+<div class="eq">s = √[ (π(D + d))² + p² ]</div><div class="eq">N<sub>drum</sub> = <span class="f"><span>ΔL<sub>i</sub></span><span>s</span></span> &emsp; N<sub>motor</sub> = G · N<sub>drum</sub> &emsp; θ<sub>motor</sub> = 360° · N<sub>motor</sub></div>
+<p>G is the gear ratio, motor turns per drum turn.</p></div></section>
+<section><h2>Camera velocity to motor speed</h2><div><p>Let e<sub>i</sub> be the unit vector from the camera to pulley i. Only the part of the camera velocity v that lies along the cable changes its length.</p>
+<div class="eq">e<sub>i</sub> = <span class="f"><span>A<sub>i</sub> − P</span><span>L<sub>i</sub></span></span> &emsp; <span class="f"><span>dL<sub>i</sub></span><span>dt</span></span> = − e<sub>i</sub> · v &emsp; n<sub>motor</sub> = <span class="f"><span>60 G</span><span>s</span></span> <span class="f"><span>dL<sub>i</sub></span><span>dt</span></span> <u>rpm</u></div>
+<p>So the four motors run at different, constantly changing speeds even when the camera flies straight at a steady speed. A motor can also reverse mid-move, when the camera passes its closest point to that pulley.</p></div></section>
+<section><h2>Motion profile</h2><div><p>The camera follows a straight line of length S from P<sub>0</sub> to P<sub>1</sub>, with τ = t / T running from 0 to 1. The smooth profile starts and stops with zero velocity and zero acceleration.</p>
+<div class="eq">P(t) = P<sub>0</sub> + (P<sub>1</sub> − P<sub>0</sub>) q(τ) &emsp; q(τ) = 10τ³ − 15τ⁴ + 6τ⁵</div><div class="eq">T = <u>max</u>( <span class="f"><span>1.875 S</span><span>v<sub>max</sub></span></span> , √<span class="f"><span>5.774 S</span><span>a<sub>max</sub></span></span> )</div>
+<p>The trapezoidal choice accelerates at a<sub>max</sub>, cruises at v<sub>max</sub> and brakes at a<sub>max</sub>. It is quicker, but its sudden changes of acceleration would make the camera swing. When the distance is too short to reach v<sub>max</sub>:</p>
+<div class="eq">S &lt; v<sub>max</sub>² / a<sub>max</sub> : &ensp; v<sub>peak</sub> = √(a<sub>max</sub> S) &emsp; <u>otherwise</u> &ensp; T = <span class="f"><span>S</span><span>v<sub>max</sub></span></span> + <span class="f"><span>v<sub>max</sub></span><span>a<sub>max</sub></span></span></div></div></section>
+<section><h2>Cable tension</h2><div><p>The cables must carry the weight and supply the acceleration a of a camera of mass m.</p>
+<div class="eq">Σ T<sub>i</sub> e<sub>i</sub> = m (a + g k)</div>
+<p>Here k is the unit vector pointing up. This gives three equations for four unknown tensions, so one free choice λ remains:</p>
+<div class="eq">T = T<sub>0</sub> + λ n &emsp; <u>with</u> &ensp; Σ n<sub>i</sub> e<sub>i</sub> = 0</div>
+<p>T<sub>0</sub> is the least-squares solution. The simulator uses the smallest λ that keeps every cable above the minimum tension. Cables can only pull, so if no λ gives four positive tensions, the move is flagged as slack.</p>
+<p>For a camera at the centre of a symmetrical layout, with cables at angle α above horizontal:</p>
+<div class="eq">T = <span class="f"><span>m g</span><span>4 <u>sin</u> α</span></span></div><p>Tension rises steeply as the cables flatten. This is why the pulleys must be high, and why the camera cannot climb to pulley level.</p></div></section>
+<section><h2>Motor torque and power</h2><div><p>The torque acts at the cable centreline radius r = (D + d)/2, and η is the gearbox and drum efficiency.</p>
+<div class="eq"><u>Reeling in:</u> M = <span class="f"><span>T r</span><span>G η</span></span> &emsp; <u>Paying out:</u> M = <span class="f"><span>T r η</span><span>G</span></span></div><div class="eq">Power = 2π n<sub>motor</sub> M / 60</div>
+<p>When paying out, the load drives the motor, so the motor brakes. Torque to accelerate the motor and drum inertia is not included and must be added when sizing a real motor.</p></div></section>
+<section><h2>Sag and stretch</h2><div><p>For cable weight per metre w, axial stiffness EA and slope α:</p>
+<div class="eq">sag = <span class="f"><span>w L²</span><span>8 T</span></span> &emsp; stretch = <span class="f"><span>T L</span><span>EA</span></span> &emsp; extra length ≈ <span class="f"><span>w² L³ <u>cos</u>² α</span><span>24 T²</span></span></div>
+<p>The winch panels report sag and stretch, but the motor turns do not correct for them. A real controller would apply such corrections or use position feedback.</p></div></section>
+<section><h2>Turns back to position</h2><div><p>A real system also works in reverse, finding the camera from its encoders. There are four lengths and three unknowns, so the simulator solves by repeated least squares, where row i of J is −e<sub>i</sub>ᵀ:</p>
+<div class="eq">P ← P + (JᵀJ)⁻¹ Jᵀ (L<sub>measured</sub> − L(P))</div><p>The spare measurement acts as a check: if the four lengths disagree, a cable has slipped or an encoder is wrong.</p><p id="fk"></p></div></section>
+<section id="ex"><h2>Worked example: your current move</h2><div id="exb"></div></section>
+<section><h2>What is left out</h2><div><ul><li>Wind, swinging of the camera, pulley radius and drum inertia.</li><li>Collision with players or the ball. Only the stands, the ground clearance and the working area are checked.</li><li>Changing a target during a move stops the camera at once. A real winch would brake first.</li><li>Stands and masts are a generic layout, not a survey of a real ground.</li></ul></div></section>
+</div></main>
+
+<script id="core">
+// ---------- Pure mathematics (no page access) ----------
+const G0=9.81,dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],len=a=>Math.hypot(a[0],a[1],a[2]);
+const det=(a,b,c)=>dot(a,cross(b,c));
+// Solve M x = r, where M is symmetric 3x3 given by rows
+function solve3(M,r){const D=det(M[0],M[1],M[2]);return [0,1,2].map(k=>{const m=M.map((w,i)=>w.map((v,j)=>j===k?r[i]:v));return det(m[0],m[1],m[2])/D})}
+const gram=U=>[0,1,2].map(i=>[0,1,2].map(j=>U.reduce((s,u)=>s+u[i]*u[j],0)));
+const perTurn=c=>Math.hypot(Math.PI*(c.D+c.d)/1000,c.p/1000); // m of cable per drum turn
+const lengths=(A,P)=>A.map(a=>len(sub(a,P)));
+function tensions(A,P,acc,c){
+  const U=A.map(a=>{const v=sub(a,P),l=len(v);return v.map(q=>q/l)}),w=[c.m*acc[0],c.m*acc[1],c.m*(acc[2]+G0)];
+  const k=solve3(gram(U),w),T0=U.map(u=>dot(u,k));
+  let n=[det(U[1],U[2],U[3]),-det(U[0],U[2],U[3]),det(U[0],U[1],U[3]),-det(U[0],U[1],U[2])];const nn=Math.hypot(...n);n=n.map(v=>v/nn);
+  const range=t=>{let lo=-1e12,hi=1e12;n.forEach((v,i)=>{if(Math.abs(v)<1e-9)return;const b=(t-T0[i])/v;v>0?lo=Math.max(lo,b):hi=Math.min(hi,b)});return[lo,hi]};
+  let [lo,hi]=range(c.tmin),lam,state='ok';
+  if(lo<=hi)lam=Math.min(hi,Math.max(lo,0));else{[lo,hi]=range(0);lam=(lo+hi)/2;state=lo<=hi?'low':'slack'}
+  return{T:T0.map((t,i)=>t+lam*n[i]),U,state}}
+function profile(S,c){ // returns duration and t -> [q, speed, accel] along the path
+  if(S<1e-6)return{T:0,f:()=>[0,0,0]};
+  if(c.prof==='trap'){const vp=Math.min(c.v,Math.sqrt(c.a*S)),ta=vp/c.a,T=S/vp+ta;
+    return{T,vp,f:t=>{t=Math.min(T,Math.max(0,t));if(t<ta)return[c.a*t*t/2/S,c.a*t,c.a];if(t<=T-ta)return[(vp*t-vp*ta/2)/S,vp,0];const r=T-t;return[1-c.a*r*r/2/S,c.a*r,-c.a]}}}
+  const T=Math.max(1.875*S/c.v,Math.sqrt(10/Math.sqrt(3)*S/c.a));
+  return{T,vp:1.875*S/T,f:t=>{const x=Math.min(1,Math.max(0,t/T));return[x**3*(10-15*x+6*x*x),S/T*30*x*x*(1-x)**2,S/T/T*60*x*(1-3*x+2*x*x)]}}}
+const standTop=(b,x,y)=>{const e=Math.hypot(x/b[0],y/b[1]);return e<1.12||e>1.62?0:2+26*(e-1.12)/.5};
+function plan(A,P0,P1,c,b,N=200){
+  const d=sub(P1,P0),S=len(d),dir=S>1e-6?d.map(v=>v/S):[0,0,0],pr=profile(S,c),L0=lengths(A,P0),s=perTurn(c),r=(c.D+c.d)/2000;
+  const at=t=>{const[q,v,a]=pr.f(t),P=P0.map((p,i)=>p+d[i]*q),L=lengths(A,P),k=tensions(A,P,dir.map(u=>u*a),c),dL=L.map((l,i)=>l-L0[i]),rate=k.U.map(u=>-dot(u,dir)*v);
+    const rpm=rate.map(x=>60*c.G*x/s),torque=k.T.map((T,i)=>rate[i]>1e-6?T*r*c.eta/c.G:T*r/c.G/c.eta);
+    return{t,P,v,a,L,dL,drum:dL.map(x=>x/s),motor:dL.map(x=>c.G*x/s),rate,rpm,T:k.T,state:k.state,torque,
+      sag:k.T.map((T,i)=>T>1?c.w/1000*G0*L[i]**2/8/T:0),stretch:k.T.map((T,i)=>Math.max(0,T)*L[i]/c.EA/1000)}};
+  const pts=[];for(let i=0;i<=N;i++)pts.push(at(pr.T*i/N));
+  let clr=1e9,cam=1e9;pts.forEach((p,j)=>{if(j%5)return;cam=Math.min(cam,p.P[2]-standTop(b,p.P[0],p.P[1]));A.forEach((a,i)=>{for(let k=1;k<30;k++){const f=k/30,x=p.P[0]+(a[0]-p.P[0])*f,y=p.P[1]+(a[1]-p.P[1])*f,h=standTop(b,x,y);if(h)clr=Math.min(clr,p.P[2]+(a[2]-p.P[2])*f-4*f*(1-f)*p.sag[i]-h)}})});
+  return{P0,P1,S,T:pr.T,vp:pr.vp||0,at,pts,L0,s,clr,cam}}
+function locate(A,L,g=[0,0,5]){let P=g.slice();for(let k=0;k<40;k++){const U=A.map(a=>{const v=sub(a,P),l=len(v);return v.map(q=>-q/l)}),e=lengths(A,P).map((l,i)=>L[i]-l),r=[0,1,2].map(j=>U.reduce((s,u,i)=>s+u[j]*e[i],0)),dP=solve3(gram(U),r);P=P.map((p,i)=>p+dP[i]);if(len(dP)<1e-9)break}return P}
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),CO=['#ffffff','#f58a07','#62cbff','#ffe84a'],DA=['','11 5','3 4','12 4 3 4'],f=(v,n=2)=>{const s=Math.abs(v)<.5*10**-n?0:v;return(s<0?'−':'')+Math.abs(s).toLocaleString('en-IN',{minimumFractionDigits:n,maximumFractionDigits:n})},sg=(v,n)=>(v>=.5*10**-n?'+':'')+f(v,n);
+const STAD=[{b:[60,66],q:[90,98,42]},{b:[68,75],q:[100,110,50]},{b:[74,82],q:[112,124,58]}],anch=q=>[[-q[0],-q[1],q[2]],[q[0],-q[1],q[2]],[q[0],q[1],q[2]],[-q[0],q[1],q[2]]];
+const DEF={D:400,d:5,p:6,G:5,v:8,a:2.5,prof:'smooth',m:30,tmin:20,eta:.9,w:18,EA:800,tmax:2000,nmax:3000};
+const FD=[['D','Drum diameter, mm',100,1500],['d','Cable diameter, mm',1,20],['p','Groove pitch, mm',1,40],['G','Gear ratio',1,60],['eta','Efficiency, 0 to 1',.3,1],['nmax','Motor speed limit, rpm',100,12000],['v','Camera speed limit, m/s',.2,15],['a','Acceleration limit, m/s²',.1,8],['prof','Motion profile'],['m','Camera mass, kg',2,200],['tmin','Minimum tension, N',0,300],['tmax','Working tension limit, N',50,20000],['w','Cable weight, g/m',1,300],['EA','Cable stiffness EA, kN',20,20000]];
+const SH=[['Behind the bowler',0,-32,7],['Over the pitch',0,0,20],['Batter close-up',7,14,3.5],['Square leg',38,8,9],['Toss at the pitch',-5,-4,4],['Slip cordon',-6,26,4],['Long-off boundary',-34,-50,6],['High overhead',0,0,36],['Service position',-52,-30,3]];
+let S={b:STAD[1].b,A:anch(STAD[1].q),c:{...DEF},st:1,from:[0,0,20],to:[0,-32,7],t:0,view:'wide'};
+let M,run=false,last=0,tour=-1,wait=0,dirty=true,cam={y:-.62,p:.42,d:300};
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+/* ---- static controls ---- */
+$('preset').innerHTML='<option value="">Custom position</option>'+SH.map((s,i)=>`<option value="${i}">${s[0]}</option>`).join('');
+$('pul').innerHTML=[0,1,2,3].map(i=>`<tr><th scope="row">W${i+1}</th>${[0,1,2].map(j=>`<td><input type="number" id="a${i}${j}" step="1" aria-label="Pulley ${i+1} ${'X Y height'.split(' ')[j]}"></td>`).join('')}</tr>`).join('');
+$('fields').innerHTML=FD.map(([k,l,a,b])=>`<label for="k_${k}">${l}${k==='prof'?'<select id="k_prof"><option value="smooth">Smooth (S-curve)</option><option value="trap">Trapezoidal</option></select>':`<input type="number" id="k_${k}" min="${a}" max="${b}" step="any">`}</label>`).join('');
+$('wins').innerHTML=[0,1,2,3].map(i=>`<div class="w"><header><svg viewBox="-34 -34 68 68" aria-hidden="true"><circle r="31" fill="#1d3355" stroke="${CO[i]}" stroke-width="4" stroke-dasharray="${DA[i]}"/><g id="dr${i}"><path d="M0-24V24M-24 0H24" stroke="#7f96b8" stroke-width="3"/><circle cy="-19" r="6" fill="${CO[i]}"/></g><circle r="6" fill="#0c1a30" stroke="#fff" stroke-width="2"/></svg><div><small>Winch W${i+1}, <span id="ds${i}"></span></small><div class="big" id="mt${i}"></div><small>motor turns of <span id="mf${i}"></span></small></div></header><dl>${[['ang','Motor angle'],['du','Drum turns'],['L','Cable length'],['dL','Length change'],['n','Motor speed'],['T','Tension'],['q','Motor torque'],['pw','Motor power'],['sg','Sag, stretch']].map(([k,l])=>`<dt>${l}</dt><dd id="${k}${i}"></dd>`).join('')}</dl></div>`).join('');
+
+const lim=()=>{const X=S.A.map(a=>a[0]),Y=S.A.map(a=>a[1]);return{x:[Math.max(X[0],X[3])+8,Math.min(X[1],X[2])-8],y:[Math.max(Y[0],Y[1])+8,Math.min(Y[2],Y[3])-8],z:[2,Math.min(...S.A.map(a=>a[2]))-5]}};
+function fill(){const l=lim();['x','y','z'].forEach((k,i)=>{for(const p of['r','t']){const e=$(p+k);e.min=l[k][0];e.max=l[k][1];if(document.activeElement!==e||p==='r')e.value=+S.to[i].toFixed(1)}});
+  S.A.forEach((a,i)=>a.forEach((v,j)=>{const e=$(`a${i}${j}`);if(document.activeElement!==e)e.value=v}));
+  for(const[k]of FD){const e=$('k_'+k);if(document.activeElement!==e)e.value=S.c[k]}$('stad').value=S.st;
+  $('preset').value=SH.findIndex(s=>s[1]===S.to[0]&&s[2]===S.to[1]&&s[3]===S.to[2]);if($('preset').selectedIndex<0)$('preset').value=''}
+let bad='';
+function check(){const l=lim(),[x,y,z]=S.to,o=(v,r)=>!(v>=r[0]&&v<=r[1]);
+  if(o(x,l.x)||o(y,l.y))return'Target is outside the area between the four pulleys.';if(o(z,l.z))return`Height must be between ${l.z[0]} and ${f(l.z[1],0)} m.`;
+  if(M.cam<2&&M.S>0)return'The path comes within 2 m of the ground or the stands. Raise the target.';
+  if(M.pts.some(p=>p.state==='slack'))return'A cable goes slack on this move. Lower the acceleration or move away from the edge.';return''}
+function warn(){const mt=Math.max(...M.pts.flatMap(p=>p.T)),mr=Math.max(...M.pts.flatMap(p=>p.rpm.map(Math.abs)));
+  if(mt>S.c.tmax)return`Peak tension ${f(mt,0)} N is over the working limit.`;if(mr>S.c.nmax)return`Peak motor speed ${f(mr,0)} rpm is over the limit.`;if(M.clr<1)return`A cable passes ${M.clr<0?'through':'within 1 m of'} the stands.`;if(M.pts.some(p=>p.state==='low'))return'One cable falls below the minimum tension on this move.';return''}
+function replan(keep){M=plan(S.A,S.from,S.to,S.c,S.b);if(!keep)S.t=0;S.t=Math.min(S.t,M.T);bad=check();const w=bad||warn();$('msg').className=w?'bad':'';
+  $('msg').textContent=w||(M.S<.01?'The camera is at this position. Choose another target.':`Path ${f(M.S,1)} m in ${f(M.T,1)} s, peak speed ${f(M.vp,1)} m/s.`);if(bad)run=false;drawMap();charts();fill();example();save();dirty=true;ui()}
+function save(){try{localStorage.setItem('spidercam_v1',JSON.stringify({b:S.b,A:S.A,c:S.c,st:S.st}))}catch(e){}}
+const now=()=>M.at(S.t);
+function freeze(){S.from=now().P;S.t=0;run=false}
+function target(p,keepTour){if(!keepTour)tour=-1;freeze();S.to=p.map(v=>Number.isFinite(v)?v:0);replan()}
+function go(){if(bad)return;if(S.t>=M.T&&M.T>0){S.from=S.to.slice();S.t=0;replan()}if(M.S<.01)return;run=true;last=0;ui();dirty=true}
+function ui(){$('go').textContent=!run&&S.t>0&&S.t<M.T?'Resume':'Move camera';$('go').disabled=run||!!bad||M.S<.01||S.t>=M.T;$('pause').disabled=!run&&tour<0;$('tour').setAttribute('aria-pressed',tour>=0)}
+function pause(){run=false;tour=-1;ui()}
+function nextTour(){const s=SH[tour%SH.length];target([s[1],s[2],s[3]],true);if(M.S<.01){tour++;return nextTour()}bad?tour=-1:go();ui()}
+
+/* ---- plan view ---- */
+const NS=(a,b)=>a.map((v,i)=>v+(b[i]-v)*.5);let mb;
+function drawMap(){const xs=S.A.map(a=>a[0]),ys=S.A.map(a=>a[1]);mb=[Math.min(...xs)-14,-Math.max(...ys)-14,Math.max(...xs)+14,-Math.min(...ys)+14];const l=lim();
+  $('map').setAttribute('viewBox',`${mb[0]} ${mb[1]} ${mb[2]-mb[0]} ${mb[3]-mb[1]}`);
+  $('map').innerHTML=`<ellipse rx="${S.b[0]*1.6}" ry="${S.b[1]*1.6}" fill="light-dark(#c3cddb,#2a3a55)"/><ellipse rx="${S.b[0]*1.1}" ry="${S.b[1]*1.1}" fill="#3f8f4f"/><ellipse rx="${S.b[0]}" ry="${S.b[1]}" fill="none" stroke="#fff" stroke-width="1"/><rect x="-1.5" y="-10" width="3" height="20" fill="#e9d3a1"/><rect x="${l.x[0]}" y="${-l.y[1]}" width="${l.x[1]-l.x[0]}" height="${l.y[1]-l.y[0]}" fill="none" stroke="var(--ink)" stroke-dasharray="4 4" stroke-width=".8"/>
+  <g id="mc"></g><path d="M${S.from[0]} ${-S.from[1]}L${S.to[0]} ${-S.to[1]}" stroke="#fff" stroke-width="1.6" stroke-dasharray="4 3"/><circle cx="${S.to[0]}" cy="${-S.to[1]}" r="6" fill="none" stroke="#fff" stroke-width="2.4"/><circle cx="${S.to[0]}" cy="${-S.to[1]}" r="1.8" fill="#fff"/><circle id="mp" r="5" fill="#0c1a30" stroke="#fff" stroke-width="2"/>`+S.A.map((a,i)=>`<circle cx="${a[0]}" cy="${-a[1]}" r="10" fill="#0c1a30" stroke="${CO[i]}" stroke-width="1.6"/><text x="${a[0]}" y="${-a[1]+3.6}" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">W${i+1}</text>`).join('')}
+function mapPick(e){const m=$('map').getScreenCTM().inverse(),p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m),l=lim(),k=(v,r)=>Math.round(Math.min(r[1],Math.max(r[0],v))*2)/2;target([k(p.x,l.x),k(-p.y,l.y),S.to[2]])}
+$('map').onpointerdown=e=>{$('map').setPointerCapture(e.pointerId);mapPick(e)};$('map').onpointermove=e=>{if(e.buttons)mapPick(e)};
+
+/* ---- charts ---- */
+let cg=[];
+function charts(){['dL','rpm','T'].forEach((k,n)=>{const el=$('c'+n),W=el.clientWidth||400,H=220,l=52,r=36,t=12,b=26;el.setAttribute('viewBox',`0 0 ${W} ${H}`);let v=M.pts.flatMap(p=>p[k]),lo=Math.min(0,...v),hi=Math.max(0,...v);if(hi-lo<1e-6)hi=lo+1;const raw=(hi-lo)/4,e=10**Math.floor(Math.log10(raw)),st=[1,2,5,10].find(q=>q*e>=raw)*e;lo=Math.floor(lo/st)*st;hi=Math.ceil(hi/st)*st;
+  const X=q=>l+(W-l-r)*(M.T?q/M.T:0),Y=q=>t+(H-t-b)*(hi-q)/(hi-lo);let g='';for(let q=lo;q<=hi+st/9;q+=st)g+=`<path d="M${l} ${Y(q)}H${W-r}" stroke="${Math.abs(q)<st/9?'#9db0cc':'#2c4266'}"/><text x="${l-6}" y="${Y(q)+4}" text-anchor="end">${f(q,st<1?1:0)}</text>`;
+  for(let i=0;i<=4;i++)g+=`<text x="${X(M.T*i/4)}" y="${H-6}" text-anchor="middle">${f(M.T*i/4,1)}${i===4?' s':''}</text>`;
+  if(M.T)for(let i=0;i<4;i++)g+=`<path fill="none" stroke="${CO[i]}" stroke-width="2.6" stroke-dasharray="${DA[i]}" d="M${M.pts.map(p=>X(p.t).toFixed(1)+' '+Y(p[k][i]).toFixed(1)).join('L')}"/>`;
+  // label at the sample where lines are furthest apart is confusing, so labels sit at the widest-spread time
+  if(M.T){let best=0,bi=0;M.pts.forEach((p,i)=>{const s=Math.max(...p[k])-Math.min(...p[k]);if(i>20&&i<180&&s>best){best=s;bi=i}});const p=M.pts[bi||100],o=[0,1,2,3].sort((a,z)=>p[k][z]-p[k][a]),gr=[];o.forEach(i=>{const y=Y(p[k][i]),c=gr[gr.length-1];c&&y-c.y<15?c.n.push(i+1):gr.push({y,n:[i+1]})});gr.forEach(c=>g+=`<text x="${X(p.t)+5}" y="${Math.max(t+10,c.y-6)}" style="font-weight:700;fill:#fff;stroke:#0c1a30;stroke-width:4;paint-order:stroke">W${c.n.join(', W')}</text>`)}
+  el.innerHTML=`<g font-size="13" fill="#c3d1e6">${g}<path id="cu${n}" stroke="#fff" stroke-width="1.5" d="M0 ${t}V${H-b}"/></g>`;cg[n]=X})}
+const ro=new ResizeObserver(()=>{if(M){charts();dirty=true}});ro.observe($('charts'));
+
+/* ---- readouts ---- */
+function read(p){const E=M.pts[M.pts.length-1];for(let i=0;i<4;i++){const s=(k,v)=>$(k+i).textContent=v;s('mt',sg(p.motor[i],2));s('mf',sg(E.motor[i],2));s('ds',Math.abs(p.rate[i])<.01?'holding':p.rate[i]>0?'paying out':'reeling in');s('ang',sg(p.motor[i]*360,0)+'°');s('du',sg(p.drum[i],2));s('L',f(p.L[i])+' m');s('dL',sg(p.dL[i],2)+' m');s('n',sg(p.rpm[i],0)+' rpm');s('T',f(p.T[i],0)+' N');s('q',f(p.torque[i],1)+' N·m');s('pw',f(Math.abs(p.rpm[i])*2*Math.PI/60*p.torque[i]/1000,2)+' kW');s('sg',f(p.sag[i],1)+' m, '+f(p.stretch[i]*1000,0)+' mm');$('dr'+i).setAttribute('transform',`rotate(${(p.drum[i]*360)%360})`)}
+  $('hud').innerHTML=`<b>X ${f(p.P[0],1)} &nbsp;Y ${f(p.P[1],1)} &nbsp;Z ${f(p.P[2],1)} m</b><br>${f(p.v,1)} m/s, ${f(S.t,1)} of ${f(M.T,1)} s`;
+  $('mp').setAttribute('cx',p.P[0]);$('mp').setAttribute('cy',-p.P[1]);$('mc').innerHTML=S.A.map((a,i)=>`<path d="M${a[0]} ${-a[1]}L${p.P[0]} ${-p.P[1]}" stroke="${CO[i]}" stroke-width="1.4"/>`).join('');cg.forEach((X,n)=>{const c=$('cu'+n);c&&c.setAttribute('transform',`translate(${X(S.t)})`)})}
+function example(){const a=M.pts[0],z=M.pts[M.pts.length-1],R=(l,k)=>`<tr><td>${l}</td>${[0,1,2,3].map(i=>`<td>${k(i)}</td>`).join('')}</tr>`,q=S.A[0],P=v=>`(${v.map(x=>f(x,1)).join(', ')})`;
+  $('exb').innerHTML=`<p>The camera moves from ${P(M.P0)} to ${P(M.P1)} m, a path of ${f(M.S)} m taking ${f(M.T)} s.</p><p>For W1, with its pulley at ${P(q)}:</p><div class="eq">L<sub>start</sub> = √[(${f(M.P0[0]-q[0],1)})² + (${f(M.P0[1]-q[1],1)})² + (${f(M.P0[2]-q[2],1)})²] = ${f(a.L[0],3)} <u>m</u></div><div class="eq">L<sub>target</sub> = √[(${f(M.P1[0]-q[0],1)})² + (${f(M.P1[1]-q[1],1)})² + (${f(M.P1[2]-q[2],1)})²] = ${f(z.L[0],3)} <u>m</u></div><div class="eq">s = √[(π × ${f((S.c.D+S.c.d)/1000,4)})² + ${f(S.c.p/1000,4)}²] = ${f(M.s,4)} <u>m per turn</u></div><div class="eq">N<sub>motor</sub> = ${f(S.c.G,2)} × (${f(z.dL[0],3)}) / ${f(M.s,4)} = ${sg(z.motor[0],2)} <u>turns</u></div><div class="scroll"><table><thead><tr><th>Result</th><th>W1</th><th>W2</th><th>W3</th><th>W4</th></tr></thead><tbody>${R('Start length, m',i=>f(a.L[i],2))+R('End length, m',i=>f(z.L[i],2))+R('Change, m',i=>sg(z.dL[i],2))+R('Drum turns',i=>sg(z.drum[i],2))+R('Motor turns',i=>sg(z.motor[i],2))+R('Peak speed, rpm',i=>f(Math.max(...M.pts.map(p=>Math.abs(p.rpm[i]))),0))+R('Peak tension, N',i=>f(Math.max(...M.pts.map(p=>p.T[i])),0))}</tbody></table></div>`;
+  const back=locate(S.A,z.motor.map((n,i)=>M.L0[i]+n/S.c.G*M.s));$('fk').textContent=`For the current move, solving back from the four motor turns gives (${back.map(v=>f(v,3)).join(', ')}) m, against a target of (${S.to.map(v=>f(v,3)).join(', ')}) m.`}
+
+/* ---- 3D view: small software projection, no library ---- */
+const cv=$('scene'),g=cv.getContext('2d');let W,H,eye,R3,U3,F3,fo;
+function look(e,t){eye=e;let d=sub(t,e);const l=len(d);F3=d.map(v=>v/l);let r=cross(F3,[0,0,1]);const n=len(r);r=n<1e-4?[1,0,0]:r.map(v=>v/n);R3=r;U3=cross(R3,F3)}
+const V=p=>{const d=sub(p,eye);return[dot(d,R3),dot(d,U3),dot(d,F3)]},scr=v=>[W/2+fo*v[0]/v[2],H/2-fo*v[1]/v[2]];
+function clip(pts,closed){const v=pts.map(V),o=[],n=v.length;for(let i=0;i<n;i++){const a=v[i],b=v[(i+1)%n];if(a[2]>=.3)o.push(a);if((closed||i<n-1)&&(a[2]>=.3)!==(b[2]>=.3)){const k=(.3-a[2])/(b[2]-a[2]);o.push([a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,.3])}}return o.map(scr)}
+function poly(pts,fill,stroke,w=1,closed=true,dash=[]){const s=clip(pts,closed);if(s.length<2)return;g.beginPath();s.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));if(closed)g.closePath();if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.setLineDash(dash);g.strokeStyle=stroke;g.lineWidth=w;g.stroke();g.setLineDash([])}}
+const ell=(a,b,z=0,n=72)=>Array.from({length:n},(_,i)=>[a*Math.cos(i/n*2*Math.PI),b*Math.sin(i/n*2*Math.PI),z]);
+const ring=(()=>{const o=[];for(let i=0;i<=20;i++){const q=Math.PI*i/20;o.push([27.43*Math.cos(q),10.06+27.43*Math.sin(q),0])}for(let i=0;i<=20;i++){const q=Math.PI+Math.PI*i/20;o.push([27.43*Math.cos(q),-10.06+27.43*Math.sin(q),0])}return o})();
+const MEN=[[0,-14,1],[-1,9,0],[1,-9,0],[0,20,1],[-4,21,1],[-24,12,1],[22,4,1],[-22,-14,1],[20,-18,1],[-46,20,1],[48,28,1],[30,-52,1],[-28,-54,1],[-1,-13,2],[14,10,2]];
+function tag(p,s,c){const v=V(p);if(v[2]<1)return;const q=scr(v);g.font='700 14px Barlow,system-ui,sans-serif';const w=g.measureText(s).width+12;g.fillStyle='#0c1a30';g.fillRect(q[0]-w/2,q[1]-28,w,21);g.strokeStyle=c;g.lineWidth=2;g.strokeRect(q[0]-w/2,q[1]-28,w,21);g.fillStyle='#fff';g.textAlign='center';g.fillText(s,q[0],q[1]-12.5)}
+function scene(p){const dpr=Math.min(2,devicePixelRatio||1),r=cv.getBoundingClientRect();W=r.width;H=r.height;if(!W)return;if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}g.setTransform(dpr,0,0,dpr,0,0);
+  const pov=S.view==='pov',P=p.P;
+  if(pov){fo=Math.min(W,H)*1.05;const near=Math.hypot(P[0],P[1])<1;look(P,near?[P[0],P[1]+.8,0]:[0,0,1])}
+  else{fo=Math.min(W*.86,H*1.35);const c=[0,0,S.view==='top'?0:14],k=S.A[0][2]/50*Math.max(1,S.b[1]/75);look([c[0]+cam.d*k*Math.cos(cam.p)*Math.sin(cam.y),c[1]-cam.d*k*Math.cos(cam.p)*Math.cos(cam.y),c[2]+cam.d*k*Math.sin(cam.p)],c)}
+  const hz=Math.max(-H,Math.min(2*H,H/2+fo*Math.tan(Math.asin(Math.max(-.99,Math.min(.99,F3[2]))))));
+  const sk=g.createLinearGradient(0,hz-H*.8,0,hz);sk.addColorStop(0,'#17396b');sk.addColorStop(1,'#9cc3e6');g.fillStyle=sk;g.fillRect(0,0,W,H);g.fillStyle='#5d6f86';g.fillRect(0,hz,W,3*H);
+  const[a,b]=S.b;poly(ell(a*1.75,b*1.75),'#77889e');poly(ell(a*1.12,b*1.12),'#357d45');
+  for(let i=0;i<14;i++){const x0=-a*1.1+i*a*2.2/14,x1=x0+a*2.2/14;if(i%2)continue;const h=x=>b*1.1*Math.sqrt(Math.max(0,1-(x/(a*1.1))**2)),o=[];for(let j=0;j<=6;j++){const x=x0+(x1-x0)*j/6;o.push([x,h(x),0])}for(let j=6;j>=0;j--){const x=x0+(x1-x0)*j/6;o.push([x,-h(x),0])}poly(o,'#429554')}
+  poly(ell(a,b),null,'#fff',2.5);poly(ring,null,'#ffffffb0',1.2);poly([[-1.52,-11.3,0],[1.52,-11.3,0],[1.52,11.3,0],[-1.52,11.3,0]],'#e8d2a0');
+  for(const s of[-1,1]){poly([[-1.83,s*8.84,0],[1.83,s*8.84,0]],null,'#fff',1.4,false);for(const x of[-.11,0,.11])poly([[x,s*10.06,0],[x,s*10.06,.71]],null,'#1b1f2a',1.6,false)}
+  // stands, far to near; near stands facing away are drawn faintly so the field stays visible
+  const n=48,Q=[];for(let i=0;i<n;i++){const q0=i/n*2*Math.PI,q1=(i+.93)/n*2*Math.PI,at=(q,e,h)=>[a*e*Math.cos(q),b*e*Math.sin(q),h];for(let k=0;k<3;k++){const e0=1.12+k*.1667,e1=e0+.15,h0=2+k*8.67,h1=h0+7.8,m=(q0+q1)/2,cp=at(m,e0,h0);Q.push({z:dot(sub(cp,eye),F3),in:dot(sub(eye,cp),[-Math.cos(m)*.5,-Math.sin(m)*.5,.8])>0&&dot([Math.cos(m),Math.sin(m),0],F3)>-.25,o:[at(q0,e0,h0),at(q1,e0,h0),at(q1,e1,h1),at(q0,e1,h1)],k,i})}}
+  Q.sort((x,y)=>y.z-x.z);const col=[['#2f6fd0','#2863bd'],['#e9eef6','#d8e0ec'],['#2f6fd0','#2863bd']];
+  const flat=S.view==='top'&&cam.p>1.2;Q.forEach(q=>q.in||pov||flat?poly(q.o,col[q.k][q.i%2]):poly(q.o,'#dfe8f422','#e9f0fa40',1));
+  // people for scale
+  MEN.map(m=>({m,z:V([m[0],m[1],0])[2]})).sort((x,y)=>y.z-x.z).forEach(({m})=>{const u=V([m[0],m[1],0]),t=V([m[0],m[1],1.8]);if(u[2]<1||t[2]<1)return;const s=scr(u),e=scr(t),h=Math.max(3.5,s[1]-e[1]),w=h*.28;g.fillStyle='#0d2a1660';g.beginPath();g.ellipse(s[0],s[1],w,w*.4,0,0,7);g.fill();g.fillStyle=['#ffe84a','#123a86','#111722'][m[2]];g.fillRect(s[0]-w/2,s[1]-h*.82,w,h*.45);g.fillStyle=m[2]===2?'#fff':['#ffe84a','#123a86'][m[2]];g.fillRect(s[0]-w/2,s[1]-h*.4,w,h*.4);g.fillStyle='#c98f66';g.beginPath();g.arc(s[0],s[1]-h*.9,Math.max(1,h*.11),0,7);g.fill()});
+  // masts, winches
+  S.A.forEach((q,i)=>{const d=.9;poly([[q[0],q[1],0],[q[0],q[1],q[2]]],null,'#0c1a30',5,false);poly([[q[0],q[1],0],[q[0],q[1],q[2]]],null,'#dbe4f0',2.5,false);const t=[-q[1],q[0],0],l=len(t)/6||1,ux=t[0]/l,uy=t[1]/l;poly([[q[0]-ux,q[1]-uy,q[2]+1],[q[0]+ux,q[1]+uy,q[2]+1],[q[0]+ux,q[1]+uy,q[2]+8],[q[0]-ux,q[1]-uy,q[2]+8]],'#fffbe0','#0c1a30',1.5)});
+  if(!pov){poly([S.from,S.to],null,'#0c1a30',4,false);poly([S.from,S.to],null,'#fff',2,false,[7,6]);poly(ell(3.5,3.5,0,24).map(q=>[q[0]+S.to[0],q[1]+S.to[1],S.to[2]]),null,'#fff',2.5);
+    poly(ell(2.4,2.4,0,20).map(q=>[q[0]+P[0],q[1]+P[1],0]),'#0b2a1590');poly([P,[P[0],P[1],0]],null,'#ffffffc0',1.4,false,[3,4]);
+    S.A.forEach((q,i)=>{const o=[];for(let k=0;k<=16;k++){const e=k/16;o.push([0,1,2].map(j=>q[j]+(P[j]-q[j])*e-(j===2?4*e*(1-e)*Math.min(20,p.sag[i]):0)))}poly(o,null,'#0c1a30',5,false);poly(o,null,CO[i],2.6,false,DA[i]?DA[i].split(' ').map(Number):[])});
+    const v=V(P);if(v[2]>1){const[x,y]=scr(v),s=Math.max(9,fo*1.1/v[2]);g.fillStyle='#0c1a30';g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.moveTo(x-s*1.2,y-s*.5);g.lineTo(x+s*1.2,y-s*.5);g.lineTo(x+s*.6,y+s*.4);g.lineTo(x-s*.6,y+s*.4);g.closePath();g.fill();g.stroke();g.beginPath();g.arc(x,y+s*.8,s*.62,0,7);g.fill();g.stroke();g.fillStyle='#62cbff';g.beginPath();g.arc(x,y+s*.85,s*.27,0,7);g.fill()}}
+  S.A.forEach((q,i)=>tag([q[0],q[1],q[2]+8],'W'+(i+1),CO[i]))}
+
+function setView(v){S.view=v;const k={wide:[-.62,.42,300],top:[0,1.565,410],side:[-Math.PI/2,.06,340]}[v];if(k)[cam.y,cam.p,cam.d]=k;document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));dirty=true}
+document.querySelectorAll('#views button').forEach(b=>b.onclick=()=>setView(b.dataset.v));
+const pt=new Map;let pin=0;
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pt.set(e.pointerId,[e.clientX,e.clientY]);pin=0};
+cv.onpointermove=e=>{const o=pt.get(e.pointerId);if(!o||S.view==='pov')return;pt.set(e.pointerId,[e.clientX,e.clientY]);if(pt.size===1){cam.y-=(e.clientX-o[0])*.006;cam.p=Math.min(1.565,Math.max(.03,cam.p+(e.clientY-o[1])*.005))}else{const[a,b]=[...pt.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pin)zoom(pin/d);pin=d}dirty=true};
+cv.onpointerup=cv.onpointercancel=e=>{pt.delete(e.pointerId);pin=0};
+const zoom=k=>{cam.d=Math.min(520,Math.max(60,cam.d*k));dirty=true};cv.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.001))},{passive:false});
+new ResizeObserver(()=>dirty=true).observe($('stage'));
+
+/* ---- events ---- */
+$('preset').onchange=e=>{const s=SH[e.target.value];if(e.target.value!==''&&s)target([s[1],s[2],s[3]])};
+['x','y','z'].forEach((k,i)=>{for(const p of['r','t'])$(p+k).oninput=e=>{if(e.target.value==='')return;const q=S.to.slice();q[i]=+e.target.value;target(q)}});
+S.A.forEach((_,i)=>[0,1,2].forEach(j=>$(`a${i}${j}`).onchange=e=>{let v=+e.target.value;const sx=[-1,1,1,-1][i],sy=[-1,-1,1,1][i];v=j===2?Math.min(120,Math.max(12,v||50)):(j?sy:sx)*Math.min(200,Math.max(30,Math.abs(v)||100));freeze();S.A[i][j]=v;e.target.value=v;replan()}));
+for(const[k,,a,b]of FD)$('k_'+k).onchange=e=>{if(k==='prof')S.c.prof=e.target.value;else{const v=+e.target.value;S.c[k]=Number.isFinite(v)&&e.target.value!==''?Math.min(b,Math.max(a,v)):DEF[k];e.target.value=S.c[k]}freeze();replan()};
+$('stad').onchange=e=>{S.st=+e.target.value;S.b=STAD[S.st].b;S.A=anch(STAD[S.st].q);S.from=[0,0,20];S.t=0;run=false;tour=-1;replan()};
+$('reset').onclick=()=>{S={...S,b:STAD[1].b,A:anch(STAD[1].q),c:{...DEF},st:1,from:[0,0,20],to:[0,-32,7],t:0};pause();replan()};
+$('go').onclick=go;$('pause').onclick=pause;$('tour').onclick=()=>{if(tour>=0)return pause();tour=0;nextTour()};
+$('copy').onclick=async()=>{const h=['t_s','x_m','y_m','z_m','speed_mps',...['L_m','motor_turns','motor_rpm','tension_N'].flatMap(k=>[1,2,3,4].map(i=>k+'_W'+i))],t=[h.join(','),...M.pts.map(p=>[p.t,...p.P,p.v,...p.L,...p.motor,...p.rpm,...p.T].map(v=>+v.toFixed(4)).join(','))].join('\n');try{await navigator.clipboard.writeText(t);$('copied').textContent=`Copied ${M.pts.length} rows. Paste into Excel.`}catch(e){$('copied').textContent='The browser blocked copying.'}};
+function tab(h){$('help').hidden=!h;$('sim').hidden=h;$('tabHelp').setAttribute('aria-pressed',h);$('tabSim').setAttribute('aria-pressed',!h);scrollTo(0,0);if(!h&&M){charts();dirty=true}}
+const route=()=>tab(location.hash==='#help');addEventListener('hashchange',route);$('tabHelp').onclick=()=>{location.hash='help';tab(true)};$('tabSim').onclick=()=>{location.hash='simulator';tab(false)};
+const full=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch(e){$('full').textContent='Full screen not allowed here'}};$('full').onclick=full;
+document.addEventListener('fullscreenchange',()=>$('full').textContent=document.fullscreenElement?'Exit full screen':'Full screen');
+addEventListener('keydown',e=>{if(/INPUT|SELECT/.test(e.target.tagName)&&e.target.type!=='range'||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();if(k==='p')go();else if(k==='x')pause();else if(k==='t')$('tour').click();else if(k==='f')full();else if(k==='h')($('help').hidden?$('tabHelp'):$('tabSim')).click();else if('1234'.includes(k))setView(['wide','top','side','pov'][k-1])});
+
+/* ---- loop ---- */
+function tick(ts){if(run){const dt=last?Math.min(.1,(ts-last)/1000):0;last=ts;S.t+=dt*+$('rate').value;dirty=true;if(S.t>=M.T){S.t=M.T;run=false;wait=ts+1200;ui()}}else if(tour>=0&&ts>wait){tour++;nextTour()}
+  if(dirty&&!$('sim').hidden){dirty=false;const p=now();read(p);scene(p)}requestAnimationFrame(tick)}
+function start(d){let o={};try{o=JSON.parse(localStorage.getItem('spidercam_v1'))||{}}catch(e){}
+  const ok=q=>q&&Array.isArray(q.A)&&q.A.length===4&&q.A.flat().every(Number.isFinite)&&q.c;for(const q of[o,d])if(ok(q))S={...S,...q,c:{...DEF,...q.c}};
+  const v=S.view;replan(true);setView(v);route();if(!(d&&d.A)&&!calm)setTimeout(()=>{if(S.t===0&&!run)go()},900);requestAnimationFrame(tick)}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({...S}));hot?.ready?hot.ready(start):start(hot?.data??{});
+}
+</script></body></html>

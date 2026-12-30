@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<!--
+TOOL:    bolt-nut-library.html — Bolt & Nut Library: fasteners, threads, grades, load capacity, tightening, cost and standards
+FAMILY:  ENGINEERING
+VERSION: 1.0.0
+DATE:    2026-12-29
+CHAT:    Create a bolt, nut library interactive HTML for GitHub
+CHANGES: 1.0.0 — first release: drawn library of bolts, nuts and washers with IS / ISO / DIN / ASME numbers; nomenclature drawing and designation builder; threads (forms, lead animation, 6g/6H limits, identifier, engagement); grades and materials; strength calculator (ISO 898-1, IS 800); tightening torque, animated tightening and joint diagram; cost estimator and cheapest-grade finder; standards map; failures and locking; size table; quiz
+STATUS:  public
+-->
+<html lang="en">
+<head>
+<script src="/assets/js/site-theme.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bolt & Nut Library</title>
+<meta name="description" content="Interactive library of bolts, nuts and washers: scale drawings, nomenclature, metric and inch threads, 6g/6H limits, thread identification, property classes 4.6 to 12.9 and stainless, load capacity, tightening torque, joint diagram, cost in rupees, and IS, ISO, DIN and ASME standards.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* IDEA: a fastener store's drawer cabinet. One bolt is picked in the bar at the top and carried through every chapter.
+   COLOUR: steel drawings on white, navy blue for selection, amber for load. No red/green pairs; every state is also written in words. */
+:root{--bg:#fff;--pan:#eef2f6;--ink:#111820;--mut:#414c5a;--line:#c9d2dc;--pr:#174a85;--on:#fff;--ac:#b45f00;--acf:#f0a02e;--soft:#dbe7f4;--hat:#8a97a6;color-scheme:light}
+:root[data-theme=dark]{--bg:#10151b;--pan:#1a222b;--ink:#eef2f6;--mut:#bcc7d3;--line:#354250;--pr:#8fc1f7;--on:#0c1722;--ac:#ffb54d;--acf:#ffb54d;--soft:#21374f;--hat:#74849a;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:130px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Semi Condensed",Barlow,system-ui,sans-serif;font-weight:700;line-height:1.15;margin:0;text-wrap:balance}
+h2{font-size:30px;margin-bottom:6px}h3{font-size:21px;margin:34px 0 10px}
+p{margin:0 0 12px;max-width:76ch}.lead{font-size:18px;color:var(--mut);margin-bottom:20px}.small{font-size:14px;color:var(--mut)}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acf);outline-offset:2px}
+a{color:var(--pr)}
+.top{position:sticky;top:0;z-index:9;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:8px;padding:9px max(1.5vw,14px)}
+.bar h1{font-size:23px;margin-right:auto;white-space:nowrap}
+.btn{min-height:40px;padding:5px 13px;border:1px solid var(--line);background:var(--pan);border-radius:6px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--pr)}.btn.on,.btn.pri{background:var(--pr);color:var(--on);border-color:var(--pr)}
+kbd{font:600 12px Barlow,sans-serif;border:1px solid currentColor;border-radius:3px;padding:0 4px;margin-left:6px;opacity:.8}
+.pick{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:7px max(1.5vw,14px);background:var(--soft)}
+.pick b{font-family:"Barlow Semi Condensed",sans-serif;font-size:17px}
+.pick label,.ctl label{display:flex;align-items:center;gap:6px;font-size:15px}
+select,input[type=number],input[type=search]{min-height:38px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:4px 8px}
+input[type=range]{accent-color:var(--pr);width:170px;height:28px}
+#pickOut{margin-left:auto;font-weight:600;font-size:15px}
+.shell{display:grid;grid-template-columns:225px minmax(0,1fr)}
+body.nonav .shell{grid-template-columns:minmax(0,1fr)}body.nonav #side{display:none}
+#side{background:var(--pan);border-right:1px solid var(--line);padding:12px 8px}
+#side ol{list-style:none;margin:0;padding:0;position:sticky;top:122px}
+#side a{display:block;padding:9px 12px;border-radius:6px;color:var(--ink);text-decoration:none;font-weight:500}
+#side a:hover{background:var(--bg)}#side a.on{background:var(--pr);color:var(--on)}
+main{padding:24px max(2vw,16px) 90px}
+section{display:none}section.on{display:block}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 14px}
+.two{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(290px,1fr);gap:26px;align-items:start}
+.half{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px;align-items:start}
+.fig{background:var(--pan);border-radius:8px;padding:10px;overflow:hidden}.fig svg{display:block;width:100%}
+svg text{font-family:Barlow,sans-serif;fill:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:12px}
+.card{display:flex;flex-direction:column;text-align:left;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0;cursor:pointer;overflow:hidden}
+.card:hover{border-color:var(--pr)}.card svg{display:block;width:100%;height:118px;background:var(--pan);padding:10px}
+.card b{padding:9px 12px 0;font-size:17px;line-height:1.25}.card span{padding:2px 12px 11px;font-size:14px;color:var(--mut)}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;background:var(--pan);position:sticky;top:0}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.hi td{background:var(--soft);font-weight:600}
+dl.k{display:grid;grid-template-columns:1fr auto;margin:0;font-size:16px}
+dl.k dt,dl.k dd{margin:0;padding:7px 0;border-bottom:1px solid var(--line)}dl.k dd{font-weight:600;text-align:right;font-variant-numeric:tabular-nums;padding-left:14px}
+.parts{list-style:none;margin:0;padding:0}.parts button{display:grid;grid-template-columns:30px 1fr;gap:8px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:7px 4px;cursor:pointer}
+.parts i{font-style:normal;font-weight:600;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:2px solid var(--pr)}
+.parts button.on{background:var(--soft)}.parts button.on i{background:var(--pr);color:var(--on)}
+.parts small{display:none;color:var(--ink);font-size:15px}.parts button.on small{display:block}
+.desig{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.desig div{background:var(--pan);border-radius:6px;padding:8px 12px;flex:1 1 130px}.desig b{display:block;font:700 21px "Barlow Semi Condensed",sans-serif}.desig span{font-size:14px;color:var(--mut)}
+.note{background:var(--pan);border-radius:8px;padding:12px 15px;margin:16px 0;max-width:90ch}
+.msg{font-weight:600;border-radius:8px;padding:11px 15px;background:var(--soft);margin:12px 0}.msg.bad{background:var(--acf);color:#1c1100}
+dialog{border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:min(860px,94vw);max-height:90vh;padding:20px;overflow:auto}
+dialog::backdrop{background:rgba(8,14,22,.6)}dialog .fig svg{height:220px}
+.dh{display:flex;gap:10px;align-items:start;margin-bottom:12px}.dh h2{margin-right:auto}
+.q{border-bottom:1px solid var(--line);padding:14px 0}.q button{display:block;width:100%;max-width:70ch;text-align:left;margin:6px 0;white-space:normal}
+@media(max-width:900px){.two,.half{grid-template-columns:minmax(0,1fr)}.shell{grid-template-columns:minmax(0,1fr)}#side{border:0;padding:6px;overflow-x:auto}#side ol{display:flex;position:static}#side li{flex:none}#side a{padding:8px 11px}}
+@media(max-width:600px){html{scroll-padding-top:160px}.bar{padding:7px 10px;gap:6px}.bar h1{font-size:19px;white-space:normal}kbd,#bNav,#pickOut{display:none}.pick{padding:6px 10px;gap:6px}.pick b{display:none}.pick label{font-size:0;gap:0;flex:1}.pick select{width:100%;font-size:15px;padding:3px}h2{font-size:26px}.lead{font-size:16px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.card svg{height:92px;padding:7px}.card b{font-size:16px;padding:7px 9px 0}.card span{padding:2px 9px 9px}main{padding:16px 13px 90px}.pick label:nth-of-type(2){flex:1.55}.tw td:not(.n){min-width:140px}.tw td:first-child{min-width:96px}#fOut td,#cCal td,#gTab td:nth-child(6),#zTab td{min-width:0!important;white-space:nowrap}.btn{padding:5px 10px}}
+</style>
+<script type="module" src="/assets/js/site-progress.js"></script>
+</head>
+<body>
+<header class="top">
+ <div class="bar"><h1>Bolt &amp; Nut Library</h1>
+  <button class="btn" id="bNav">Chapters<kbd>M</kbd></button>
+  <button class="btn" id="themeBtn">Theme</button>
+  <button class="btn" id="bFs">Full screen<kbd>F</kbd></button></div>
+ <div class="pick"><b>Your bolt</b>
+  <label>Size <select id="pSize" aria-label="Thread size"></select></label>
+  <label>Pitch <select id="pFine" aria-label="Pitch"></select></label>
+  <label>Length <select id="pLen" aria-label="Length"></select></label>
+  <label>Class <select id="pCls" aria-label="Property class"></select></label>
+  <span id="pickOut"></span></div>
+</header>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+ <linearGradient id="met" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6f7c8a"/><stop offset=".28" stop-color="#eef2f5"/><stop offset=".55" stop-color="#b3bdc8"/><stop offset="1" stop-color="#566270"/></linearGradient>
+ <linearGradient id="thg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7c8997"/><stop offset=".3" stop-color="#dfe5ea"/><stop offset=".6" stop-color="#a3aebb"/><stop offset="1" stop-color="#5d6976"/></linearGradient>
+ <linearGradient id="fac" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9edf1"/><stop offset="1" stop-color="#a9b4c0"/></linearGradient>
+ <pattern id="h1" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V7" stroke="var(--hat)" stroke-width="1.6"/></pattern>
+ <pattern id="h2" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><path d="M0 0V7" stroke="var(--hat)" stroke-width="1.6"/></pattern>
+</defs></svg>
+<div class="shell"><nav id="side" aria-label="Chapters"><ol id="nav"></ol></nav><main id="main">
+
+<section id="s-library"><h2>Library</h2><p class="lead">Pick a fastener to see its drawing, where it is used, what to watch for and its standard numbers.</p>
+ <div class="ctl"><input type="search" id="lq" placeholder="Search name, use or standard" aria-label="Search the library" style="flex:1 1 220px;max-width:380px"><span id="lcat" class="ctl" style="margin:0;gap:6px"></span><span class="small" id="lcount" role="status"></span></div><div class="grid" id="lgrid"></div></section>
+
+<section id="s-anatomy"><h2>Nomenclature</h2><p class="lead">Your bolt in a joint, drawn to scale. Pick a part to see what it is called and why it matters.</p>
+ <div class="ctl"><button class="btn on" id="aParts">Part names</button><button class="btn" id="aDims">Dimensions</button></div>
+ <div class="two"><div class="fig" id="aFig"></div><div id="aSide"></div></div><h3>End views</h3><div class="half"><div><div class="fig" id="aHead"></div><p class="small">Bolt head: width across flats s and across corners e.</p></div><div><div class="fig" id="aNut"></div><p class="small">Nut: the same spanner size, with the thread inside.</p></div></div>
+ <h3>How to order it: the designation</h3><div class="ctl"><label>Product <select id="dProd"></select></label><label>Finish <select id="dFin"></select></label></div><div class="desig" id="dOut"></div><p id="dLine"></p></section>
+
+<section id="s-threads"><h2>Threads</h2><p class="lead">A screw thread is an inclined plane wrapped round a cylinder. One turn moves the nut by one lead.</p>
+ <h3 style="margin-top:0">Thread form</h3><div class="ctl" id="tForms"></div><div class="two"><div class="fig" id="tFig"></div><div id="tTxt"></div></div>
+ <h3>Turn and advance</h3><div class="ctl"><button class="btn pri" id="tPlay">Play<kbd>P</kbd></button><button class="btn" id="tStep">One turn<kbd>S</kbd></button><button class="btn" id="tStop">Pause<kbd>X</kbd></button><label>Starts <select id="tSt"><option>1<option>2<option>3</select></label><span id="tRead" class="small"></span></div><div class="fig" id="tAnim"></div>
+ <p class="small" style="margin-top:8px">Lead = pitch × number of starts. Multi-start threads (bottle caps, lead screws, valve stems) move fast but lose the self-locking that keeps a bolt tight.</p>
+ <div class="half"><div><h3>Limits for your thread, 6g bolt and 6H nut</h3><div class="tw" id="tTol"></div></div><div><h3>Coarse or fine?</h3><div class="tw" id="tCF"></div><p class="small" style="margin-top:8px">Use coarse unless there is a reason not to: it starts easily, tolerates damage and coating, and strips less in soft metal. Fine gives more stress area and finer adjustment, and resists loosening better.</p></div></div>
+ <h3>Identify an unknown thread</h3><p>Measure the outside diameter with a caliper and the pitch with a thread gauge. For a female thread, measure a bolt that fits.</p>
+ <div class="ctl"><label>Outside diameter, mm <input type="number" id="iD" value="12.6" step="0.01" min="1" style="width:95px"></label><label>Pitch <input type="number" id="iP" value="12" step="0.05" min="0.2" style="width:90px"></label><select id="iU" aria-label="Pitch unit"><option value="tpi">threads per inch<option value="mm">mm</select></div><div class="tw" id="iOut"></div>
+ <div class="half"><div><h3>How much thread must engage?</h3><div class="ctl"><label>Tapped material <select id="eMat"></select></label></div><div id="eOut"></div></div><div><h3>Threads do not share load equally</h3><div class="fig" id="tShare"></div><p class="small" style="margin-top:8px">Typical textbook share for a standard steel nut. The first engaged thread takes about a third, which is why most fatigue cracks start there and why a nut much longer than 1 d adds little.</p></div></div></section>
+
+<section id="s-grades"><h2>Grades and materials</h2><p class="lead">The number on the head is the strength. In class 8.8, the first 8 is the tensile strength (8 × 100 = 800 MPa) and .8 is the yield ratio (0.8 × 800 = 640 MPa).</p>
+ <div class="fig" id="gBars"></div><h3>Head marks</h3><div class="grid" id="gMarks"></div>
+ <h3>Property classes, metric</h3><div class="tw" id="gTab"></div><p class="small" style="margin-top:8px">A dash means the standard gives no value. Minimum values from ISO 898-1 (IS 1367 Part 3) for steel and ISO 3506-1 (IS 1367 Part 14) for stainless. ISO 3506 gives no proof stress, so the 0.2 % yield is used as the limit for stainless here.</p>
+ <h3>Other grades you will meet</h3><div class="tw" id="gOther"></div><h3>Coatings</h3><div class="tw" id="gCoat"></div>
+ <div class="note"><b>Hydrogen embrittlement.</b> Acid pickling and electroplating can put hydrogen into hard steel. The bolt then snaps hours or days after tightening, below its rated load. For 12.9, avoid electroplated zinc. For 10.9, ask for the plater's process control and baking record, or choose zinc flake.</div></section>
+
+<section id="s-strength"><h2>Load capacity</h2><p class="lead" id="kLead"></p>
+ <div class="two"><div><div class="fig" id="kBars"></div><h3>Check a bolt in a structure, IS 800 : 2007</h3><div class="ctl"><label>Tension per bolt, kN <input type="number" id="kT" value="15" min="0" step="1" style="width:90px"></label><label>Shear per bolt, kN <input type="number" id="kV" value="10" min="0" step="1" style="width:90px"></label><label>Shear plane <select id="kPl"><option value="t">through threads<option value="s">through plain shank</select></label><label>Shear planes <select id="kN"><option>1<option>2</select></label></div><div id="kChk"></div></div><div id="kOut"></div></div>
+ <div class="note">These are static values for the bolt alone. Check the plate for bearing and tear-out, the nut class, prying, and fatigue if the load varies. Use the standard itself for certified or safety-critical work.</div></section>
+
+<section id="s-joint"><h2>Tightening and the joint</h2><p class="lead">A bolt is a stiff spring. Torque is only an indirect way of stretching it: typically 85 to 90 % goes into friction and only the rest stretches the bolt.</p>
+ <div class="ctl"><label>Preload, % of proof <input type="range" id="jPct" min="30" max="95" value="75"><b id="jPctV"></b></label><label>Condition <select id="jMu"></select></label></div>
+ <div class="half"><div id="jOut"></div><div><div class="fig" id="jSplit"></div><p class="small" style="margin-top:8px">Where the spanner torque goes. Change the lubricant and see how the same torque would give a very different clamp force.</p></div></div>
+ <h3>Watch it being tightened</h3><div class="ctl"><button class="btn pri" id="jPlay">Play<kbd>P</kbd></button><button class="btn" id="jStep">Next stage<kbd>S</kbd></button><button class="btn" id="jStop">Pause<kbd>X</kbd></button><b id="jPhase"></b></div><div class="fig" id="jAnim"></div><p class="small" id="jPhTxt" style="margin-top:8px;min-height:3em"></p>
+ <h3>Joint diagram: what an outside load does</h3><div class="ctl"><label>Outside load on the bolt, kN <input type="range" id="jP" min="0" max="100" value="35"><b id="jPV"></b></label></div><div class="two"><div class="fig" id="jDia"></div><div id="jDOut"></div></div>
+ <h3>How well each method controls preload</h3><div class="tw"><table><tr><th>Method</th><th class="n">Typical scatter</th><th>Use it when</th></tr><tr><td>By feel</td><td class="n">± 35 %</td><td>Covers and brackets only</td></tr><tr><td>Torque wrench</td><td class="n">± 25 to 30 %</td><td>General machinery with a known lubricant</td></tr><tr><td>Torque plus angle</td><td class="n">± 15 %</td><td>Engines, repeat production</td></tr><tr><td>Load-indicating washer</td><td class="n">± 10 %</td><td>Structural steel</td></tr><tr><td>Hydraulic tensioner</td><td class="n">± 10 %</td><td>Large studs, flanges, turbines</td></tr><tr><td>Bolt stretch, measured</td><td class="n">± 3 to 5 %</td><td>Connecting rods, critical studs with both ends accessible</td></tr><tr><td>Strain-gauged bolt</td><td class="n">± 1 to 2 %</td><td>Test rigs and calibration of the other methods</td></tr></table></div></section>
+
+<section id="s-cost"><h2>Cost</h2><p class="lead">Fasteners are bought by the piece in small lots and by weight in bulk. This estimator works from the weight of your bolt and a rate you can change.</p>
+ <div class="ctl"><label>Price level <select id="cLvl"><option value="r">Retail, by the piece<option value="b">Bulk, by the kilogram</select></label><label>Rate, ₹/kg <input type="number" id="cRate" min="1" style="width:100px"></label><label>Quantity <input type="number" id="cQty" value="100" min="1" style="width:95px"></label><label><input type="checkbox" id="cSet" checked> with nut and 2 washers</label><label>GST, % <input type="number" id="cGst" value="18" min="0" style="width:75px"></label></div>
+ <div class="two"><div id="cOut"></div><div><h3 style="margin-top:0">What moves the price</h3><p>Small sizes cost more per kilogram because making and packing dominate. Stainless is several times the price of 8.8 steel. A non-stock length can cost more than going up one size. Test certificates, traceability and special coatings can exceed the metal cost on small lots.</p></div></div>
+ <h3>Which grade is cheapest for my load?</h3><div class="ctl"><label>Tension per bolt, kN <input type="number" id="fL" value="25" min="0.1" step="1" style="width:95px"></label><label>Safety factor on proof load <input type="number" id="fS" value="2" min="1" step="0.1" style="width:80px"></label><label>Grip, mm <input type="number" id="fG" value="40" min="3" style="width:85px"></label></div><div class="tw" id="fOut"></div><p id="fMsg" class="small" style="margin-top:8px"></p>
+ <h3>How close is the estimate?</h3><p>The retail rates were set from Indian prices published online in 2025 and 2026. The table shows those quotes beside this page's estimate. Listings vary widely, so get a current quotation before you buy.</p><div class="tw" id="cCal"></div><p class="small" style="margin-top:8px">Bulk rates follow marketplace listings of about ₹105 to 120 per kg for high-tensile and ₹250 to 450 per kg for SS 304. Rates for 4.6 to 6.8, 9.8, 10.9, 12.9 and B7 are scaled from 8.8 by assumption.</p></section>
+
+<section id="s-standards"><h2>Standards</h2><p class="lead">The same bolt has an Indian, an ISO, a German and an American number. IS 1364, IS 1367 and most newer IS fastener standards are identical to the ISO text.</p>
+ <h3 style="margin-top:0">System standards</h3><div class="tw" id="sSys"></div>
+ <div class="note"><b>The M10, M12, M14 and M22 trap.</b> Older DIN 931, 933 and 934 parts use 17, 19, 22 and 32 mm spanners. ISO and current IS parts use 16, 18, 21 and 34 mm. Threads are interchangeable; sockets and head bearing areas are not.</div>
+ <h3>Product numbers</h3><div class="ctl"><input type="search" id="sq" placeholder="Try 933, 4762 or IS 2269" aria-label="Search standards" style="width:min(340px,100%)"></div><div class="tw" id="sTab"></div><p class="small" style="margin-top:8px">A dash means no matching number is listed here. It does not prove that none exists. Many DIN numbers are withdrawn in favour of ISO but are still used in trade.</p></section>
+
+<section id="s-fail"><h2>Failures and locking</h2><p class="lead">Most bolts that break in service were too loose, not too weak.</p>
+ <div class="two"><div class="fig" id="xFig"></div><div id="xTxt"></div></div><h3>Reading the failure</h3><div class="tw" id="xTab"></div><h3>Stopping a nut from loosening</h3><p>Sideways slip at the joint face unwinds a nut. Enough preload to prevent slip is the first defence; a locking device is the second.</p><div class="tw" id="xLock"></div></section>
+
+<section id="s-sizes"><h2>Size table</h2><p class="lead">Standard metric sizes in mm. Your size is highlighted.</p><div class="ctl"><button class="btn" id="zCopy">Copy as CSV</button><span id="zMsg" class="small" role="status"></span></div><div class="tw" id="zTab"></div><p class="small" style="margin-top:8px">s, k: ISO 4014. m: ISO 4032 (thin: ISO 4035). Washer: ISO 7089. Clearance hole: ISO 273 medium. Tap drill is d − P, giving roughly 80 % thread depth.</p></section>
+
+<section id="s-quiz"><h2>Quiz</h2><p class="lead">Twelve questions. The reason appears after each answer.</p><p class="msg" id="qScore" role="status"></p><div id="qBox"></div><button class="btn" id="qReset" style="margin-top:14px">Start again</button></section>
+</main></div>
+<dialog id="dlg" aria-labelledby="dlgT"></dialog>
+<script>
+'use strict';
+const $=q=>document.querySelector(q),$$=q=>[...document.querySelectorAll(q)];
+const PI=Math.PI,cl=(x,a,b)=>Math.min(b,Math.max(a,x));
+const f=(x,n=1)=>Number(x).toLocaleString('en-IN',{minimumFractionDigits:n,maximumFractionDigits:n});
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// size: P coarse, fine pitch, s, DIN s, k, nut m, thin nut, washer d1/d2/h, SHCS head dia, key, medium hole, Td2 & TD2 (6g/6H, µm) coarse, then fine
+const Z={},ZR=`3 .5 0 5.5 5.5 2 2.4 1.8 3.2 7 .5 5.5 2.5 3.4 75 100 0 0
+4 .7 0 7 7 2.8 3.2 2.2 4.3 9 .8 7 3 4.5 90 118 0 0
+5 .8 0 8 8 3.5 4.7 2.7 5.3 10 1 8.5 4 5.5 95 125 0 0
+6 1 0 10 10 4 5.2 3.2 6.4 12 1.6 10 5 6.6 112 150 0 0
+8 1.25 1 13 13 5.3 6.8 4 8.4 16 1.6 13 6 9 118 160 112 150
+10 1.5 1.25 16 17 6.4 8.4 5 10.5 20 2 16 8 11 132 180 118 160
+12 1.75 1.25 18 19 7.5 10.8 6 13 24 2.5 18 10 13.5 150 200 132 180
+14 2 1.5 21 22 8.8 12.8 7 15 28 2.5 21 12 15.5 160 212 140 190
+16 2 1.5 24 24 10 14.8 8 17 30 3 24 14 17.5 160 212 140 190
+18 2.5 1.5 27 27 11.5 15.8 9 19 34 3 27 14 20 170 224 140 190
+20 2.5 1.5 30 30 12.5 18 10 21 37 3 30 17 22 170 224 140 190
+22 2.5 1.5 34 32 14 19.4 11 23 39 3 33 17 24 170 224 140 190
+24 3 2 36 36 15 21.5 12 25 44 4 36 19 26 200 265 170 224
+27 3 2 41 41 17 23.8 13.5 28 50 4 40 19 30 200 265 170 224
+30 3.5 2 46 46 18.7 25.6 15 31 56 4 45 22 33 212 280 170 224
+33 3.5 2 50 50 21 28.7 16.5 34 60 5 50 24 36 212 280 170 224
+36 4 3 55 55 22.5 31 18 37 66 5 54 27 39 224 300 200 265
+39 4 3 60 60 25 33.4 19.5 42 72 6 0 0 42 224 300 200 265
+42 4.5 3 65 65 26 34 21 45 78 8 63 32 45 236 315 200 265
+48 5 3 75 75 30 38 24 52 92 8 72 36 52 250 335 212 280
+56 5.5 4 85 85 35 45 28 62 105 10 84 41 62 265 355 236 315
+64 6 4 95 95 40 51 32 70 115 10 96 46 70 280 375 236 315`;
+ZR.split('\n').forEach(r=>{const a=r.split(' ').map(Number);Z[a[0]]={d:a[0],P:a[1],Pf:a[2],s:a[3],sD:a[4],k:a[5],m:a[6],mt:a[7],w1:a[8],w2:a[9],wh:a[10],dk:a[11],key:a[12],dh:a[13],t:[a[14],a[15]],tf:[a[16],a[17]]};});
+const SIZES=Object.keys(Z).map(Number).sort((a,b)=>a-b);
+// ISO 965-1, by pitch, µm: es(g), Td(6), TD1(6)
+const TOLP={.5:[20,106,140],.7:[22,140,180],.8:[24,150,200],1:[26,180,236],1.25:[28,212,265],1.5:[32,236,300],1.75:[34,265,335],2:[38,280,375],2.5:[42,335,450],3:[48,375,500],3.5:[53,425,560],4:[60,475,600],4.5:[63,500,670],5:[71,530,710],5.5:[75,560,750],6:[80,600,800]};
+const LENS=[10,12,16,20,25,30,35,40,45,50,55,60,65,70,80,90,100,110,120,130,140,150,160,180,200,220,240,260,280,300];
+// id: Rm, Rp0.2/ReL, proof Sp, elongation, nut class, material, retail ₹/kg, bulk ₹/kg, code fub, fyb, max size, E
+const C={
+'4.6':{Rm:400,Rp:240,Sp:225,A:22,nut:'5',mat:'Low or medium carbon steel',r:260,b:85,fu:400,fy:240},
+'4.8':{Rm:420,Rp:340,Sp:310,A:0,nut:'5',mat:'Low or medium carbon steel, cold worked',r:260,b:85,fu:400,fy:320},
+'5.6':{Rm:500,Rp:300,Sp:280,A:20,nut:'5',mat:'Low or medium carbon steel',r:275,b:90,fu:500,fy:300},
+'5.8':{Rm:520,Rp:420,Sp:380,A:0,nut:'5',mat:'Low or medium carbon steel, cold worked',r:275,b:90,fu:500,fy:400},
+'6.8':{Rm:600,Rp:480,Sp:440,A:0,nut:'6',mat:'Medium carbon steel, cold worked',r:290,b:95,fu:600,fy:480},
+'8.8':{Rm:800,Rp:640,Sp:580,A:12,nut:'8',mat:'Medium carbon or boron steel, quenched and tempered',r:330,b:112,fu:800,fy:640},
+'9.8':{Rm:900,Rp:720,Sp:650,A:10,nut:'9',mat:'As 8.8, up to M16',r:365,b:125,max:16},
+'10.9':{Rm:1040,Rp:940,Sp:830,A:9,nut:'10',mat:'Boron or alloy steel, quenched and tempered',r:430,b:145,fu:1000,fy:900},
+'12.9':{Rm:1220,Rp:1100,Sp:970,A:8,nut:'12',mat:'Alloy steel, quenched and tempered',r:530,b:180},
+'A2-70':{Rm:700,Rp:450,Sp:450,A:0,nut:'A2-70',mat:'SS 304 type, cold worked',r:1080,b:350,ss:1},
+'A4-70':{Rm:700,Rp:450,Sp:450,A:0,nut:'A4-70',mat:'SS 316 type, cold worked',r:1510,b:490,ss:1},
+'A4-80':{Rm:800,Rp:600,Sp:600,A:0,nut:'A4-80',mat:'SS 316 type, strongly cold worked',r:1660,b:540,ss:1},
+'B7':{Rm:860,Rp:720,Sp:720,A:16,nut:'2H',mat:'Cr-Mo alloy steel to ASTM A193 (4140 type)',r:480,b:165,ss:1}};
+const cls=(id,d)=>{const c={...C[id],id};if(id==='8.8'&&d>16){c.Rm=830;c.Rp=660;c.Sp=600;}return c;};
+const IL=[
+// id,name,cat,draw,IS,ISO,DIN,ASME,typical class,cost,what,use,watch
+['hexb','Hex bolt','Bolts','hex 12 60 30','1364 (Part 1)','4014','931','B18.2.1','8.8, 10.9, A2-70','Low','Hexagon head with a plain shank and a part thread. The default machine bolt.','Machinery, brackets, flanges','Keep the threads out of the shear plane by choosing the length so the plain shank crosses it.'],
+['hexs','Hex screw, full thread','Bolts','hex 12 45 45','1364 (Part 2)','4017','933','B18.2.1','8.8, 10.9, A2-70','Low','The same head threaded right up to it. Fits tapped holes and thin grips.','Tapped holes, covers, short grips','Threads bear on the hole, so it is a poor choice for shear or location.'],
+['hexc','Hex bolt, grade C (black bolt)','Bolts','hex 12 55 30','1363 (Part 1)','4016','601','B18.2.1','4.6, 4.8','Low','Looser tolerances and a rough shank.','Light steelwork, fencing, wood','Needs larger holes and will slip into bearing under shear.'],
+['hexfl','Hex flange bolt','Bolts','flange 12 45 45','—','15071 / 4162','6921','B18.2.1','8.8, 10.9','Low','A washer face forged onto the head spreads the load and saves a washer.','Automobiles, engines, sheet metal','A serrated face locks well but marks the surface and should not be reused on soft parts.'],
+['struct','High-strength structural bolt','Bolts','hvy 20 80 34','3757','7412','6914','B18.2.6','8.8S, 10.9S','Medium','Large head, short thread. Preloaded so plates grip by friction.','Buildings, bridges, crane girders','Use only as a matched set with IS 6623 nuts and IS 6649 washers, tightened to IS 4000.'],
+['shcs','Socket head cap screw (Allen)','Bolts','shcs 12 50 32','2269','4762','912','B18.3','8.8, 10.9, 12.9, A2-70','Medium','Cylindrical head with a hexagon socket. Strong, compact, fits a counterbore.','Machine tools, moulds, gearboxes','The small head presses hard on soft metal. Use a hardened washer on aluminium.'],
+['csk','Countersunk socket screw','Bolts','csk 12 45 32','6761','10642','7991','B18.3','8.8, 10.9','Medium','90° cone sits flush with the surface and centres the part.','Guards, guideways, flush covers','Reduced loadability: about 80 % of the class value. A shallow socket rounds easily.'],
+['button','Button head socket screw','Bolts','button 10 35 35','—','7380-1','—','B18.3','10.9, A2-70','Medium','Low domed head with a neat look.','Covers, guards, equipment panels','Not for high preload. Reduced loadability.'],
+['set','Socket set screw (grub screw)','Bolts','set 10 20 20','6094','4026 to 4029','913 to 916','B18.3','45H','Low','Headless, works by pushing. Flat, cone, dog or cup point.','Collars, pulleys, gears on shafts','Hold torque with a key and use the set screw for axial location only.'],
+['shoulder','Shoulder screw','Bolts','shoulder 10 55 14','—','7379','9841','B18.3','12.9','High','A ground shoulder larger than the thread acts as a pivot.','Linkages, die sets, idlers','The strength is that of the smaller thread, not the shoulder.'],
+['fit','Fitted (reamer) bolt','Bolts','fit 12 60 24','3640','—','609','—','8.8','High','Ground shank in a reamed hole (k6 in H7) locates and carries shear.','Couplings, gear segments, fixtures','Both parts must be reamed together. Do not swap positions.'],
+['reduced','Reduced-shank bolt','Bolts','reduced 12 70 24','14894','4015','2510','—','8.8, 10.9','High','The shank is thinner than the thread, so the bolt is more elastic and fatigue-resistant.','Connecting rods, turbine casings','Capacity is set by the shank area. Check torsion when tightening.'],
+['tpt','12-point flange bolt','Bolts','twelve 12 45 26','—','—','—','MS21250','180 ksi, A286, Inconel 718','High','A 12-point head allows a small spanner and high torque in tight spaces.','Aero engines, gearboxes, turbochargers','Often lockwired. Use the approved part number, not a look-alike.'],
+['stud','Double-end stud','Bolts','stud 12 70 22','1862','—','938, 939','B16.5 / B18.31.2','8.8, B7','Low','Thread on both ends. One end stays in the casting while the nut comes off.','Cylinder heads, pump casings','Do not bottom the stud hard in a blind hole.'],
+['rod','Threaded rod / stud bolt','Bolts','rod 12 70 70','—','—','976-1 (975)','B18.31.3','4.8, 8.8, B7','Low','Threaded over the full length.','Pipe flanges, hangers, anchors','Trade rod is often only class 4.6 or 4.8 and unmarked. Ask for a certificate.'],
+['carr','Carriage (coach) bolt','Bolts','carr 12 60 30','2609','8677','603','B18.5','4.6, 8.8','Low','Dome head with a square neck that stops it turning.','Timber, guards, truck bodies','The square needs a square hole or timber to bite.'],
+['tee','T-head bolt','Bolts','tee 12 60 34','—','—','186, 787','—','8.8','Medium','Slides in a T-slot and turns against its walls.','Machine tables, clamps, test beds','Match the head to the slot width and keep the nut torque inside the slot rating.'],
+['eye','Eyebolt, lifting','Bolts','eye 16 32 32','4190','3266','580','B18.15','C15 forged','Medium','Forged ring with a collar for lifting.','Motors, gearboxes, covers','Rated for straight pull. An angled pull cuts the safe load sharply. Seat the collar fully.'],
+['swing','Swing (eye) bolt','Bolts','swing 12 70 40','—','—','444','—','8.8','Medium','Eye end pivots on a pin so the bolt swings clear.','Hatches, filter covers, clamps','The pin in shear is usually the weak part.'],
+['ubolt','U-bolt','Bolts','ubolt 10 50 22','—','—','3570','B18.31.5','4.6, A2','Low','Rod bent into a U for pipes and axles.','Pipe supports, leaf springs','Tighten both legs evenly. It is not rated like a straight bolt.'],
+['found','Foundation bolt','Bolts','found 16 130 40','5624','—','529','F1554 (ASTM)','4.6, 8.8','Medium','Bent, ragged or plate end is cast into concrete.','Machine beds, columns','The concrete cone usually fails before the steel. Check edge distance.'],
+['square','Square head bolt','Bolts','square 12 55 30','2585','—','478, 479','B18.2.1','4.6, 10.9','Low','Large flats survive repeated spanner use.','Tool posts, clamps, old machinery','Hard to reach in recesses.'],
+['pan','Pan head machine screw','Bolts','pan 6 20 20','—','7045','7985','B18.6.3','4.8, A2-70','Low','Cross or six-lobe recess in a rounded head.','Electrical boxes, instruments','Cross recesses cam out. Six-lobe holds better.'],
+['cheese','Slotted cheese head screw','Bolts','cheese 6 25 25','1366','1207','84','B18.6.3','4.8, brass','Low','Cylindrical slotted head.','Instruments, terminals','The driver slips. Not for torque-critical work.'],
+['cskm','Slotted countersunk screw','Bolts','cskm 6 25 25','1365','2009','963','B18.6.3','4.8, brass','Low','Flush head with a slot.','Hinges, nameplates','Low torque only.'],
+['wingb','Wing screw','Bolts','wingb 8 30 30','—','—','316','B18.17','4.6, A2','Low','Tightened by hand.','Covers opened often','Gives little preload. Loosens under vibration.'],
+['knurl','Knurled thumb screw','Bolts','knurl 6 25 25','—','—','464, 653','—','5.8, brass','Medium','Knurled head for fingers.','Instruments, jigs','Hand tight only.'],
+['lag','Hex wood screw (coach screw)','Bolts','lag 10 60 36','—','—','571','B18.2.1','4.6, A2','Low','Tapered coarse thread cuts into timber or a plastic plug.','Timber frames, wall brackets','Needs a pilot hole or the wood splits.'],
+['sds','Self-drilling screw','Bolts','sds 5.5 32 26','—','15480','7504','B18.6.3','Case-hardened','Low','Drill point, then forms its own thread.','Roof sheets, purlins, ducts','The drill tip must clear the steel before the thread starts.'],
+['nut','Hex nut, style 1','Nuts','n:hex 12 1','1364 (Part 3)','4032','934','B18.2.2','8, 10, A2-70','Low','The standard full nut, about 0.9 d high.','Everywhere','Nut class must equal or exceed the first number of the bolt class.'],
+['nut2','Hex nut, style 2 (high)','Nuts','n:hex 12 1.13','1364 (Part 6)','4033','—','B18.2.2','9, 10, 12','Low','About 10 % higher, so threads do not strip on high-class bolts.','10.9 and 12.9 bolts','Check the class mark, because it looks like style 1.'],
+['thin','Thin nut (jam nut)','Nuts','n:hex 12 .55','1364 (Part 4)','4035','439','B18.2.2','04, 05','Low','About half height.','Locking against a full nut, adjusters','Fit the thin nut first, against the joint, then the full nut on top. Never use it alone at full preload.'],
+['nuthv','Structural nut','Nuts','n:hvy 20 1','6623','7414','6915','B18.2.6','8S, 10S','Medium','Large across flats to match structural bolts.','Preloaded steelwork','Galvanised nuts are tapped oversize. Do not mix with plain nuts.'],
+['nutfl','Hex flange nut','Nuts','n:flange 12 1','—','4161','6923','B18.2.2','8, 10','Low','Built-in washer, plain or serrated.','Automobiles, sheet metal','Serrations cut coatings and soft surfaces.'],
+['collar','Collar nut, 1.5 d','Nuts','n:flange 12 1.55','7795','—','6331','—','10','Medium','Tall nut with a wide collar survives repeated use.','Fixture clamps','Use with a hardened washer.'],
+['nyloc','Nylon insert lock nut (Nyloc)','Nuts','n:nyloc 12 1.25','7002','7040 / 10511','982 / 985','B18.16.6','8, 10, A2-70','Low','A nylon ring grips the thread and resists back-off.','Vibration, pivots','About 120 °C limit. Replace when it runs on by hand.'],
+['metal','All-metal lock nut','Nuts','n:metal 12 1.15','—','7042','980 V','B18.16.6','8, 10, 12','Medium','A deformed top thread gives prevailing torque at high temperature.','Exhausts, engines, aircraft','Can gall on stainless. Lubricate.'],
+['castle','Castle nut','Nuts','n:castle 12 1.3','2232','7035','935','B18.2.2','6, 8','Medium','Slots take a split pin through the bolt.','Wheel hubs, tie rods, controls','Go forward to the next slot, never back off to align the hole.'],
+['dome','Domed cap nut','Nuts','n:dome 12 1.5','7790','—','1587','SAE J483','6, A2','Medium','Closed top covers the thread end.','Handrails, food machines','Check the depth or the bolt bottoms before it clamps.'],
+['wingn','Wing nut','Nuts','n:wing 10 1','2636','—','315','B18.17','Malleable iron, A2','Low','Turned by hand.','Filters, covers','Low preload. Not for vibration.'],
+['sqn','Square nut','Nuts','n:square 12 .8','2585','—','557','B18.2.2','5','Low','Large bearing area, does not turn in a channel.','Timber, channels','Needs access from the side.'],
+['weld','Weld nut','Nuts','n:weld 10 .8','8856','21670','929','—','8','Low','Projections are resistance-welded to sheet.','Car bodies, cabinets','Remove zinc locally or the weld is porous.'],
+['tnut','T-slot nut','Nuts','n:tslot 12 1','2015','299','508','—','8, 10','Medium','Sits in the T-slot of a machine table.','Milling tables, test beds','Engage the full nut thickness or the slot lip breaks.'],
+['km','Bearing lock nut (KM)','Nuts','n:km 40 .24','—','2982-2','981','—','14H','High','Slotted ring nut with a fine thread and tab washer.','Bearings and gears on shafts','Tighten with a hook spanner, then bend one tab into a slot.'],
+['coup','Coupling nut (3 d)','Nuts','n:hex 12 3.3','—','—','6334','B18.2.2','8, 10','Medium','Long nut joins two rods.','Hangers, tie rods','Give each rod equal engagement. Check through a sight hole.'],
+['knn','Knurled nut','Nuts','n:knurl 6 1.2','—','—','466, 467','—','5, brass','Medium','Finger-turned.','Instruments, terminals','Hand tight only.'],
+['rivn','Rivet nut (blind)','Nuts','n:rivet 8 2','—','—','—','—','Steel, aluminium, A2','Medium','Crimps from one side to give a thread in thin sheet.','Panels, tubes','Spins if under-crimped. Hexagon body resists this.'],
+['pw','Plain washer','Washers and pins','w:flat 12','2016','7089 / 7090','125','B18.21.1','200 HV, 300 HV','Low','Spreads the load and protects the surface.','Under the part that turns','Use 300 HV under 10.9. A soft washer yields and preload is lost.'],
+['pwl','Large (fender) washer','Washers and pins','w:large 12','—','7093-1','9021','B18.21.1','200 HV','Low','Outside diameter about 3 d.','Sheet metal, plastics, wood','Too thin to stay flat under high preload.'],
+['pwh','Hardened structural washer','Washers and pins','w:hvy 20','6649','7416','6916','F436 (ASTM)','35 to 45 HRC','Low','Hard washer for preloaded bolts.','Structural joints','Fit the chamfer toward the bolt head.'],
+['spring','Spring lock washer','Washers and pins','w:spring 12','3063','—','127 (withdrawn)','B18.21.1','Spring steel','Low','A split ring that goes flat at low load.','Low-grade bolts, electrical work','Flat long before an 8.8 bolt is tight, so it does not stop loosening there.'],
+['tooth','Toothed lock washer','Washers and pins','w:tooth 12','—','—','6797, 6798','B18.21.1','Spring steel','Low','Teeth bite into both faces.','Earthing, instruments','Scratches coatings. Good for electrical contact.'],
+['cone','Conical spring washer','Washers and pins','w:cone 12','—','10670','6796','—','Spring steel','Medium','Keeps some force as the joint settles.','Busbars, soft joints, 8.8 to 10.9','Fit with the crown toward the nut or head.'],
+['disc','Disc spring (Belleville)','Washers and pins','w:disc 12','—','19690-1','2093','—','51CrV4','Medium','High force in a short stroke, stackable.','Live loading of flanges and valves','Stack order changes stiffness and stroke.'],
+['wedge','Wedge-locking washers','Washers and pins','w:wedge 12','—','—','25201 (test)','—','Hardened steel','High','A pair with cams steeper than the thread helix, so loosening raises the clamp force.','Rail, mining, wind, test rigs','Works only on a face softer than the washer. Fit in pairs, cams facing.'],
+['tab','Tab washer','Washers and pins','w:tab 12','—','—','93, 432','—','Mild steel','Low','Bent against a flat to stop rotation.','Couplings, older engines','Use once. It settles and loses preload.'],
+['taper','Taper washer','Washers and pins','w:taper 12','5372, 5374','—','434, 435','F436 (ASTM)','Steel','Low','Wedge matches the slope of a channel or I-beam flange.','Steelwork','Without it the bolt bends at the head.'],
+['cotter','Split (cotter) pin','Washers and pins','w:cotter 4','549','1234','94','B18.8.1','Mild steel, A4','Low','Passes through the bolt and a castle nut.','Hubs, clevis pins, controls','Never reuse.']
+].map(a=>({id:a[0],n:a[1],c:a[2],g:a[3],IS:a[4],ISO:a[5],DIN:a[6],ASME:a[7],k:a[8],cost:a[9],w:a[10],u:a[11],x:a[12]}));
+const PARTS=[['Head','Gives the spanner a grip and carries the clamp force to the part. Its height k is about 0.63 d, enough for the shank to break before the head pulls off.'],['Bearing face','The ring under the head that presses on the part. Friction here absorbs about half of the tightening torque.'],['Fillet under head','A small radius that softens the stress concentration. A hole without a chamfer can dig into it and start a crack.'],['Shank (plain body)','The unthreaded length. Best place for a shear plane. Its diameter is close to d.'],['Thread runout','Where the thread fades into the shank. Keep it clear of the nut face so a few free threads can stretch.'],['Thread','Length b. For bolts up to 125 mm long, b = 2d + 6 mm (ISO 4014).'],['Nut','Its threads carry the full load. A standard nut is high enough to make the bolt break before the thread strips.'],['Washer','Spreads the load and gives a smooth, consistent surface under the turning part.'],['Clearance hole','Larger than d. For general work use the ISO 273 medium series.'],['Point','Chamfered end that starts the nut. Leave at least one or two full threads beyond the nut.'],['Clamped parts (grip)','The thickness held between head and nut. A long grip makes the bolt springy and keeps it tight.']];
+const FORMS={
+M:{n:'Metric M (60°)',a:30,b:30,h:.6134,c:.125,std:'ISO 68-1, 261, 724, 965 · IS 4218',use:'Almost all machine bolts and nuts.',t:'Symmetrical 60° V with a flat crest and a rounded root. MJ is the aerospace version (ISO 5855) with a larger root radius for fatigue life.',ex:'M12 × 1.75 − 6g: 12 mm diameter, 1.75 mm pitch, tolerance 6g. If the pitch is not written, it is coarse.'},
+UN:{n:'Unified UNC / UNF (60°)',a:30,b:30,h:.6134,c:.125,std:'ASME B1.1',use:'American machines and older aircraft hardware. UNJ is the aerospace form.',t:'The same shape as metric, but with inch diameters and threads per inch.',ex:'1/2-13 UNC-2A: 1/2 inch, 13 threads per inch, class 2 external.'},
+W:{n:'Whitworth BSW / BSP (55°)',a:27.5,b:27.5,h:.6403,c:.1667,std:'BS 84 · ISO 228 (G) and IS 2643 · ISO 7 (R) and IS 554',use:'Pipe and hydraulic fittings, and old British machines.',t:'55° with rounded crest and root. It lives on in pipe threads: G is parallel and seals on a washer, R is tapered and seals on the thread.',ex:'G 1/2: the pipe size is a name, and the real outside diameter is 20.955 mm.'},
+NPT:{n:'NPT taper pipe (60°)',a:30,b:30,h:.8,c:.038,tap:1,std:'ASME B1.20.1',use:'American pipe fittings and many sensors.',t:'Taper of 1 in 16 on diameter. It wedges tight and needs sealant. It does not match BSP, even where it seems to start.',ex:'1/2-14 NPT.'},
+TR:{n:'Trapezoidal Tr (30°)',a:15,b:15,h:.5,c:.366,std:'ISO 2901 to 2904 · IS 7008 · DIN 103',use:'Lead screws, jacks, valve stems.',t:'A strong thread for moving loads. Wide flanks wear slowly.',ex:'Tr 40 × 7. Two-start: Tr 40 × 14 P7.'},
+AC:{n:'Acme (29°)',a:14.5,b:14.5,h:.5,c:.3707,std:'ASME B1.5',use:'American power screws.',t:'Nearly the same as trapezoidal, with a 29° angle. The two do not interchange.',ex:'1-5 ACME-2G.'},
+SQ:{n:'Square',a:0,b:0,h:.5,c:.5,std:'IS 4694',use:'Screw jacks and presses.',t:'The least friction, because the flank pushes straight along the axis. Hard to make and it cannot take up wear.',ex:'Sq 40 × 6.'},
+BU:{n:'Buttress (7° / 45°)',a:7,b:45,h:.6,c:.163,std:'ASME B1.9 · DIN 513 uses 3° / 30°',use:'Vices, presses, gun breeches, large tie bars.',t:'A steep flank takes load in one direction, with little radial bursting force on the nut.',ex:'2.5-8 BUTT-2A. Fit it with the steep flank facing the load.'}};
+const INCH={'UNC':'#4 .112 40,#6 .138 32,#8 .164 32,#10 .19 24,1/4 .25 20,5/16 .3125 18,3/8 .375 16,7/16 .4375 14,1/2 .5 13,9/16 .5625 12,5/8 .625 11,3/4 .75 10,7/8 .875 9,1 1 8,1-1/8 1.125 7,1-1/4 1.25 7,1-1/2 1.5 6','UNF':'#4 .112 48,#6 .138 40,#8 .164 36,#10 .19 32,1/4 .25 28,5/16 .3125 24,3/8 .375 24,7/16 .4375 20,1/2 .5 20,9/16 .5625 18,5/8 .625 18,3/4 .75 16,7/8 .875 14,1 1 12,1-1/8 1.125 12,1-1/4 1.25 12,1-1/2 1.5 12','BSW':'1/8 .125 40,3/16 .1875 24,1/4 .25 20,5/16 .3125 18,3/8 .375 16,7/16 .4375 14,1/2 .5 12,9/16 .5625 12,5/8 .625 11,3/4 .75 10,7/8 .875 9,1 1 8,1-1/8 1.125 7,1-1/4 1.25 7,1-1/2 1.5 6','BSF':'1/4 .25 26,5/16 .3125 22,3/8 .375 20,7/16 .4375 18,1/2 .5 16,9/16 .5625 16,5/8 .625 14,3/4 .75 12,7/8 .875 11,1 1 10,1-1/8 1.125 9,1-1/4 1.25 9,1-1/2 1.5 8','G (BSP)':'1/8 .383 28,1/4 .518 19,3/8 .656 19,1/2 .825 14,3/4 1.041 14,1 1.309 11,1-1/4 1.65 11,1-1/2 1.882 11,2 2.347 11','NPT':'1/8 .405 27,1/4 .54 18,3/8 .675 18,1/2 .84 14,3/4 1.05 14,1 1.315 11.5,1-1/4 1.66 11.5,1-1/2 1.9 11.5,2 2.375 11.5'};
+const EM={'Steel S275 / IS 2062 E250':410,'Medium carbon steel C45':600,'Cast iron FG 260':260,'SG iron 500/7':500,'Aluminium 6061-T6':290,'Cast aluminium (A356-T6)':230,'Brass':380,'Stainless 304':515};
+const MU={'Zinc plated, dry':[.16,.16],'Black, as received, light oil':[.14,.14],'Oiled':[.12,.12],'Molybdenum disulphide paste':[.09,.09],'Wax or friction-controlled coating':[.10,.10],'Stainless, dry (galling risk)':[.30,.30],'Hot-dip galvanised, dry':[.20,.20]};
+const OTHER=[['SAE J429 Grade 2','Inch','510','390','Low carbon steel. No head lines. Similar to 5.8.'],['SAE J429 Grade 5','Inch','827','634','3 radial lines. Similar to 8.8.'],['SAE J429 Grade 8','Inch','1034','896','6 radial lines. Similar to 10.9.'],['ASTM F3125 Grade A325','Inch','827','634','Structural. Matches 8.8 closely.'],['ASTM F3125 Grade A490','Inch','1034','896','Structural. Matches 10.9 closely.'],['ASTM A193 B7','Studs','860','720','Cr-Mo, pipe flanges to about 450 °C. Use with 2H nuts.'],['ASTM A193 B8 Class 1','Studs','515','205','SS 304, low temperature and corrosion.'],['ASTM A320 L7','Studs','860','720','Impact-tested for low temperature, down to about −100 °C.'],['A286 (1.4980)','Aerospace','900','590','Iron-nickel alloy, strong to about 650 °C.'],['Inconel 718','Aerospace','1275','1034','Engines, 650 °C and above for short times.'],['Ti-6Al-4V','Aerospace','895','828','44 % lighter than steel. Galls easily.'],['Brass CU3','Metric','440','340','Electrical, non-sparking.'],['Aluminium 7075-T6','Metric','510','440','Light. Watch stress corrosion.'],['Nylon 6.6','Metric','≈ 70','–','Insulation. Creeps under load.']];
+const COAT=[['Black oxide and oil','< 1 µm','Indoor only','No','Socket screws, tools'],['Phosphate and oil','≈ 5 µm','Weak','Low','Steady friction, engines'],['Zinc, electroplated','5 to 8 µm','About 72 to 200 h salt spray to red rust','Yes, 10.9 and above','General machinery indoors'],['Zinc-nickel','8 to 10 µm','About 720 h or more','Reduced','Automotive, with aluminium parts'],['Zinc flake (Geomet, Delta)','8 to 12 µm','About 600 to 1000 h','None from the process','10.9 and 12.9 bolts outdoors'],['Hot-dip galvanised','≥ 40 µm','Decades outdoors','Keep to 10.9 and below','Structures, towers. Nut is tapped oversize.'],['Cadmium','8 to 13 µm','Excellent in marine air','Yes, bake','Aerospace only. Toxic and restricted.'],['Silver','5 to 10 µm','–','Low','Anti-galling on hot engine nuts'],['PTFE type (Xylan)','20 to 30 µm','Good','None from the topcoat','Subsea and process flanges, low friction']];
+const SYS=[['Metric thread profile','4218 (Part 1)','68-1','13','B1.13M'],['Thread sizes and pitches','4218 (Part 2)','261, 262','13','B1.13M'],['Thread tolerances 6g / 6H','4218','965-1','13','B1.13M'],['Inch threads UNC / UNF','—','5864','—','B1.1'],['Strength of bolts','1367 (Part 3)','898-1','—','ASTM F568M, SAE J1199'],['Strength of nuts','1367 (Part 6)','898-2','—','ASTM A563M'],['Stainless fasteners','1367 (Part 14)','3506','—','ASTM F738M'],['Lock-nut performance','1367 (Part 8)','2320','—','B18.16.6'],['Fastener tolerances, grades A, B, C','1367 (Part 2)','4759-1','—','—'],['Hot-dip galvanising','1367 (Part 13)','10684','—','ASTM F2329'],['Electroplating','1367 (Part 11)','4042','—','ASTM F1941'],['Acceptance and sampling','1367 (Part 17)','3269','—','B18.18'],['Terms and names','8535','1891','—','B18.12'],['Clearance holes','1821','273','—','B18.2.8'],['Structural bolting practice','4000','—','18800-7','RCSC'],['Steel design with bolts','800','—','Eurocode 3 (EN 1993-1-8)','AISC 360'],['Torque design of joints','—','16047 (test)','VDI 2230','NASA-STD-5020']];
+const FAIL=[['Fatigue','Flat fracture with beach marks and a small rough final zone, usually at the first engaged thread','Preload too low, bending, load cycling','More preload, longer grip, rolled threads. A higher class alone does not help'],['Overload in tension','Necked, dull, cup-and-cone','Load or preload beyond capacity','Larger size or class'],['Twisted off when tightening','Break at a slant or spiral, threads drawn out','Too much torque, or lubricant added without lowering the torque','Set torque for the actual friction'],['Thread stripped','Threads sheared in a coil, the bolt shank intact','Weak nut, short engagement, soft tapped metal','Match the nut class, use 1.5 to 2 d in aluminium, or a thread insert'],['Self-loosening','Bolt found loose or missing, polished faces','Sideways slip under vibration','Raise preload, add dowels, use wedge washers or thread lock'],['Hydrogen embrittlement','Sudden brittle break hours or days after fitting, grainy surface','Plated hard steel (10.9, 12.9)','Zinc flake, baking, or a lower class'],['Stress corrosion','Branched cracks, little deformation','Stainless in chlorides above about 60 °C, high-strength aluminium','Duplex or nickel alloy, lower stress'],['Galling','Stainless nut seizes part-way','Dry stainless threads, fast power driving','Anti-seize, slow speed, different grades for bolt and nut'],['Relaxation','Torque falls after hours or days','Paint, gaskets or soft washers settle','Hard washers, no paint under the head, retighten'],['Galvanic corrosion','White or brown attack around the head','Unlike metals with moisture','Coating, isolating sleeve, larger area for the less noble metal']];
+const LOCK=[['Correct preload and long grip (over 3 to 5 d)','High','Yes','First choice, and it costs nothing'],['Wedge-locking washers','High','Yes, limited','Critical joints on steel'],['Anaerobic thread lock (medium)','High','Heat or force to undo','Up to about 150 °C. Clean and dry the threads'],['Prevailing-torque nut (nylon, all-metal)','Medium','A few times','Keeps the nut on the bolt, but preload can still fall'],['Castle nut and split pin','Stops loss of the nut','New pin each time','Hubs, controls'],['Lock wire','Stops rotation','New wire','Aircraft engines and gearboxes'],['Tab washer','Low to medium','No','Older machines'],['Two nuts','Medium if done properly','Yes','Thin nut goes against the joint'],['Spring washer','Low','Yes','No real help on 8.8 and above']];
+const QZ=[['What does 10.9 on a bolt head tell you?',['1000 MPa nominal tensile strength and a yield ratio of 0.9','10.9 mm thread diameter','A proof load of 10.9 kN','A tightening torque of 109 N·m'],'10 × 100 MPa tensile, 0.9 × 1000 = 900 MPa nominal yield.'],['M12 is written without a pitch. The pitch is',['1.75 mm, coarse','1.25 mm, fine','1.5 mm','not defined'],'Only fine pitches have to be written.'],['Best place for a shear plane is',['the plain shank','the threaded part','the thread runout','the nut'],'The shank has the larger area and no notches.'],['Most of the torque on a dry bolt goes into',['friction','stretching the bolt','heating the spanner','bending the head'],'Only about a tenth becomes useful clamp force.'],['A joint loosens under side vibration. First remedy?',['More preload to stop slip','A spring washer','A shorter bolt','A softer washer'],'Slip at the interface is what unwinds the nut.'],['Which nut suits a 10.9 bolt?',['Class 10','Class 5','Class 8','Class 04'],'The nut class should be at least the first number of the bolt class.'],['You add moly paste but keep the dry torque. The bolt is now',['over-tightened','under-tightened','unchanged','locked'],'Lower friction turns more of the torque into tension.'],['Which thread is right for a screw jack?',['Trapezoidal','Metric coarse','NPT','UNF'],'Low friction and wide flanks for moving loads.'],['Which finish is risky on a 12.9 screw?',['Electroplated zinc','Black oxide','Zinc flake','Oil'],'Plating can cause hydrogen embrittlement.'],['G 1/2 pipe thread has an outside diameter of about',['21 mm','12.7 mm','15 mm','50 mm'],'Pipe sizes are names, not dimensions.'],['Fine compared with coarse thread of the same size has',['more stress area','less stress area','the same area','no standard'],'A shallower thread leaves a larger core.'],['Tension in an outside-loaded, well-preloaded bolt rises by',['a small part of the load','the full load','twice the load','nothing until it breaks'],'The parts unload while the bolt stretches slightly, so it sees only the fraction C.']];
+/* ---------- drawing: side view along x, head to the left, underside of head at x = 0 ---------- */
+const INK='stroke="#2b3541" stroke-width="1" vector-effect="non-scaling-stroke" stroke-linejoin="round"';
+const n2=x=>(+x).toFixed(2);
+const pathS=(d,fill,ex='')=>`<path d="${d}" fill="${fill}" ${INK} ${ex}/>`;
+const poly=(pts,fill,ex='')=>pathS('M'+pts.map(p=>n2(p[0])+' '+n2(p[1])).join('L')+'Z',fill,ex);
+const cyl=(x0,x1,D,fill='url(#met)',ch=0)=>poly(ch?[[x0,-D/2],[x1-ch,-D/2],[x1,-D/2+ch],[x1,D/2-ch],[x1-ch,D/2],[x0,D/2]]:[[x0,-D/2],[x1,-D/2],[x1,D/2],[x0,D/2]],fill);
+const ln=(x1,y1,x2,y2,ex='')=>`<path d="M${n2(x1)} ${n2(y1)}L${n2(x2)} ${n2(y2)}" fill="none" ${INK} ${ex}/>`;
+const cir=(x,y,r,fill,ex='')=>`<circle cx="${n2(x)}" cy="${n2(y)}" r="${n2(r)}" fill="${fill}" ${INK} ${ex}/>`;
+function thr(x0,x1,d,P,{ch=true,ph=0,hand=1}={}){ // threaded cylinder with true-pitch silhouette
+  const h=.6134*P,r=d/2,ri=r-h,up=[],dn=[],lines=[];const c=ch?h*1.1:0;
+  const prof=(x,off)=>{let u=((x-x0-off*P+ph*P)/P)%1;if(u<0)u+=1;const v=Math.abs(u-.5)*2;let y=ri+h*cl((1-v)*1.12,0,1);if(ch&&x>x1-c)y=Math.min(y,r-(x-(x1-c)));return y;};
+  const N=Math.min(900,Math.ceil((x1-x0)/P*8));
+  for(let i=0;i<=N;i++){const x=x0+(x1-x0)*i/N;up.push([x,-prof(x,0)]);dn.push([x,prof(x,.5)]);}
+  let s=poly(up.concat(dn.reverse()),'url(#thg)');
+  let cr='',ro='';for(let x=x0+P*(.5-ph);x<x1-c*.4;x+=P){if(x<x0)continue;const xb=x+P/2;if(xb<x1-c*.4)cr+=`M${n2(x)} ${n2(-r)}L${n2(xb)} ${n2(r)}`;const xr=x+P/2;if(xr+P/2<x1)ro+=`M${n2(xr)} ${n2(-ri)}L${n2(xr+P/2)} ${n2(ri)}`;}
+  return s+`<path d="${ro}" fill="none" stroke="#3d4855" stroke-width="1" vector-effect="non-scaling-stroke" opacity=".75"/><path d="${cr}" fill="none" stroke="#fff" stroke-width="1" vector-effect="non-scaling-stroke" opacity=".7"/>`;}
+function hexSide(x0,x1,s,th=0,chL=1,chR=0,sides=6){ // facets seen from the front, th in radians
+  const R=s/2/Math.cos(PI/sides),st=2*PI/sides;let o='';const c=sides==4?s*.05:(R-s/2)*.58;
+  for(let i=0;i<sides;i++){const a=th+st*i,b=a+st,nz=Math.sin(a+st/2);if(nz<.01)continue;
+    const y1=-R*Math.cos(a),y2=-R*Math.cos(b),ny=-Math.cos(a+st/2),L=cl(58+30*(-ny*.55+nz*.62),38,93);
+    const xl=x0+(chL?c:0),xr=x1-(chR?c:0),ym=(y1+y2)/2;
+    o+=`<path d="M${n2(xl)} ${n2(y1)}${chL?`Q${n2(x0-c)} ${n2(ym)} `:'L'}${n2(xl)} ${n2(y2)}L${n2(xr)} ${n2(y2)}${chR?`Q${n2(x1+c)} ${n2(ym)} `:'L'}${n2(xr)} ${n2(y1)}Z" fill="hsl(211 13% ${n2(L)}%)" ${INK}/>`;}
+  return o;}
+function front(cx,s,o={}){const sd=o.sides||6,R=s/2/Math.cos(PI/sd),rot=(o.rot||0)-PI/2;let p='';
+  if(o.fl)p+=cir(cx,0,o.fl/2,'url(#fac)');
+  if(o.round)p+=cir(cx,0,s/2,'url(#fac)');
+  else{p+=poly([...Array(sd)].map((_,i)=>[cx+R*Math.cos(rot+2*PI*i/sd),R*Math.sin(rot+2*PI*i/sd)]),'url(#fac)');if(sd==12)p+=poly([...Array(24)].map((_,i)=>{const q=i%2?s*.46:s*.54;return[cx+q*Math.cos(PI*i/12),q*Math.sin(PI*i/12)];}),'url(#fac)');else p+=cir(cx,0,s*.475,'none','opacity=".55"');}
+  if(o.hole)p+=cir(cx,0,o.hole/2,'var(--bg)')+`<path d="M${n2(cx+o.hole*.54)} 0A${n2(o.hole*.54)} ${n2(o.hole*.54)} 0 1 1 ${n2(cx)} ${n2(-o.hole*.54)}" fill="none" ${INK}/>`;
+  if(o.key)p+=poly([...Array(6)].map((_,i)=>[cx+o.key*.577*Math.cos(PI/6+PI*i/3),o.key*.577*Math.sin(PI/6+PI*i/3)]),'#3c4754');
+  if(o.slot)p+=`<rect x="${n2(cx-s*.48)}" y="${n2(-s*.06)}" width="${n2(s*.96)}" height="${n2(s*.12)}" fill="#3c4754" transform="rotate(-35 ${n2(cx)} 0)"/>`;
+  if(o.cross)p+=`<g transform="rotate(20 ${n2(cx)} 0)"><path d="M${n2(cx-s*.28)} 0H${n2(cx+s*.28)}M${n2(cx)} ${n2(-s*.28)}V${n2(s*.28)}" stroke="#3c4754" stroke-width="${n2(s*.12)}"/></g>`;
+  if(o.txt)p+=`<text x="${n2(cx)}" y="${n2(s*.09)}" text-anchor="middle" style="font:600 ${n2(s*(o.txt.length>4?.2:.27))}px Barlow,sans-serif;fill:#111820">${o.txt}</text>`;
+  return p;}
+const near=d=>Z[SIZES.find(x=>x>=d)||64];
+function drawItem(g){ // returns {s, b:[x0,y0,x1,y1]}
+  let [t,a,b,c]=g.split(' ');const d=+a,q=near(d);let s='',x0,x1,h=q.s,gap=d*.55;const P=q.P;
+  const fr=(w,o)=>{const e=o.round?w:w/Math.cos(PI/(o.sides||6)),cx=x0-gap-(o.fl?Math.max(o.fl,e):e)/2;s+=front(cx,w,o);x0=cx-(o.fl?Math.max(o.fl,e):e)/2;};
+  if(t.startsWith('n:')){const k=t.slice(2);let m=q.m*(+b),H=q.s*1.155;x0=0;x1=m;
+    if(k=='hex'||k=='hvy'||k=='metal'){const S=k=='hvy'?q.s*1.07:q.s;s+=hexSide(0,m,S,0,1,1);if(k=='metal')s+=poly([[m-.5,-d*.68],[m+d*.14,-d*.6],[m+d*.14,d*.6],[m-.5,d*.68]],'url(#met)');H=S*1.155;fr(S,{hole:d});}
+    if(k=='flange'){const F=d*2.05;s+=hexSide(0,m*.86,q.s,0,1,0)+poly([[m*.6,-q.s*.55],[m*.9,-F/2],[m,-F/2],[m,F/2],[m*.9,F/2],[m*.6,q.s*.55]],'url(#met)');s+=hexSide(0,m*.68,q.s,0,1,0);H=F;fr(q.s,{hole:d,fl:F});}
+    if(k=='nyloc'){s+=poly([[0,-d*.68],[m*.3,-d*.78],[m*.3,d*.78],[0,d*.68]],'url(#met)')+`<rect x="${-d*.03}" y="${-d*.56}" width="${d*.1}" height="${d*1.12}" fill="var(--pr)"/>`+hexSide(m*.24,m,q.s,0,1,1);fr(q.s,{hole:d});s+=`<circle cx="${n2(x0+q.s*.577)}" cy="0" r="${d*.57}" fill="none" stroke="var(--pr)" stroke-width="${d*.12}"/>`;}
+    if(k=='castle'){const w=d*.24;s+=hexSide(m*.32,m,q.s,0,0,1)+cyl(0,m*.34,q.s*.94);[-1,0,1].forEach(i=>s+=`<rect x="-.4" y="${n2(i*q.s*.36-w/2*(i?0.6:1))}" width="${n2(m*.3)}" height="${n2(w*(i?.6:1))}" fill="var(--pan)" ${INK}/>`);fr(q.s,{hole:d});const cx=x0+q.s*.577;for(let i=0;i<6;i++)s+=`<rect x="${n2(cx+d*.56)}" y="${n2(-w/2)}" width="${n2(q.s*.47-d*.52)}" height="${n2(w)}" fill="var(--pan)" ${INK} transform="rotate(${i*60} ${n2(cx)} 0)"/>`;}
+    if(k=='dome'){s+=pathS(`M${m*.5} ${-d*.76}C${-m*.05} ${-d*.72} ${-m*.05} ${d*.72} ${m*.5} ${d*.76}Z`,'url(#met)')+hexSide(m*.45,m,q.s,0,0,1);fr(q.s,{});s+=cir(x0+q.s*.577,0,d*.72,'url(#fac)');}
+    if(k=='wing'){const W=d*1.75;[-1,1].forEach(i=>s+=pathS(`M${m} ${i*d*.6}C${m*.8} ${i*d*1.2} ${-m*.4} ${i*W*.75} ${-m*1.1} ${i*W}C${-m*1.5} ${i*W*1.02} ${-m*1.5} ${i*W*.75} ${-m*1.1} ${i*W*.6}C${-m*.6} ${i*d*.9} ${-m*.1} ${i*d*.7} 0 ${i*d*.55}Z`,'url(#fac)'));s+=poly([[0,-d*.7],[m,-d*.95],[m,d*.95],[0,d*.7]],'url(#met)');x0=-m*1.4;H=W*2.02;const cx=x0-gap-W;s+=pathS(`M${cx-W} -3Q${cx-W*1.02} 3 ${cx-W*.8} 4L${cx} 5L${cx+W*.8} 4Q${cx+W*1.02} 3 ${cx+W} -3L${cx} -5Z`,'url(#fac)')+cir(cx,0,d*.95,'url(#fac)')+cir(cx,0,d/2,'var(--bg)');x0=cx-W;}
+    if(k=='square'){s+=hexSide(0,m,q.s,PI/4,1,0,4);H=q.s;fr(q.s,{hole:d,sides:4,rot:PI/4});x0+=0;}
+    if(k=='weld'){s+=hexSide(0,m,q.s*1.05,0,0,0)+cyl(m,m*1.18,d*1.3);[-1,1].forEach(i=>s+=poly([[m,i*q.s*.42],[m+d*.13,i*q.s*.47],[m,i*q.s*.55]],'var(--ac)'));x1=m*1.18;fr(q.s*1.05,{hole:d});const cx=x0+q.s*.606;for(let i=0;i<3;i++){const A=i*2*PI/3-PI/2;s+=cir(cx+q.s*.5*Math.cos(A),q.s*.5*Math.sin(A),d*.1,'var(--acf)');}}
+    if(k=='tslot'){m=d*1.4;const W=d*1.7;s+=poly([[0,-d*.62],[m*.45,-d*.62],[m*.45,-W/2],[m,-W/2],[m,W/2],[m*.45,W/2],[m*.45,d*.62],[0,d*.62]],'url(#met)');x1=m;H=W;const cx=x0-gap-W/2;s+=`<rect x="${n2(cx-W/2)}" y="${n2(-W/2)}" width="${n2(W)}" height="${n2(W)}" fill="url(#fac)" ${INK}/>`+cir(cx,0,d/2,'var(--bg)');x0=cx-W/2;}
+    if(k=='km'){const D=58;m=11;s+=cyl(0,m,D);[-1,1].forEach(i=>s+=`<rect x="0" y="${i*D/2-(i>0?4:0)}" width="${m}" height="4" fill="var(--pan)" ${INK}/>`);x1=m;H=D;const cx=x0-14-D/2;s+=cir(cx,0,D/2,'url(#fac)')+cir(cx,0,20,'var(--bg)');for(let i=0;i<4;i++)s+=`<rect x="${n2(cx-3.5)}" y="${-D/2-1}" width="7" height="5" fill="var(--pan)" ${INK} transform="rotate(${45+i*90} ${n2(cx)} 0)"/>`;x0=cx-D/2;}
+    if(k=='knurl'){const D=d*2.4;s+=cyl(0,m,D);for(let i=1;i<14;i++)s+=ln(0,-D/2*Math.cos(i*PI/14),m,-D/2*Math.cos(i*PI/14),'opacity=".6"');H=D;const cx=x0-gap-D/2;s+=poly([...Array(72)].map((_,i)=>{const r=D/2*(i%2?.94:1);return[cx+r*Math.cos(i*PI/36),r*Math.sin(i*PI/36)];}),'url(#fac)')+cir(cx,0,d/2,'var(--bg)');x0=cx-D/2;}
+    if(k=='rivet'){s+=cyl(0,d*.18,d*1.9)+cyl(d*.18,m,d*1.35);s+=ln(m*.55,-d*.67,m*.55,d*.67);H=d*1.9;fr(d*1.9,{round:1,hole:d});}
+    return{s,b:[x0,-H/2,x1,H/2]};}
+  if(t.startsWith('w:')){const k=t.slice(2);let D=q.w2,hh=q.wh,di=q.w1;if(k=='large')D=d*3;if(k=='hvy'){D=q.w2;hh=4;}
+    if(k=='cotter'){const r=2.6;s=`<g fill="none" ${INK}><path d="M4 -1L50 -1.2" stroke="#2b3541" stroke-width="3.4" vector-effect="none"/></g><path d="M50 -1.1L6 -1.1C-2 -9 -11 -4 -11 0C-11 4 -2 9 6 1.1L42 1.1" fill="none" stroke="#2b3541" stroke-width="2.6"/><path d="M50 -1.1L6 -1.1C-2 -9 -11 -4 -11 0C-11 4 -2 9 6 1.1L42 1.1" fill="none" stroke="#cfd6de" stroke-width="1.7"/>`;return{s,b:[-13,-8,51,8]};}
+    if(k=='spring'){D=21;di=12.3;hh=2.6;}if(k=='tooth'){D=20;di=12.6;hh=1.2;}if(k=='cone'){D=28;hh=3;}if(k=='disc'){D=28;hh=1.6;}
+    x0=0;x1=hh;
+    if(k=='cone'||k=='disc'){const r=hh*.9;s+=poly([[r,-D/2],[r+hh*.8,-D/2],[hh*.8,-di/2],[hh*.8,di/2],[r+hh*.8,D/2],[r,D/2],[0,di/2],[0,-di/2]],'url(#met)');x1=r+hh*.8;}
+    else if(k=='wedge'){D=19.5;hh=1.7;[0,1].forEach(j=>{const o=j*hh*1.35;s+=cyl(o,o+hh,D);});for(let i=-4;i<5;i++)s+=ln(hh,i*2,hh*1.35,i*2+1.3);x1=hh*2.35;}
+    else if(k=='spring'){s+=poly([[0,-D/2],[hh,-D/2],[hh,0],[hh*1.6,1.2],[hh*1.6,D/2],[hh*.6,D/2],[hh*.6,1.2],[0,0]],'url(#met)');x1=hh*1.6;}
+    else if(k=='taper'){D=26;s+=poly([[0,-D/2],[2.6,-D/2],[6.4,D/2],[0,D/2]],'url(#met)');x1=6.4;}
+    else if(k=='tab'){hh=1;s+=cyl(0,hh,D)+poly([[-9,-D/2+1],[-9,-D/2],[hh,-D/2],[hh,-D/2+1]],'url(#met)');x1=hh;x0=-9;}
+    else s+=cyl(0,hh,D);
+    const cx=x0-d*.7-D/2;
+    if(k=='taper')s+=`<rect x="${n2(cx-D/2)}" y="${-D/2}" width="${D}" height="${D}" fill="url(#fac)" ${INK}/>`;
+    else if(k=='tooth')s+=poly([...Array(40)].map((_,i)=>{const r=D/2*(i%4<2?1.06:.84);return[cx+r*Math.cos(i*PI/20),r*Math.sin(i*PI/20)];}),'url(#fac)');
+    else if(k=='tab')s+=poly([[cx-3.5,-D/2+1],[cx-3.5,-D/2-11],[cx+3.5,-D/2-11],[cx+3.5,-D/2+1]],'url(#fac)')+cir(cx,0,D/2,'url(#fac)');
+    else s+=cir(cx,0,D/2,'url(#fac)');
+    if(k=='wedge')for(let i=0;i<36;i++){const A=i*PI/18;s+=ln(cx+di*.54*Math.cos(A),di*.54*Math.sin(A),cx+D*.48*Math.cos(A+.12),D*.48*Math.sin(A+.12),'opacity=".6"');}
+    s+=cir(cx,0,di/2,'var(--bg)');if(k=='spring')s+=poly([[cx+di/2-.6,-1.4],[cx+D/2+.6,.2],[cx+D/2+.6,1.8],[cx+di/2-.6,.2]],'var(--pan)');
+    const top=k=='tab'?-D/2-11:-D/2-1;return{s,b:[cx-D/2-1,top,x1,D/2+1]};}
+  const l=+b,bt=+c,k=q.k;let H=q.s*1.155;x0=-k;x1=l;
+  const body=(sd=d)=>{if(l-bt>.1)s+=cyl(0,l-bt,sd);s+=thr(Math.max(0,l-bt),l,d,P);};
+  if(t=='hex'||t=='hvy'){const S=t=='hvy'?32:q.s;body();s+=hexSide(-k,0,S);H=S*1.155;fr(S,{txt:t=='hvy'?'10.9S':'8.8'});}
+  else if(t=='flange'){const F=d*2.1;body();s+=poly([[-k*.6,-q.s*.5],[-k*.15,-F/2],[0,-F/2],[0,F/2],[-k*.15,F/2],[-k*.6,q.s*.5]],'url(#met)')+hexSide(-k,-k*.42,q.s*.92);H=F;fr(q.s*.92,{fl:F,txt:'10.9'});}
+  else if(t=='twelve'){const F=d*1.75;x0=-d;body();s+=cyl(-d*.3,0,F)+cyl(-d,-d*.3,d*1.3);for(let i=1;i<9;i++)s+=ln(-d,-d*.65*Math.cos(i*PI/9),-d*.3,-d*.65*Math.cos(i*PI/9));H=F;fr(d*1.25,{sides:12,fl:F});}
+  else if(t=='shcs'){x0=-d;body();s+=cyl(-d,0,q.dk);for(let i=1;i<16;i++)s+=ln(-d*.85,-q.dk/2*Math.cos(i*PI/16),-d*.12,-q.dk/2*Math.cos(i*PI/16),'opacity=".45"');H=q.dk;fr(q.dk,{round:1,key:q.key});}
+  else if(t=='csk'||t=='cskm'){const D=d*2,hh=d*.5;x0=0;s+=cyl(hh,l-bt+.1,d)+thr(Math.max(hh,l-bt),l,d,P)+poly([[0,-D/2],[hh*.12,-D/2],[hh,-d/2],[hh,d/2],[hh*.12,D/2],[0,D/2]],'url(#met)');H=D;fr(D,t=='csk'?{round:1,key:q.key*.75}:{round:1,slot:1});}
+  else if(t=='button'||t=='pan'||t=='cheese'){const D=d*(t=='cheese'?1.65:1.9),hh=d*(t=='button'?.55:.6);x0=-hh;body();s+=t=='cheese'?cyl(-hh,0,D):pathS(t=='pan'?`M0 ${-D/2}L${-hh*.45} ${-D/2}Q${-hh} ${-D*.42} ${-hh} 0Q${-hh} ${D*.42} ${-hh*.45} ${D/2}L0 ${D/2}Z`:`M0 ${-D/2}Q${-hh*.9} ${-D*.42} ${-hh} ${-D*.18}L${-hh} ${D*.18}Q${-hh*.9} ${D*.42} 0 ${D/2}Z`,'url(#met)');H=D;fr(D,t=='button'?{round:1,key:q.key*.75}:t=='pan'?{round:1,cross:1}:{round:1,slot:1});}
+  else if(t=='set'){x0=0;s+=thr(0,l,d,P);H=d;fr(d,{round:1,key:d*.5});}
+  else if(t=='shoulder'){const D=d*1.3;x0=-d*.9;s+=thr(l-bt,l,d,P)+cyl(0,l-bt,D)+cyl(-d*.9,0,d*1.9);H=d*1.9;fr(d*1.9,{round:1,key:d*.6});}
+  else if(t=='fit'){body(d*1.09);s+=hexSide(-k,0,q.s);fr(q.s,{txt:'8.8'});}
+  else if(t=='reduced'){s+=cyl(0,l-bt,d*.8)+cyl(0,d*.5,d)+thr(l-bt,l,d,P)+hexSide(-k,0,q.s);fr(q.s,{txt:'10.9'});}
+  else if(t=='stud'){x0=0;s+=cyl(bt,l-bt*1.4,d)+thr(l-bt*1.4,l,d,P)+`<g transform="translate(${bt} 0) scale(-1 1)">${thr(0,bt,d,P)}</g>`;H=d*1.6;}
+  else if(t=='rod'){x0=0;s+=thr(0,l,d,P);H=d*1.6;}
+  else if(t=='carr'){const D=d*2.1;x0=-d*.55;s+=cyl(d*.6,l-bt,d)+thr(l-bt,l,d,P)+hexSide(0,d*.6,d*1.02,PI/4,0,0,4)+pathS(`M0 ${-D/2}Q${-d*.55} ${-D*.3} ${-d*.55} 0Q${-d*.55} ${D*.3} 0 ${D/2}Z`,'url(#met)');H=D;fr(D,{round:1});}
+  else if(t=='tee'){const W=d*1.9;x0=-d*.7;body();s+=cyl(-d*.7,0,W);H=W;const cx=x0-gap-W/2;s+=`<rect x="${n2(cx-W/2)}" y="${n2(-d*.62)}" width="${n2(W)}" height="${n2(d*1.24)}" fill="url(#fac)" ${INK}/>`;x0=cx-W/2;}
+  else if(t=='eye'){const R=d*1.05;s+=thr(0,l,d,P)+cyl(-d*.45,0,d*2);s+=`<path fill-rule="evenodd" d="M${-d*2.2} ${-R*1.55}a${R*1.55} ${R*1.55} 0 1 0 .01 0ZM${-d*2.2} ${-R*.9}a${R*.9} ${R*.9} 0 1 0 .01 0Z" fill="url(#met)" ${INK}/>`;x0=-d*2.2-R*1.55;H=R*3.1;}
+  else if(t=='swing'){body();s+=`<path fill-rule="evenodd" d="M${-d*.75} ${-d}a${d} ${d} 0 1 0 .01 0ZM${-d*.75} ${-d*.5}a${d*.5} ${d*.5} 0 1 0 .01 0Z" fill="url(#met)" ${INK}/>`;x0=-d*1.75;H=d*2;}
+  else if(t=='ubolt'){const W=l*.42;x0=-W-d/2;[-1,1].forEach(i=>s+=`<g transform="translate(0 ${i*W})">${cyl(0,l-bt,d)}${thr(l-bt,l,d,P)}</g>`);s+=pathS(`M0 ${-W-d/2}A${W+d/2} ${W+d/2} 0 0 0 0 ${W+d/2}L0 ${W-d/2}A${W-d/2} ${W-d/2} 0 0 1 0 ${-W+d/2}Z`,'url(#fac)');H=W*2+d;}
+  else if(t=='found'){s+=cyl(0,l-bt,d)+thr(l-bt,l,d,P)+pathS(`M0 ${-d/2}Q${-d} ${-d/2} ${-d} ${d*.5}L${-d} ${d*2.2}L0 ${d*2.2}L0 ${d/2}Z`,'url(#met)');s+=hexSide(l-bt*.75,l-bt*.75+q.m,q.s,0,1,1)+cyl(l-bt*.75-3,l-bt*.75,q.w2);x0=-d;return{s,b:[x0,-q.w2/2,x1,d*2.2]};}
+  else if(t=='square'){body();s+=hexSide(-k,0,q.s,PI/4,1,0,4);H=q.s*1.02;fr(q.s,{sides:4,rot:PI/4});}
+  else if(t=='wingb'){const W=d*1.7;s+=thr(0,l,d,P);[-1,1].forEach(i=>s+=pathS(`M0 ${i*d*.6}C${-d*.4} ${i*d*1.1} ${-d} ${i*W*.8} ${-d*1.5} ${i*W}C${-d*2.1} ${i*W*1.05} ${-d*2.1} ${i*W*.7} ${-d*1.5} ${i*W*.55}C${-d*1.1} ${i*d*.7} ${-d*.9} ${i*d*.4} ${-d*.9} 0L0 0Z`,'url(#fac)'));s+=cyl(-d*.9,0,d*1.3);x0=-d*2;H=W*2.05;}
+  else if(t=='knurl'){const D=d*2.7;x0=-d*1.5;s+=thr(0,l,d,P)+cyl(-d*.35,0,d*1.7)+cyl(-d*1.5,-d*.35,D);for(let i=1;i<14;i++)s+=ln(-d*1.5,-D/2*Math.cos(i*PI/14),-d*.35,-D/2*Math.cos(i*PI/14),'opacity=".6"');H=D;}
+  else if(t=='lag'||t=='sds'){const p=t=='lag'?d*.42:1.8,tip=d*1.3,D=t=='lag'?q.s:8;s+=cyl(0,l-bt,d*.8);if(t=='sds'){s+=poly([[l-6,-d*.36],[l-1.5,-d*.36],[l,0],[l-1.5,d*.36],[l-6,d*.36]],'url(#met)');s+=ln(l-6,d*.3,l-1.6,-d*.1);}else s+='';
+    const e=t=='sds'?l-6:l,core=d*.36,pt=[],pb=[];for(let x=l-bt;x<=e;x+=p/8){const tp=t=='lag'?cl((l-x)/tip,0,1):1,u=((x-(l-bt))/p)%1;const rr=(o)=>{const v=Math.abs(((u+o)%1)-.5)*2;return tp*(core+(d/2-core)*cl(1-v*2.2,0,1));};pt.push([x,-rr(0)]);pb.push([x,rr(.5)]);}
+    s+=poly(pt.concat(pb.reverse()),'url(#thg)');for(let x=l-bt+p/2;x<e-(t=='lag'?tip*.7:p);x+=p)s+=ln(x,-d*.45,x+p/2,d*.45,'opacity=".55"');
+    if(t=='sds')s+=cyl(-1,0,11.5);s+=hexSide(-k*(t=='sds'?.95:1),t=='sds'?-1:0,D);H=t=='sds'?11.5:D*1.155;fr(D,t=='sds'?{fl:11.5}:{});}
+  return{s,b:[x0,-H/2,x1,H/2]};}
+function svgItem(g,label=''){const r=drawItem(g),[a,b,c,d]=r.b,p=1.5;return `<svg viewBox="${n2(a-p)} ${n2(b-p)} ${n2(c-a+2*p)} ${n2(d-b+2*p)}" role="img" aria-label="${esc(label)}" preserveAspectRatio="xMidYMid meet">${r.s}</svg>`;}
+/* ---------- the working bolt, shared by all chapters ---------- */
+const S={d:12,fine:0,l:60,c:'8.8'};
+function G(o=S){const q=Z[o.d],P=o.fine&&q.Pf?q.Pf:q.P,d=o.d,l=o.l;
+  const d2=d-.649519*P,d3=d-1.226869*P,D1=d-1.082532*P,As=PI/4*((d2+d3)/2)**2,A=PI/4*d*d,A3=PI/4*d3*d3;
+  let b=l<=125?2*d+6:l<=200?2*d+12:2*d+25;const full=l<=b+.2*d;if(full)b=l;
+  const lsh=l-b,vol=A*lsh+PI/4*d2*d2*b+.866*q.s*q.s*q.k*.97,w=vol*7.85e-6;
+  const wn=(.866*q.s*q.s-PI/4*d2*d2)*q.m*.97*7.85e-6,ww=PI/4*(q.w2**2-q.w1**2)*q.wh*7.85e-6;
+  const grip=l-q.m-2*P-2*q.wh; // clamped parts between washers, two threads beyond the nut
+  return{q,P,d,l,d2,d3,D1,As,A,A3,b,full,lsh,w,wn,ww,grip,c:cls(o.c,d),tag:'M'+d+(o.fine&&q.Pf?' × '+P:'')+' × '+l};}
+const minLen=(d,P)=>{const q=Z[d];return q.m+2*P+2*q.wh+Math.max(2,.4*d);};
+function fillPick(){const q=Z[S.d];
+  $('#pSize').innerHTML=SIZES.map(x=>`<option value="${x}">M${x}`).join('');$('#pSize').value=S.d;
+  if(!q.Pf)S.fine=0;$('#pFine').innerHTML=`<option value="0">${q.P} coarse`+(q.Pf?`<option value="1">${q.Pf} fine`:'');$('#pFine').value=S.fine;
+  const L=LENS.filter(x=>x>=minLen(S.d,q.P)&&x<=Math.max(12*S.d,60));if(!L.includes(S.l))S.l=L.reduce((a,b)=>Math.abs(b-S.l)<Math.abs(a-S.l)?b:a);
+  $('#pLen').innerHTML=L.map(x=>`<option value="${x}">${x} mm`).join('');$('#pLen').value=S.l;
+  if(C[S.c].max&&S.d>C[S.c].max)S.c='10.9';
+  $('#pCls').innerHTML=Object.keys(C).filter(k=>!C[k].max||S.d<=C[k].max).map(k=>`<option>${k}`).join('');$('#pCls').value=S.c;
+  const g=G();$('#pickOut').textContent=`${f(g.As,g.As<100?1:0)} mm² stress area · ${f(g.As*g.c.Sp/1000)} kN proof · ${f(g.w*1000,0)} g`;}
+const dl=a=>'<dl class="k">'+a.map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')+'</dl>';
+const tbl=(h,rows,num=[],hi=-1)=>`<table><tr>${h.map((x,i)=>`<th${num.includes(i)?' class="n"':''}>${x}</th>`).join('')}</tr>${rows.map((r,j)=>`<tr${(typeof hi=='function'?hi(r,j):j===hi)?' class="hi"':''}>${r.map((x,i)=>`<td${num.includes(i)?' class="n"':''}>${x}</td>`).join('')}</tr>`).join('')}</table>`;
+const wid=el=>Math.max(300,el.clientWidth-20);
+const T=(x,y,t,o='')=>`<text x="${n2(x)}" y="${n2(y)}" font-size="14" ${o}>${t}</text>`;
+
+/* ---------- library ---------- */
+let lcat='All';
+function lib(){const cats=['All','Bolts','Nuts','Washers and pins'];$('#lcat').innerHTML=cats.map(c=>`<button class="btn${c==lcat?' on':''}" aria-pressed="${c==lcat}">${c}</button>`).join('');
+  $$('#lcat .btn').forEach(b=>b.onclick=()=>{lcat=b.textContent;lib();});
+  const w=$('#lq').value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  const L=IL.filter(i=>(lcat=='All'||i.c==lcat)&&w.every(x=>(i.n+' '+i.w+' '+i.u+' is '+i.IS+' iso '+i.ISO+' din '+i.DIN+' asme '+i.ASME+' '+i.k).toLowerCase().includes(x)));
+  $('#lcount').textContent=L.length?`${L.length} of ${IL.length}`:'Nothing matches. Try a shorter word or a standard number.';
+  $('#lgrid').innerHTML=L.map(i=>`<button class="card" data-i="${i.id}">${svgItem(i.g,i.n)}<b>${i.n}</b><span>${i.ISO!='—'?'ISO '+i.ISO:i.DIN!='—'?'DIN '+i.DIN:i.ASME!='—'?i.ASME:'Trade pattern'}</span></button>`).join('');
+  $$('#lgrid .card').forEach(b=>b.onclick=()=>detail(b.dataset.i));}
+const std=(p,v)=>v=='—'?'—':/^[A-Z]|ASTM|SAE/.test(v)&&p=='ASME '?(/^B\d/.test(v)?'ASME '+v:v):p+v;
+function detail(id){const i=IL.find(x=>x.id==id),k=IL.indexOf(i);
+  $('#dlg').innerHTML=`<div class="dh"><h2 id="dlgT">${i.n}</h2><button class="btn" id="dPrev" aria-label="Previous fastener">◀</button><button class="btn" id="dNext" aria-label="Next fastener">▶</button><button class="btn" id="dX">Close</button></div><div class="fig">${svgItem(i.g,i.n)}</div><p style="margin-top:14px">${i.w}</p><p><b>Used for:</b> ${i.u}.</p><p><b>Watch for:</b> ${i.x}</p>`+dl([['Usual grade or material',i.k],['Relative cost for its size',i.cost],['Indian',std('IS ',i.IS)],['ISO',std('ISO ',i.ISO)],['German',std('DIN ',i.DIN)],['American',std('ASME ',i.ASME)]]);
+  $('#dX').onclick=()=>$('#dlg').close();$('#dPrev').onclick=()=>detail(IL[(k+IL.length-1)%IL.length].id);$('#dNext').onclick=()=>detail(IL[(k+1)%IL.length].id);
+  if(!$('#dlg').open)$('#dlg').showModal();}
+
+/* ---------- nomenclature ---------- */
+let aMode='p',aSel=0;
+function anatomy(){const g=G(),q=g.q,el=$('#aFig'),W=wid(el),phone=W<560,L=q.k+g.l,ml=phone?16:34;
+  const e=q.s*1.1547,k=Math.min((W-2*ml)/L,(phone?150:230)/Math.max(e,q.w2)),half=Math.max(q.w2,e)*k*.5,plateH=half+26;
+  const top=aMode=='p'?78:74,cy=top+plateH,H=cy+plateH+(aMode=='p'?78:112),ox=(W-L*k)/2+q.k*k,X=x=>ox+x*k,w=q.wh,wx=w+g.grip,nx=wx+w;
+  const pl=(a,b,h)=>`<path d="M${X(a)} ${cy-plateH}H${X(b)}V${cy-q.dh/2*k}H${X(a)}ZM${X(a)} ${cy+q.dh/2*k}H${X(b)}V${cy+plateH}H${X(a)}Z" fill="url(#${h})" ${INK.replace('#2b3541','var(--ink)')}/>`;
+  const mid=w+g.grip*.45;let s=pl(w,mid,'h1')+pl(mid,wx,'h2');
+  s+=`<g transform="translate(${n2(ox)} ${n2(cy)}) scale(${n2(k)})">`+(g.full?thr(0,g.l,g.d,g.P):cyl(0,g.lsh,g.d)+thr(g.lsh,g.l,g.d,g.P))+cyl(0,w,q.w2)+cyl(wx,nx,q.w2)+hexSide(-q.k,0,q.s)+hexSide(nx,nx+q.m,q.s,0,1,1)+'</g>';
+  s+=`<path d="M${X(-q.k)-10} ${cy}H${X(g.l)+10}" stroke="var(--ac)" stroke-width="1.3" stroke-dasharray="14 4 3 4" fill="none"/>`;
+  if(aMode=='p'){
+    const y=(fr)=>cy+fr*k,pt=[[-q.k*.5,-q.s*.3],[0,-q.s*.45],[.2,g.d*.5],[g.full?-1:Math.min(g.lsh*.6,mid*.6+w*.5),-g.d*.32],[g.full?-1:g.lsh,g.d*.42],[g.full?g.grip*.5:Math.min(g.lsh+g.b*.2,(g.lsh+nx)/2),g.d*.2],[nx+q.m*.5,q.s*.32],[wx+w*.5,-q.w2*.46],[mid*.75+w*.25,-(g.d+q.dh)/4],[g.l-g.P*.5,-g.d*.3],[wx-(wx-mid)*.35,(plateH/k)*.8]];
+    const vis=pt.map((p,i)=>({i,x:X(p[0]),y:y(p[1]),hide:(i==3||i==4)&&g.full})).filter(p=>!p.hide);
+    const place=(arr,Y)=>{arr.sort((a,b)=>a.x-b.x);const gap=34;arr.forEach((p,j)=>p.lx=Math.max(p.x,j?arr[j-1].lx+gap:18));let r=W-18;for(let j=arr.length-1;j>=0;j--){arr[j].lx=Math.min(arr[j].lx,r);r=arr[j].lx-gap;}arr.forEach(p=>{const on=p.i==aSel;s+=`<g data-p="${p.i}" style="cursor:pointer"><path d="M${n2(p.x)} ${n2(p.y)}L${n2(p.lx)} ${Y}" stroke="var(--${on?'ac':'pr'})" stroke-width="${on?3:1.6}"/><circle cx="${n2(p.x)}" cy="${n2(p.y)}" r="${on?6:4}" fill="var(--${on?'ac':'pr'})" stroke="var(--bg)" stroke-width="1.5"/><circle cx="${n2(p.lx)}" cy="${Y}" r="15" fill="${on?'var(--ac)':'var(--bg)'}" stroke="var(--${on?'ac':'pr'})" stroke-width="2"/><text x="${n2(p.lx)}" y="${Y+5}" text-anchor="middle" font-size="15" font-weight="600" ${on?'style="fill:var(--bg)"':''}>${p.i+1}</text></g>`;});};
+    const up=[0,1,3,8,7,9],dn=[2,4,5,10,6];place(vis.filter(p=>up.includes(p.i)),24);place(vis.filter(p=>dn.includes(p.i)),H-24);
+    $('#aSide').innerHTML='<ul class="parts">'+PARTS.map((p,i)=>`<li><button class="${i==aSel?'on':''}" data-p="${i}"><i>${i+1}</i><span><b>${p[0]}</b><small>${(i==3||i==4)&&g.full?'Your bolt is threaded to the head, so it has none. Choose a longer one to see it. ':''}${p[1]}</small></span></button></li>`).join('')+'</ul>';
+  }else{
+    const dim=(a,b,y,t,from)=>`<path d="M${X(a)} ${from}V${y+(y<cy?-5:5)}M${X(b)} ${from}V${y+(y<cy?-5:5)}" stroke="var(--mut)" stroke-width="1" fill="none"/><path d="M${X(a)} ${y}H${X(b)}" stroke="var(--pr)" stroke-width="2"/><path d="M${X(a)} ${y}l7 -4v8zM${X(b)} ${y}l-7 -4v8z" fill="var(--pr)"/>${T((X(a)+X(b))/2,y-6,t,'text-anchor="middle" font-weight="600" paint-order="stroke" stroke="var(--pan)" stroke-width="4"')}`;
+    const bt=cy+plateH;s+=dim(0,g.l,bt+68,'l = '+g.l,cy+g.d*k/2)+dim(g.lsh,g.l,bt+34,'b = '+f(g.b,0),cy+g.d*k/2)+dim(-q.k,0,34,'k',cy-q.s*k/2)+dim(nx,nx+q.m,34,'m',cy-q.s*k/2)+dim(w,wx,34,'grip',cy-plateH);
+    $('#aSide').innerHTML=dl([['Thread diameter d',g.d+' mm'],['Pitch P',g.P+' mm'],['Nominal length l, underside to end',g.l+' mm'],['Thread length b',f(g.b,0)+' mm'+(g.full?' (full)':'')],['Head height k',q.k+' mm'],['Across flats s (spanner)',q.s+' mm'],['Across corners e, about',f(q.s*1.127)+' mm'],['Nut height m',q.m+' mm'],['Washer, outside × thickness',q.w2+' × '+q.wh+' mm'],['Clearance hole, medium',q.dh+' mm'],['Grip shown',f(g.grip)+' mm']])+'<p class="small" style="margin-top:10px">The length of a hex bolt excludes the head. A countersunk screw is measured over the whole length.</p>';}
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${n2(H)}" role="img" aria-label="Bolted joint, side view">${s}</svg>`;
+  $$('#s-anatomy [data-p]').forEach(b=>b.onclick=()=>{aSel=+b.dataset.p;anatomy();});
+  $('#aParts').classList.toggle('on',aMode=='p');$('#aDims').classList.toggle('on',aMode!='p');
+  const end=(o)=>{const E=q.s*1.1547,p=q.s*.42,u=q.s;return `<svg viewBox="${n2(-E/2-p)} ${n2(-E/2-q.s*.08)} ${n2(E+2*p)} ${n2(E+q.s*.5)}" style="max-height:220px">${front(0,q.s,o)}<path d="M${-u/2} ${E*.3}V${E*.68}M${u/2} ${E*.3}V${E*.68}M${-u/2} ${E*.64}H${u/2}" stroke="var(--pr)" stroke-width="${u*.012}" fill="none"/><text x="0" y="${E*.62}" text-anchor="middle" style="font:600 ${n2(u*.11)}px Barlow">s = ${q.s}</text><path d="M0 ${-E/2}H${u*.82}M0 ${E/2}H${u*.82}M${u*.77} ${-E/2}V${E/2}" stroke="var(--pr)" stroke-width="${u*.012}" fill="none"/><text x="${u*.83}" y="${u*.04}" style="font:600 ${n2(u*.11)}px Barlow">e</text></svg>`;};
+  $('#aHead').innerHTML=end({txt:S.c});$('#aNut').innerHTML=end({hole:g.d});desig();}
+const PRODS={'Hexagon head bolt':['IS 1364 (Part 1) / ISO 4014',1],'Hexagon head screw':['IS 1364 (Part 2) / ISO 4017',1],'Hexagon socket head cap screw':['IS 2269 / ISO 4762',1],'Hexagon socket countersunk head screw':['IS 6761 / ISO 10642',1],'Hexagon regular nut':['IS 1364 (Part 3) / ISO 4032',0]};
+const FINS={'Plain':['','No coating'],'Zinc, 8 µm':['A3L','Electroplated zinc to ISO 4042, letter code'],'Zinc flake, 480 h':['flZnnc-480h','Non-electrolytic zinc flake to ISO 10683'],'Hot-dip galvanised':['tZn','To ISO 10684, with the nut tapped oversize']};
+function desig(){const g=G(),p=$('#dProd').value,[st,bolt]=PRODS[p],fin=FINS[$('#dFin').value],P=S.fine&&g.q.Pf?' × '+g.P:'';
+  const a=[[p,'What it is'],[st,'The product standard, which fixes shape and tolerances'],['M'+g.d+P,'Metric thread, '+g.d+' mm'+(P?', '+g.P+' mm fine pitch':', coarse pitch '+g.P+' mm is understood')]];if(bolt)a.push(['× '+g.l,'Length in mm']);a.push(['− '+(bolt?S.c:g.c.nut),bolt?'Property class: '+g.c.Rm+' MPa minimum tensile':'Nut class to match a '+S.c+' bolt']);if(fin[0])a.push(['− '+fin[0],fin[1]]);
+  $('#dOut').innerHTML=a.map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');$('#dLine').innerHTML='On the purchase order: <b>'+a.map(x=>x[0]).join(' ')+'</b>';}
+
+/* ---------- threads ---------- */
+let tf='M';
+function formFig(){const F=FORMS[tf],el=$('#tFig'),W=wid(el),phone=W<520,np=phone?2.6:3.6,p=W/np,H=p*(phone?1.25:1.3)+40,h=F.h*p,base=H*.66,r=1-F.c-F.h*(Math.tan(F.a*PI/180)+Math.tan(F.b*PI/180));
+  const pr=(off)=>{let P='';for(let i=-1;i<np+1;i++){let x=i*p+off,y0=base,y1=base-h;const pts=[[x,y0],[x+r*p,y0],[x+r*p+h*Math.tan(F.a*PI/180),y1],[x+r*p+h*Math.tan(F.a*PI/180)+F.c*p,y1]];pts.push([x+p,y0]);P+=pts.map(q=>'L'+n2(q[0])+' '+n2(q[1])).join('');}return P.slice(1);};
+  const off=-r*p/2,cx=off+r*p+h*Math.tan(F.a*PI/180)+F.c*p/2,g1=Math.max(5,p*.03),k=Math.floor(np/2),A=k*p+cx;
+  let s=`<g ${F.tap?`transform="rotate(1.79 ${W/2} ${base})"`:''}><path d="M${pr(off)}L${W+p*2} ${H*1.3}L${-p*2} ${H*1.3}Z" fill="url(#fac)" stroke="var(--ink)" stroke-width="2.5"/><path d="M${pr(off)}L${W+p*2} ${-H*.3}L${-p*2} ${-H*.3}Z" transform="translate(${tf=='SQ'?0:g1*.35} ${-g1})" fill="url(#h1)" stroke="var(--ink)" stroke-width="2.5"/>`;
+  const y1=base-h,xl=A+F.c*p/2;s+=`<path d="M${n2(A-F.c*p/2)} ${n2(y1)}L${n2(A-F.c*p/2-h*Math.tan(F.a*PI/180))} ${n2(base)}" stroke="var(--acf)" stroke-width="6" stroke-linecap="round"/>`;s+='</g>';
+  const bx=(x,y,t,an='middle')=>`<text x="${n2(x)}" y="${n2(y)}" font-size="${phone?14:16}" font-weight="600" text-anchor="${an}" paint-order="stroke" stroke="var(--pan)" stroke-width="6" stroke-linejoin="round">${t}</text>`;
+  s+=`<path d="M${n2(A)} ${n2(y1+8)}V${n2(base+30)}M${n2(A-p)} ${n2(y1+8)}V${n2(base+30)}M${n2(A-p)} ${n2(base+24)}H${n2(A)}" stroke="var(--pr)" stroke-width="2.4" fill="none"/>`+bx(A-p/2,base+48,'pitch P');
+  s+=`<path d="M${n2(A+p*.5-9)} ${n2(y1)}h18m-9 0V${n2(base)}m-9 0h18" stroke="var(--pr)" stroke-width="2.4" fill="none"/>`+bx(A+p*.5+14,(y1+base)/2+5,(phone?'':'depth ')+f(F.h,2)+' P','start');
+  s+=bx(A,base-h*.28,(F.a+F.b)+'°')+bx(14,26,'NUT (internal)','start')+bx(phone?W-10:14,H-14,'BOLT (external)',phone?'end':'start');
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${n2(H)}" role="img" aria-label="${F.n} thread profile">${s}</svg>`;
+  const g=G();$('#tForms').innerHTML=Object.keys(FORMS).map(x=>`<button class="btn${x==tf?' on':''}" data-f="${x}">${FORMS[x].n.replace(/ \(.*/,'')}</button>`).join('');$$('#tForms .btn').forEach(b=>b.onclick=()=>{tf=b.dataset.f;formFig();});
+  $('#tTxt').innerHTML=`<h3 style="margin:0 0 8px">${F.n}</h3><p>${F.t}</p><p><b>Used for:</b> ${F.use}</p><p><b>Written as:</b> ${F.ex}</p><p><b>Standard:</b> ${F.std}</p>`+(tf=='M'?dl([['Your thread',`M${g.d} × ${g.P}`],['Triangle height H = 0.866 P',f(.866025*g.P,3)+' mm'],['Major diameter d',f(g.d,3)+' mm'],['Pitch diameter d₂ = d − 0.6495 P',f(g.d2,3)+' mm'],['Bolt core d₃ = d − 1.2269 P',f(g.d3,3)+' mm'],['Nut bore D₁ = d − 1.0825 P',f(g.D1,3)+' mm'],['Helix angle at d₂',f(Math.atan(g.P/PI/g.d2)*180/PI,2)+'°']]):'<p class="small">The amber flank carries the load when the bolt is pulled.</p>');}
+let ta=0,taT=0,tPlaying=false;
+function leadAnim(){const g=G(),q=g.q,n=+$('#tSt').value,el=$('#tAnim'),W=wid(el),phone=W<520,L=g.d*(phone?2.6:5),ew=q.s*1.2,gap=g.d*.5,k=Math.min((W-20)/(L+ew+gap),150/ew),H=ew*k+46,cy=ew*k/2+6;
+  const span=L-q.m,adv=ta*g.P*n,tot=2*span,m=((adv%tot)+tot)%tot,x=m<span?m:tot-m,th=(m<span?1:-1)*ta*2*PI;
+  let s=`<g transform="translate(${n2((W-(L+ew+gap)*k)/2+ew*k/2)} ${n2(cy)}) scale(${n2(k)})">${front(0,q.s,{hole:g.d,rot:th})}<path d="M0 0L${n2(q.s*.5*Math.sin(th))} ${n2(-q.s*.5*Math.cos(th))}" stroke="var(--acf)" stroke-width="${n2(g.d*.12)}" stroke-linecap="round"/><g transform="translate(${n2(ew/2+gap)} 0)">${thr(0,L,g.d,g.P)}<g transform="translate(${n2(x)} 0)">${hexSide(0,q.m,q.s,th,1,1)}</g><path d="M0 ${n2(q.s*.64)}H${n2(x)}" stroke="var(--acf)" stroke-width="${n2(g.d*.12)}"/></g></g>`;
+  s+=T(W/2,H-6,`${f(ta,2)} turns × ${g.P} mm × ${n} start${n>1?'s':''} = ${f(ta*g.P*n,2)} mm`,'text-anchor="middle" font-weight="600"');
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${n2(H)}">${s}</svg>`;$('#tRead').textContent=`Lead ${f(g.P*n,2)} mm per turn`;}
+const he=x=>{const r=Math.floor(x*10),z=x*10-r;return (Math.abs(z-.5)<1e-6?(r%2?r+1:r):Math.round(x*10))/10;};
+function threads(){formFig();leadAnim();const g=G(),q=g.q,t=TOLP[g.P],a=S.fine&&q.Pf?q.tf:q.t,v=x=>f(x,3);
+  $('#tTol').innerHTML=tbl(['mm','Bolt 6g','Nut 6H'],[['Major diameter',v(g.d-(t[0]+t[1])/1000)+' to '+v(g.d-t[0]/1000),'min '+v(g.d)],['Pitch diameter',v(g.d2-(t[0]+a[0])/1000)+' to '+v(g.d2-t[0]/1000),v(g.d2)+' to '+v(g.d2+a[1]/1000)],['Minor diameter','–',v(g.D1)+' to '+v(g.D1+t[2]/1000)],['Clearance on pitch diameter',v(t[0]/1000)+' to '+v((t[0]+a[0]+a[1])/1000),'']],[1,2])+`<p class="small" style="margin-top:8px">Limits from ISO 965-1. The letter g leaves a ${t[0]} µm allowance for coating; h leaves none.</p>`;
+  if(q.Pf){const A=G({...S,fine:0}),B=G({...S,fine:1});const r=(n,u,x,y,dg)=>[n,f(x,dg)+u,f(y,dg)+u,(y>=x?'+':'−')+f(Math.abs(y/x-1)*100,0)+' %'];$('#tCF').innerHTML=tbl(['M'+S.d,'Coarse '+q.P,'Fine '+q.Pf,'Fine is'],[r('Stress area',' mm²',A.As,B.As,1),r('Proof load, '+S.c,' kN',A.As*A.c.Sp/1e3,B.As*B.c.Sp/1e3,1),r('Travel per turn',' mm',A.P,B.P,2),r('Thread depth on bolt',' mm',.6134*A.P,.6134*B.P,2),['Tap drill',f(he(S.d-A.P))+' mm',f(he(S.d-B.P))+' mm','']],[1,2,3]);}else $('#tCF').innerHTML=`<p>M${S.d} is used almost only in coarse pitch. Pick M8 or larger to compare.</p>`;
+  engage();ident();
+  const sh=[34,23,16,11,9,7],el=$('#tShare'),W=wid(el),bh=34;el.innerHTML=`<svg viewBox="0 0 ${W} ${6*bh+6}">`+sh.map((x,i)=>T(0,i*bh+23,'Thread '+(i+1))+`<rect x="78" y="${i*bh+5}" width="${n2((W-130)*x/34)}" height="26" fill="var(--${i?'pr':'acf'})"/>`+T(84+(W-130)*x/34,i*bh+23,x+' %','font-weight="600"')).join('')+'</svg>';}
+function engage(){const g=G(),m=$('#eMat').value,Rm=EM[m],Fu=g.As*g.c.Rm,L1=Fu/(.875*PI*g.d*.6*Rm),L2=Fu/(.75*PI*g.D1*.6*g.c.Rm),need=Math.max(L1,L2),rec=Math.max(need*1.3,.8*g.d);
+  $('#eOut').innerHTML=dl([['Bolt breaking load, '+S.c,f(Fu/1000)+' kN'],['Calculated minimum engagement',f(need)+' mm'],['Suggested, with 30 % margin',f(rec)+' mm = '+f(rec/g.d,2)+' d'],['Drill depth to allow',f(rec+4*g.P,0)+' mm']])+`<p class="small" style="margin-top:8px">Aim: the bolt breaks before the tapped thread strips. ${L1>L2?'Here the tapped thread is the weak side.':'Here the bolt thread is the weak side.'} Basic diameters, shear strength taken as 0.6 of the ${Rm} MPa tensile strength.${rec/g.d>2.2?' <b>More than about 2 d is hard to use, because the first threads take the load. Use a threaded insert or a larger, lower-class bolt.</b>':''}</p>`;}
+function ident(){const D=+$('#iD').value,p=+$('#iP').value,u=$('#iU').value;if(!(D>0&&p>0)){$('#iOut').innerHTML='<p>Enter a diameter and a pitch.</p>';return;}
+  const P=u=='mm'?p:25.4/p,R=[];SIZES.forEach(d=>{const q=Z[d];[[q.P,'coarse'],[q.Pf,'fine']].forEach(([x,n])=>x&&R.push(['M'+d+' × '+x+' ('+n+')',d,x,'60°']));});[[10,1],[12,1.5],[20,2],[24,1.5]].forEach(a=>R.push([`M${a[0]} × ${a[1]} (fine)`,a[0],a[1],'60°']));
+  for(const k in INCH)INCH[k].split(',').forEach(r=>{const a=r.split(' ');R.push([(k=='G (BSP)'?'G ':'')+a[0]+(k=='G (BSP)'?' (BSP)':' - '+a[2]+' '+k),a[1]*25.4,25.4/a[2],/BS|G/.test(k)?'55°':'60°',a[2]]);});
+  const B=R.map(r=>({r,e:Math.abs(P/r[2]-1)/.025+Math.abs((D+.012*r[1]+.02)/r[1]-1)/.02,dp:Math.abs(P/r[2]-1)})).sort((a,b)=>a.e-b.e).slice(0,4);
+  const lab=b=>b.e<1.1&&b.dp<.02?'Good match':b.e<2.5?'Possible':'Poor match';
+  $('#iOut').innerHTML=tbl(['Thread','Match','Nominal diameter','Pitch','Angle'],B.map(b=>[b.r[0],lab(b),f(b.r[1],2)+' mm',f(b.r[2],3)+' mm'+(b.r[4]?' ('+b.r[4]+' tpi)':''),b.r[3]]),[2,3],(r,j)=>j==0&&lab(B[0])!='Poor match')+(lab(B[0])=='Poor match'?'<p class="msg">No close match. Check the measurement, wear, or whether it is a trapezoidal or special thread.</p>':'<p class="small" style="margin-top:8px">When two are close, check the flank angle with a gauge. BSW and UNC 1/2 inch differ by one thread per inch and are often mixed up.</p>');}
+
+/* ---------- grades ---------- */
+function grades(){const el=$('#gBars'),W=wid(el),K=Object.keys(C).filter(k=>!C[k].max||S.d<=C[k].max),bh=30,x0=62,sc=(W-x0-66)/1220;
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${K.length*bh+40}" role="img" aria-label="Strength of property classes">`+`<rect x="${x0}" y="4" width="16" height="14" fill="var(--pr)"/>${T(x0+22,16,'yield')}<rect x="${x0+70}" y="4" width="16" height="14" fill="var(--pr)" opacity=".35"/>${T(x0+92,16,'tensile')}<path d="M${x0+158} 3v16" stroke="var(--acf)" stroke-width="5"/>${T(x0+168,16,'proof, MPa')}`+K.map((k,i)=>{const c=cls(k,S.d),y=30+i*bh;return (k==S.c?`<rect x="0" y="${y-1}" width="${W}" height="${bh-2}" fill="var(--soft)"/>`:'')+T(4,y+19,k,'font-weight="600"')+`<rect x="${x0}" y="${y+4}" width="${n2(c.Rm*sc)}" height="20" fill="var(--pr)" opacity=".35"/><rect x="${x0}" y="${y+4}" width="${n2(c.Rp*sc)}" height="20" fill="var(--pr)"/>`+(c.ss?'':`<path d="M${n2(x0+c.Sp*sc)} ${y+2}v24" stroke="var(--acf)" stroke-width="5"/>`)+T(x0+c.Rm*sc+7,y+19,f(c.Rm,0));}).join('')+'</svg>';
+  $('#gTab').innerHTML=tbl(['Class','Tensile, MPa','Yield, MPa','Proof, MPa','Elongation','Nut','Material'],K.map(k=>{const c=cls(k,S.d);return[k,c.Rm,c.Rp,c.ss?'–':c.Sp,c.A?c.A+' %':'–',c.nut,c.mat];}),[1,2,3,4],r=>r[0]==S.c);
+  const hd=(o,ex='')=>`<svg viewBox="-13 -12 26 24">${front(0,18,o)}${ex}</svg>`,rl=n=>[...Array(n)].map((_,i)=>`<path d="M0 -4.4V-7.6" stroke="#111820" stroke-width="1.1" transform="rotate(${i*360/n})"/>`).join('');
+  $('#gMarks').innerHTML=[['ISO 8.8','Class number, plus the maker’s mark',hd({txt:'8.8'})],['ISO 12.9','Hardest common class',hd({txt:'12.9'})],['Structural 10.9S','S means structural set',hd({txt:'10.9S'})],['Stainless A2-70','A2 is 304, A4 is 316',hd({txt:'A2-70'})],['SAE Grade 5','3 lines, near 8.8',hd({},rl(3))],['SAE Grade 8','6 lines, near 10.9',hd({},rl(6))],['ASTM A193 B7','Alloy studs',hd({round:1,txt:'B7'})],['No mark','Treat as class 4.6',hd({})]].map(a=>`<div class="card" style="cursor:default">${a[2]}<b>${a[0]}</b><span>${a[1]}</span></div>`).join('');
+  $('#gOther').innerHTML=tbl(['Grade','Family','Tensile, MPa','Yield, MPa','Notes'],OTHER,[2,3])+'<p class="small" style="margin-top:8px">Typical or minimum values for common sizes, for comparison. Take design values from the material specification.</p>';
+  $('#gCoat').innerHTML=tbl(['Coating','Thickness','Corrosion resistance','Hydrogen risk','Where used'],COAT)+'<p class="small" style="margin-top:8px">Salt spray hours are indicative and depend on passivation and sealer.</p>';}
+
+/* ---------- strength ---------- */
+function strength(){const g=G(),c=g.c,A=g.As;$('#kLead').innerHTML=`<b>${g.tag}, class ${S.c}.</b> Load capacity is stress × area. In tension the area that counts is the stress area A<sub>s</sub>, between the pitch and core diameters.`;
+  $('#kOut').innerHTML=dl([['Stress area A<sub>s</sub>',f(A)+' mm²'],['Shank area',f(g.A)+' mm²'],['<b>Proof load</b>, no permanent stretch',f(A*c.Sp/1e3)+' kN'],['Load at yield',f(A*c.Rp/1e3)+' kN'],['Minimum breaking load',f(A*c.Rm/1e3)+' kN'],['In tonnes-force',f(A*c.Rm/9806.65,2)+' t'],['Breaking shear, one plane, thread',f(.6*c.Rm*A/1e3)+' kN'],['Breaking shear, one plane, shank',g.full?'no shank':f(.6*c.Rm*g.A/1e3)+' kN'],['Usual clamp force, 75 % of proof',f(.75*A*c.Sp/1e3)+' kN'],['Nut to use','class '+c.nut]])+`<p class="small" style="margin-top:10px">A<sub>s</sub> = π/4 × ((d₂ + d₃)/2)² = π/4 × ((${f(g.d2,3)} + ${f(g.d3,3)})/2)². Shear strength is taken as 0.6 of tensile, a common estimate.${c.ss?' For this grade the 0.2 % yield is used in place of a proof stress.':''}</p>`;
+  const el=$('#kBars'),W=wid(el),K=Object.keys(C).filter(k=>!C[k].max||S.d<=C[k].max),mx=1220*A/1e3,bh=28,x0=62,sc=(W-x0-70)/mx;
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${K.length*bh+30}" role="img" aria-label="Proof and breaking load for each class">${T(4,16,`M${S.d}: solid bar is proof load, pale bar is breaking load, kN`,'font-weight="600"')}`+K.map((k,i)=>{const q=cls(k,S.d),y=26+i*bh;return (k==S.c?`<rect x="0" y="${y-1}" width="${W}" height="${bh-1}" fill="var(--soft)"/>`:'')+T(4,y+18,k,'font-weight="600"')+`<rect x="${x0}" y="${y+4}" width="${n2(q.Rm*A/1e3*sc)}" height="18" fill="var(--pr)" opacity=".35"/><rect x="${x0}" y="${y+4}" width="${n2(q.Sp*A/1e3*sc)}" height="18" fill="var(--pr)"/>`+T(x0+q.Rm*A/1e3*sc+6,y+18,f(q.Sp*A/1e3,A<200?1:0));}).join('')+'</svg>';check();}
+function check(){const g=G(),c=g.c,Tq=Math.max(0,+$('#kT').value||0),V=Math.max(0,+$('#kV').value||0);if(!c.fu){$('#kChk').innerHTML=`<p class="msg">IS 800 bolt rules used here cover classes 4.6 to 10.9. Class ${S.c} needs another design basis. Pick 8.8 or 10.9 in the bar at the top to run the check.</p>`;return;}
+  const sh=$('#kPl').value=='s'&&!g.full,n=+$('#kN').value,Tn=Math.min(.9*c.fu*g.As,c.fy*g.A*1.25/1.1)/1e3,Td=Tn/1.25,Vd=n*c.fu/Math.sqrt(3)*(sh?g.A:g.As)/1.25/1e3,u1=Tq/Td,u2=V/Vd,u=u1*u1+u2*u2,ok=u<=1&&u1<=1&&u2<=1;
+  $('#kChk').innerHTML=dl([['Design tension T<sub>db</sub>',f(Td)+' kN, used '+f(u1*100,0)+' %'],['Design shear V<sub>dsb</sub>',f(Vd)+' kN, used '+f(u2*100,0)+' %'],['Combined (V/V<sub>dsb</sub>)² + (T/T<sub>db</sub>)²',f(u,2)+' (limit 1.0)']])+`<p class="msg ${ok?'':'bad'}">${ok?'Passes: the bolt itself is adequate for these factored loads.':'Does not pass: use a larger bolt, a higher class or more bolts.'}</p><p class="small">Enter factored loads. γ<sub>mb</sub> = 1.25 and γ<sub>m0</sub> = 1.10, nominal f<sub>ub</sub> ${c.fu} and f<sub>yb</sub> ${c.fy} MPa.${$('#kPl').value=='s'&&g.full?' This length is fully threaded, so the thread area is used.':''} Plate bearing, long joints, thick grips and prying are not included.</p>`;}
+
+/* ---------- tightening ---------- */
+function joint(){const g=G(),c=g.c,q=g.q,pct=+$('#jPct').value/100,[mt,mb]=MU[$('#jMu').value],F=pct*c.Sp*g.As,Dm=(.95*q.s+q.dh)/4; // mean bearing radius
+  const Tp=F*g.P/(2*PI)/1e3,Tt=F*.57735*g.d2*mt/1e3,Tb=F*mb*Dm/1e3,Tq=Tp+Tt+Tb,K=Tq*1e3/(F*g.d);
+  const ds=(g.d2+g.d3)/2,sg=F/g.As,tau=16*(Tp+Tt)*1e3/(PI*ds**3),vm=Math.sqrt(sg*sg+3*tau*tau);
+  const E=205e3,Lg=g.grip+2*q.wh,ld=Math.min(g.lsh,Lg),lt=Lg-ld,kb=1/(ld/(g.A*E)+lt/(g.As*E)+.4*g.d/(g.A*E)+.5*g.d/(g.A3*E)),km=.5774*PI*E*g.d/(2*Math.log(5*(.5774*Lg+.5*g.d)/(.5774*Lg+2.5*g.d)));
+  const Cc=kb/(kb+km),st=F/kb,ang=360*F*(1/kb+1/km)/g.P;return{g,c,F,Tp,Tt,Tb,Tq,K,sg,tau,vm,kb,km,Cc,st,ang,pct};}
+function jointUI(){const j=joint(),{g,c}=j;$('#jPctV').textContent=f(j.pct*100,0)+' %';
+  $('#jOut').innerHTML=dl([['Clamp force F',f(j.F/1e3)+' kN'],['<b>Tightening torque</b>',f(j.Tq,j.Tq<20?1:0)+' N·m'],['Same, in kgf·m',f(j.Tq/9.80665,j.Tq<20?2:1)+' kgf·m'],['Nut factor K, in T = K F d',f(j.K,3)],['Tension stress',f(j.sg,0)+' MPa'],['Combined with twist (von Mises)',f(j.vm,0)+' MPa'],['Bolt stretch',f(j.st*1000,0)+' µm'],['Turn after snug, about',f(j.ang,0)+'°']])+(j.vm>c.Rp?`<p class="msg bad">Combined stress is above the ${c.Rp} MPa yield. Lower the preload or use a better lubricant.</p>`:`<p class="msg">Combined stress is ${f(j.vm/c.Rp*100,0)} % of yield, so there is margin.</p>`);
+  const el=$('#jSplit'),W=wid(el),a=[['Under the head or nut',j.Tb,'var(--pr)',1],['In the thread',j.Tt,'var(--pr)',.5],['Stretching the bolt',j.Tp,'var(--acf)',1]],mx=Math.max(...a.map(x=>x[1]));
+  el.innerHTML=`<svg viewBox="0 0 ${W} 176">`+a.map((x,i)=>{const y=6+i*57,p=x[1]/j.Tq*100;return T(4,y+14,x[0],'font-weight="600"')+`<rect x="4" y="${y+21}" width="${n2((W-66)*x[1]/mx)}" height="24" fill="${x[2]}" opacity="${x[3]}"/>`+T((W-66)*x[1]/mx+12,y+39,f(p,0)+' %','font-weight="600"');}).join('')+'</svg>';
+  const P=$('#jP');P.max=Math.ceil(j.F/1e3*1.4);if(+P.value>+P.max)P.value=P.max;tight();diagram();}
+let jt=.0,jPlaying=false,jStopAt=null;
+const PH=[[0,.14,'1. Run-down','The nut spins freely. Torque is only thread drag.'],[.14,.24,'2. Snug','The faces meet and flatten. The curve bends as the joint beds in.'],[.24,.62,'3. Elastic stretch','Clamp force rises in a straight line with angle. This is the working zone. Release the nut and the bolt springs back.'],[.62,.9,'4. Yield','The bolt stretches permanently. Clamp force hardly rises although the nut keeps turning. If the spanner feels soft, stop and scrap the bolt.'],[.9,1,'5. Fracture','The neck forms and the bolt breaks, usually at the first free thread.']];
+const curve=u=>u<.14?0:u<.24?.12*((u-.14)/.1)**2:u<.62?.12+(u-.24)/.38*.72:u<.9?.84+.16*Math.sin((u-.62)/.28*PI/2):Math.max(0,1-((u-.9)/.1)**1.3*.75);
+function tight(){const j=joint(),{g,c}=j,q=g.q,el=$('#jAnim'),W=wid(el),phone=W<560,ch=phone?210:270,cx0=phone?8:W*.42,cw=W-cx0-14,top=phone?186:14,H=top+ch+30,Fu=g.As*c.Rm/1e3*.9;
+  const X=u=>cx0+u*cw,Y=v=>top+ch-v*(ch-26);let s='';
+  PH.forEach((p,i)=>s+=`<rect x="${n2(X(p[0]))}" y="${top}" width="${n2((p[1]-p[0])*cw)}" height="${ch}" fill="var(--${i==2?'soft':'bg'})" opacity="${i%2?.55:1}"/>`+T(X((p[0]+p[1])/2),top+16,i+1,'text-anchor="middle" font-weight="600"'));
+  let d='',dd='';for(let i=0;i<=200;i++){const u=i/200;d+=(i?'L':'M')+n2(X(u))+' '+n2(Y(curve(u)));if(u<=jt)dd+=(i?'L':'M')+n2(X(u))+' '+n2(Y(curve(u)));}
+  s+=`<path d="${d}" fill="none" stroke="var(--mut)" stroke-width="2" stroke-dasharray="5 5"/><path d="${dd}" fill="none" stroke="var(--pr)" stroke-width="5" stroke-linejoin="round"/><circle cx="${n2(X(jt))}" cy="${n2(Y(curve(jt)))}" r="9" fill="var(--acf)" stroke="var(--ink)" stroke-width="2"/>`;
+  const tg=j.F/1e3/Fu;if(tg<.84)s+=`<path d="M${X(.24)} ${n2(Y(tg))}H${X(.62)}" stroke="var(--ac)" stroke-width="3"/>`+T(X(.63),Y(tg)+5,'your target','font-weight="600"');
+  s+=`<path d="M${cx0} ${top}V${top+ch}H${cx0+cw}" fill="none" stroke="var(--ink)" stroke-width="2"/>`+T(cx0+cw,H-8,'nut angle','text-anchor="end"')+T(cx0,H-8,'clamp force '+f(curve(jt)*Fu,0)+' kN','font-weight="600"');
+  const vw=phone?W:W*.38,k=Math.min((vw-10)/(q.s*3.2),150/(q.s*1.4)),nx=phone?W*.32:vw*.33,ny=phone?88:top+ch/2,th=(jt<.14?jt*22:.14*22+(jt-.14)*2.6),br=jt>.95;
+  s+=`<g transform="translate(${n2(nx)} ${n2(ny)}) scale(${n2(k)})">${front(0,q.s,{rot:th+PI/6})}<g transform="rotate(${n2(th*180/PI)})"><path d="M${-q.s*.8} ${-q.s*.12}Q${-q.s*.86} ${-q.s*.8} 0 ${-q.s*.86}Q${q.s*.6} ${-q.s*.84} ${q.s*.78} ${-q.s*.3}L${q.s*1.9} ${-q.s*.24}V${q.s*.24}L${q.s*.78} ${q.s*.3}Q${q.s*.6} ${q.s*.84} 0 ${q.s*.86}Q${-q.s*.86} ${q.s*.8} ${-q.s*.8} ${q.s*.12}L${-q.s*.3} ${q.s*.5}H${q.s*.52}V${-q.s*.5}H${-q.s*.3}Z" fill="var(--pr)" opacity=".85"/></g>${cir(0,0,g.d/2,'url(#fac)')}${br?`<path d="M${-g.d*.4} ${-g.d*.2}L${-g.d*.05} ${g.d*.1}L${g.d*.1} ${-g.d*.15}L${g.d*.45} ${g.d*.2}" fill="none" stroke="#111820" stroke-width="${g.d*.09}"/>`:''}</g>`;
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${n2(H)}">${s}</svg>`;const p=PH.find(p=>jt<=p[1])||PH[4];$('#jPhase').textContent=p[2];$('#jPhTxt').textContent=p[3]+' Curve shape is illustrative; the force scale is for your bolt.';}
+function diagram(){const j=joint(),{g,c}=j,P=+$('#jP').value*1e3;$('#jPV').textContent=f(P/1e3,0)+' kN';const P0=j.F/(1-j.Cc),sep=P>=P0,Fb=sep?P:j.F+j.Cc*P,Fm=sep?0:j.F-(1-j.Cc)*P;
+  const el=$('#jDia'),W=wid(el),phone=W<520,H=phone?290:330,xb=j.F/j.kb,xm=j.F/j.km,Fmax=Math.max(j.F*1.45,Fb*1.05),bL=26,bB=H-36,sx=(W-bL-20)/((xb+xm)*1.35+xb*.1),sy=(bB-24)/Fmax;
+  const X=x=>bL+x*sx,Y=v=>bB-v*sy,xo=Fb/j.kb,xe=xb+xm;let s=`<path d="M${bL} 14V${bB}H${W-10}" stroke="var(--ink)" stroke-width="2" fill="none"/>`+T(bL+6,22,'force')+T(W-10,H-12,'stretch and squeeze','text-anchor="end"');
+  s+=`<path d="M${X(0)} ${Y(0)}L${X(xb)} ${Y(j.F)}" stroke="var(--pr)" stroke-width="5"/><path d="M${X(xb)} ${Y(j.F)}L${X(Fmax/j.kb*.98)} ${Y(Fmax*.98)}" stroke="var(--pr)" stroke-width="2.5" stroke-dasharray="7 5"/><path d="M${X(xe)} ${Y(0)}L${X(xb)} ${Y(j.F)}" stroke="var(--acf)" stroke-width="5"/>`;
+  s+=T(X(xb*.42)-8,Y(j.F*.5),'bolt','text-anchor="end" font-weight="600"')+T(X(xe)+6,Y(j.F*.14),'parts','font-weight="600"')+`<path d="M${bL} ${Y(j.F)}H${X(xb)}" stroke="var(--mut)" stroke-width="1.5" stroke-dasharray="4 4"/>`+T(bL+6,Y(j.F)-7,'preload '+f(j.F/1e3,0)+' kN');
+  if(P>0){const x=Math.min(xo,(W-24-bL)/sx);s+=`<path d="M${n2(X(x))} ${n2(Y(Fm))}V${n2(Y(Fb))}" stroke="var(--ink)" stroke-width="5"/><circle cx="${n2(X(x))}" cy="${n2(Y(Fb))}" r="7" fill="var(--pr)"/><circle cx="${n2(X(x))}" cy="${n2(Y(Fm))}" r="7" fill="var(--acf)" stroke="var(--ink)" stroke-width="1.5"/>`+T(X(x)+12,Y((Fb+Fm)/2)+5,'load '+f(P/1e3,0),'font-weight="600" paint-order="stroke" stroke="var(--pan)" stroke-width="5"');}
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Joint diagram">${s}</svg>`;
+  const sa=(Math.min(Fb,1e12)-j.F)/(2*g.A3),SA=.85*(150/g.d+45),over=Fb>c.Sp*g.As;
+  $('#jDOut').innerHTML=dl([['Bolt stiffness',f(j.kb/1e3,0)+' kN/mm'],['Clamped steel stiffness',f(j.km/1e3,0)+' kN/mm'],['Share felt by the bolt, C',f(j.Cc*100,0)+' %'],['Force in the bolt',f(Fb/1e3)+' kN'],['Clamp force left',f(Fm/1e3)+' kN'],['Joint opens at',f(P0/1e3)+' kN'],['Alternating stress if load cycles 0 to P',f(sa,0)+' MPa'],['Endurance guide for rolled threads',f(SA,0)+' MPa']])+`<p class="msg ${sep||over||sa>SA?'bad':''}">${sep?'The joint has opened. The bolt now takes the whole load and will fatigue or loosen.':over?'The bolt is above its proof load and will stretch permanently.':sa>SA?'Joint holds, but cyclic stress is above the endurance guide.':`Joint holds. The bolt feels only ${f((Fb-j.F)/1e3)} kN of the ${f(P/1e3,0)} kN load.`}</p><p class="small">Steel parts, load applied under the head, 30° pressure cone. The endurance guide is the VDI 2230 form 0.85 (150/d + 45). Gaskets and soft parts raise C.</p>`;}
+
+/* ---------- cost ---------- */
+let lvl='r';const FIXED={r:1,b:0};
+const price=(w,c,rate)=>FIXED[lvl]+w*rate;
+function cost(){const g=G(),rate=+$('#cRate').value||0,n=Math.max(1,+$('#cQty').value||1),set=$('#cSet').checked,gst=+$('#cGst').value||0;
+  const b=price(g.w,S.c,rate),nut=FIXED[lvl]*.5+g.wn*rate,wa=2*(FIXED[lvl]*.3+g.ww*rate*.7),one=b+(set?nut+wa:0),W=(g.w+(set?g.wn+2*g.ww:0))*n;
+  $('#cOut').innerHTML=dl([['Bolt, '+f(g.w*1e3,0)+' g','₹ '+f(b,2)],...(set?[['Nut, '+f(g.wn*1e3,0)+' g','₹ '+f(nut,2)],['Two washers','₹ '+f(wa,2)]]:[]),['One '+(set?'set':'bolt'),'₹ '+f(one,2)],[`${f(n,0)} ${set?'sets':'bolts'}, ${f(W,1)} kg`,'₹ '+f(one*n,0)],['With GST','₹ '+f(one*n*(1+gst/100),0)],['Cost per kN of proof load, bolt only','₹ '+f(b/(g.As*g.c.Sp/1e3),2)]])+`<p class="small" style="margin-top:8px">An estimate for ${g.tag}, ${S.c}. ${lvl=='r'?'Rate × weight plus ₹1 per piece for making and packing.':'Rate × weight only.'}</p>`;find();}
+function find(){const F=+$('#fL').value,sf=+$('#fS').value,gr=+$('#fG').value;if(!(F>0&&sf>0&&gr>0)){$('#fOut').innerHTML='<p>Enter the load, factor and grip.</p>';$('#fMsg').textContent='';return;}
+  const R=[];Object.keys(C).forEach(k=>{for(const d of SIZES){if(C[k].max&&d>C[k].max)break;const q=Z[d],g0=G({d,fine:0,l:50,c:k});if(g0.As*g0.c.Sp/1e3<F*sf)continue;const l=LENS.find(x=>x>=gr+q.m+2*q.P+2*q.wh);if(!l)break;const g=G({d,fine:0,l,c:k}),rt=C[k][lvl],p=price(g.w,k,rt)+FIXED[lvl]*.5+g.wn*rt+2*(FIXED[lvl]*.3+g.ww*rt*.7);R.push({k,d,l,p,u:F*sf/(g.As*g.c.Sp/1e3),w:g.w});break;}});
+  R.sort((a,b)=>a.p-b.p);$('#fOut').innerHTML=R.length?tbl(['Class','Smallest size','Proof load used','Bolt weight','Set price','Compared'],R.map((r,i)=>[r.k,`M${r.d} × ${r.l}`,f(r.u*100,0)+' %',f(r.w*1e3,0)+' g','₹ '+f(r.p,2),i?'+'+f((r.p/R[0].p-1)*100,0)+' %':'Cheapest']),[2,3,4],0):'<p class="msg">No size up to M64 carries this load. Use more bolts.</p>';
+  $('#fMsg').textContent=R.length?'A stronger class often wins, because a smaller bolt, nut, hole and spanner do the same job. For corrosion, impact, fatigue or welding, the cheapest is not always the right one. Only the 8.8, A2 and A4 rates come from quotes, so confirm close results with your supplier.':'';}
+const QUO=[['Kelor Valves, 2026','M10 × 50','8.8',10,50,14],['Kelor Valves, 2026','M10 × 50','A2-70',10,50,43],['Kelor Valves, 2026','M10 × 50','A4-70',10,50,60],['Siddhgiri Tubes, 2025','M6 × 40','A2-70',6,40,11.5],['Siddhgiri Tubes, 2025','M12 × 40','A2-70',12,40,55],['Siddhgiri Tubes, 2025','M16 × 55','A2-70',16,55,149],['Siddhgiri Tubes, 2025','M12 × 50','A4-70',12,50,87],['Siddhgiri Tubes, 2025','M16 × 60','A4-70',16,60,191]];
+function calib(){const u={K:'https://kelorvalves.com/ss304-fastener-price-in-india-2026-bolt-nut-washer-rate-chart/',S:'https://www.siddhgiritubes.com/stainless-steel-fasteners-price-list.html'};
+  $('#cCal').innerHTML=tbl(['Source','Size','Class','Quoted','This page','Difference'],QUO.map(q=>{const g=G({d:q[3],fine:0,l:q[4],c:q[2]}),p=1+g.w*C[q[2]].r;return[`<a href="${u[q[0][0]]}" rel="noopener" target="_blank">${q[0]}</a>`,q[1],q[2],'₹ '+f(q[5],q[5]%1?1:0),'₹ '+f(p,1),(p>=q[5]?'+':'−')+f(Math.abs(p/q[5]-1)*100,0)+' %'];}),[3,4,5]);}
+
+/* ---------- standards, failures, sizes, quiz ---------- */
+function standards(){$('#sSys').innerHTML=tbl(['Subject','IS','ISO','DIN or other European','American'],SYS);const w=$('#sq').value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  const L=IL.filter(i=>w.every(x=>(i.n+' is '+i.IS+' iso '+i.ISO+' din '+i.DIN+' asme '+i.ASME).toLowerCase().includes(x)));
+  $('#sTab').innerHTML=L.length?tbl(['Fastener','IS','ISO','DIN','ASME or other'],L.map(i=>[`<a href="#library" data-o="${i.id}">${i.n}</a>`,i.IS,i.ISO,i.DIN,i.ASME])):'<p>No match. Try the number alone.</p>';$$('#sTab [data-o]').forEach(a=>a.onclick=e=>{e.preventDefault();detail(a.dataset.o);});}
+function fails(){const g=G({d:12,fine:0,l:70,c:'8.8'}),el=$('#xFig'),W=wid(el),q=g.q,phone=W<520,k=(W-30)/(g.l+q.k),H=(phone?210:290),cy=H*.52,ox=15+q.k*k,nx=g.l-q.m-4,ez=[[0,'Under the head','about 15 %',-1],[g.lsh,'Thread runout','about 20 %',1],[nx,'First engaged thread','about 65 %',-1]];
+  let s=`<g transform="translate(${n2(ox)} ${n2(cy)}) scale(${n2(k)})">${cyl(0,g.lsh,12)}${thr(g.lsh,g.l,12,1.75)}${hexSide(-q.k,0,18)}${hexSide(nx,nx+q.m,18,0,1,1)}</g>`;
+  ez.forEach(z=>{const x=ox+z[0]*k,h=8.5*k,yy=z[3]<0?26:H-32,an=z[0]==0?'start':z[0]==nx?'end':'middle',tx=z[0]==0?6:z[0]==nx?W-6:x;s+=`<path d="M${n2(x)} ${n2(cy-h)}l5 ${n2(h*.4)}l-9 ${n2(h*.4)}l9 ${n2(h*.4)}l-9 ${n2(h*.4)}l5 ${n2(h*.4)}" fill="none" stroke="var(--acf)" stroke-width="6"/><path d="M${n2(x)} ${n2(cy-h)}l5 ${n2(h*.4)}l-9 ${n2(h*.4)}l9 ${n2(h*.4)}l-9 ${n2(h*.4)}l5 ${n2(h*.4)}" fill="none" stroke="#111820" stroke-width="2"/>`+T(tx,yy-6,z[1],`text-anchor="${an}" font-weight="600"`)+T(tx,yy+11,z[2],`text-anchor="${an}"`);});
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Where bolts break in fatigue">${s}</svg>`;
+  $('#xTxt').innerHTML='<h3 style="margin-top:0">Where fatigue cracks start</h3><p>The three places have a sharp change of shape. The first thread inside the nut is worst, because it also takes the largest share of the load.</p><p>The shares are the commonly quoted textbook figures. To move the odds: keep preload high, use a long springy bolt, avoid bending from faces that are not square, and choose threads rolled after heat treatment.</p>';
+  $('#xTab').innerHTML=tbl(['Failure','What you see','Usual cause','What to do'],FAIL);$('#xLock').innerHTML=tbl(['Method','Resists loosening','Reusable','Notes'],LOCK);}
+const ZH=['Size','Coarse P','Fine P','Spanner s','Old DIN s','Head k','Nut m','Thin nut','Washer OD','Washer t','Hole','Tap drill','Stress area','Allen key'];
+const zrows=()=>SIZES.map(d=>{const q=Z[d],P=q.P,A=PI/4*(d-.938194*P)**2;return['M'+d,P,q.Pf||'–',q.s,q.sD==q.s?'same':q.sD,q.k,q.m,q.mt,q.w2,q.wh,q.dh,f(he(d-P)),f(A,A<100?1:0),q.key||'–'];});
+function sizes(){$('#zTab').innerHTML=tbl(ZH,zrows(),ZH.map((_,i)=>i).slice(1),r=>r[0]=='M'+S.d);}
+let qa=[],qo=[];
+function quiz(reset){if(reset||!qo.length){qa=QZ.map(()=>null);qo=QZ.map(q=>q[1].map((t,i)=>[Math.random(),i]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]));}
+  const done=qa.filter(x=>x!=null).length,ok=qa.filter(x=>x===0).length;$('#qScore').textContent=done?`${ok} right of ${done} answered${done==QZ.length?(ok>=10?'. Well done.':'. Read the reasons, then try again.'):''}`:'Not started';
+  $('#qBox').innerHTML=QZ.map((q,i)=>`<div class="q"><b>${i+1}. ${q[0]}</b>`+qo[i].map(j=>`<button class="btn${qa[i]!=null&&j==0?' on':''}" data-q="${i}" data-a="${j}" ${qa[i]!=null?'disabled':''}>${qa[i]!=null?(j==0?'✓ ':j==qa[i]?'✗ ':''):''}${q[1][j]}</button>`).join('')+(qa[i]!=null?`<p><b>${qa[i]==0?'Right.':'Not this one.'}</b> ${q[2]}</p>`:'')+'</div>').join('');
+  $$('#qBox [data-q]').forEach(b=>b.onclick=()=>{qa[+b.dataset.q]=+b.dataset.a;quiz();});}
+
+/* ---------- shell ---------- */
+const CH=[['library','Library',lib],['anatomy','Nomenclature',anatomy],['threads','Threads',threads],['grades','Grades and materials',grades],['strength','Load capacity',strength],['joint','Tightening',jointUI],['cost','Cost',()=>{cost();calib();}],['standards','Standards',standards],['fail','Failures and locking',fails],['sizes','Size table',sizes],['quiz','Quiz',quiz]];
+let cur='library';
+$('#nav').innerHTML=CH.map(c=>`<li><a href="#${c[0]}" data-c="${c[0]}">${c[1]}</a></li>`).join('');
+function render(){CH.find(c=>c[0]==cur)[2]();}
+function show(id,top=true){if(!CH.some(c=>c[0]==id))id='library';cur=id;pause();$$('main section').forEach(s=>s.classList.toggle('on',s.id=='s-'+id));$$('#nav a').forEach(a=>{const on=a.dataset.c==id;a.classList.toggle('on',on);if(on){a.setAttribute('aria-current','page');const n=$('#side');if(n.scrollWidth>n.clientWidth)n.scrollLeft=a.offsetLeft-60;}else a.removeAttribute('aria-current');});render();if(top)window.scrollTo(0,0);}
+window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
+function upd(){const c0=S.c+lvl;fillPick();$('#cRate').value=C[S.c][lvl];render();try{localStorage.setItem('bnl',JSON.stringify(S));}catch(e){}}
+$('#pSize').onchange=e=>{S.d=+e.target.value;S.l=Math.round(S.d*5);upd();};$('#pFine').onchange=e=>{S.fine=+e.target.value;upd();};$('#pLen').onchange=e=>{S.l=+e.target.value;upd();};$('#pCls').onchange=e=>{S.c=e.target.value;upd();};
+$('#lq').oninput=lib;$('#sq').oninput=standards;$('#aParts').onclick=()=>{aMode='p';anatomy();};$('#aDims').onclick=()=>{aMode='d';anatomy();};
+const opt=(q,a)=>$(q).innerHTML=a.map(x=>`<option>${x}`).join('');opt('#dProd',Object.keys(PRODS));opt('#dFin',Object.keys(FINS));opt('#eMat',Object.keys(EM));opt('#jMu',Object.keys(MU));$('#eMat').value='Aluminium 6061-T6';$('#jMu').value='Oiled';
+$('#dProd').onchange=$('#dFin').onchange=desig;$('#eMat').onchange=engage;$('#tSt').onchange=leadAnim;['iD','iP','iU'].forEach(i=>$('#'+i).oninput=ident);
+['kT','kV','kPl','kN'].forEach(i=>$('#'+i).oninput=check);$('#jPct').oninput=$('#jMu').onchange=jointUI;$('#jP').oninput=diagram;
+$('#cLvl').onchange=e=>{lvl=e.target.value;$('#cRate').value=C[S.c][lvl];cost();};['cRate','cQty','cSet','cGst'].forEach(i=>$('#'+i).oninput=cost);['fL','fS','fG'].forEach(i=>$('#'+i).oninput=find);
+$('#qReset').onclick=()=>quiz(true);
+$('#zCopy').onclick=async()=>{const t=[ZH,...zrows()].map(r=>r.map(x=>String(x).replace(/,/g,'')).join(',')).join('\n');try{await navigator.clipboard.writeText(t);$('#zMsg').textContent='Copied. Paste into Excel.';}catch(e){$('#zMsg').textContent='The browser blocked copying. Select the table and copy it.';}};
+$('#dlg').addEventListener('click',e=>{if(e.target==$('#dlg'))$('#dlg').close();});
+/* animation: P play, S one step, X pause */
+function lab(){$('#tPlay').innerHTML=(tPlaying&&taT==null?'Playing':'Play')+'<kbd>P</kbd>';$('#jPlay').innerHTML=(jPlaying&&jStopAt==null?'Playing':'Play')+'<kbd>P</kbd>';}
+function pause(){tPlaying=jPlaying=false;taT=null;jStopAt=null;lab();}
+function play(){if(cur=='threads'){tPlaying=true;taT=null;}if(cur=='joint'){if(jt>=1)jt=0;jPlaying=true;jStopAt=null;}lab();}
+function step(){if(cur=='threads'){taT=Math.floor(ta+1e-6)+1;tPlaying=true;}if(cur=='joint'){if(jt>=1)jt=0;const p=PH.find(p=>jt<p[1]-1e-6);jStopAt=p[1];jPlaying=true;}lab();}
+$('#tPlay').onclick=$('#jPlay').onclick=play;$('#tStep').onclick=$('#jStep').onclick=step;$('#tStop').onclick=$('#jStop').onclick=pause;
+const nav=()=>{document.body.classList.toggle('nonav');render();},fs=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{});}catch(e){}};
+$('#bNav').onclick=nav;$('#bFs').onclick=fs;$('#themeBtn').onclick=()=>{const r=document.documentElement;r.setAttribute('data-theme',r.getAttribute('data-theme')=='dark'?'light':'dark');};
+document.addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea')||e.ctrlKey||e.metaKey||e.altKey||$('#dlg').open)return;const k=e.key.toLowerCase();if(k=='m')nav();else if(k=='f')fs();else if(k=='p')play();else if(k=='s')step();else if(k=='x')pause();});
+let last=0;function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;
+  if(tPlaying&&cur=='threads'){ta+=dt*.45;if(taT!=null&&ta>=taT){ta=taT;pause();}leadAnim();}
+  if(jPlaying&&cur=='joint'){jt+=dt*.09;if(jStopAt!=null&&jt>=jStopAt){jt=jStopAt;pause();}if(jt>=1){jt=1;pause();}tight();}
+  requestAnimationFrame(loop);}
+let rw=innerWidth;window.addEventListener('resize',()=>{if(innerWidth!=rw){rw=innerWidth;render();}});
+try{const s=JSON.parse(localStorage.getItem('bnl'));if(s&&Z[s.d]&&C[s.c])Object.assign(S,{d:+s.d,fine:+s.fine?1:0,l:+s.l||60,c:s.c});}catch(e){}
+fillPick();$('#cRate').value=C[S.c][lvl];show(location.hash.slice(1),false);requestAnimationFrame(loop);
+window.BNL={S,G,Z,C,IL,joint,TOLP,upd};
+</script>
+</body>
+</html>

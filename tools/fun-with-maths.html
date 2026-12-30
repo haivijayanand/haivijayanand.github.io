@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<!--
+TOOL:    fun-with-maths.html — Fun with Maths: 16 drawings that build themselves (spiral of Theodorus and friends)
+FAMILY:  maths-explainers
+VERSION: 1.0.0
+DATE:    2026-12-30
+CHAT:    In tools page, make fun with maths and create similar things (Spiral of Theodorus)
+CHANGES: 1.0.0 — first release: gallery of 16 live drawings in four groups (roots and spirals, number patterns, curves from lines and wheels, endless patterns), each with play / step / pause, sliders, a live reading, why it works, a question with its answer, colouring sheet and PNG picture
+STATUS:  public
+-->
+<html lang="en">
+<head>
+<script src="/assets/js/site-theme.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fun with Maths</title>
+<meta name="description" content="Sixteen maths drawings that build themselves: the spiral of Theodorus, Fibonacci squares, sunflower seeds, Pythagoras tree, times-table hearts, the prime spiral, Pascal's triangle, string art, spirograph, Lissajous curves, the chaos game, the dragon curve and more. Play, step, change the numbers and print a colouring sheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Baloo+2:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* IDEA: the drawing is the page. A wall of 16 live drawings; pick one and it fills the screen with its reading underneath.
+   COLOUR: blue - yellow - orange with dark / light neighbours, so no picture depends on telling red from green. */
+:root{--bg:#fff;--pan:#f1f5fb;--ink:#10182b;--mut:#3d475c;--line:#c6d0e0;--pr:#1b4289;--on:#fff;--soft:#dfe9f8;--hot:#ffc93c;--onhot:#1a1400;color-scheme:light}
+:root[data-theme=dark]{--bg:#0f1524;--pan:#182136;--ink:#f0f4fb;--mut:#c3cddf;--line:#37455f;--pr:#9cc6ff;--on:#0c1424;--soft:#243655;--hot:#ffc93c;--onhot:#1a1400;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Baloo 2","Atkinson Hyperlegible",system-ui,sans-serif;line-height:1.15;margin:0;text-wrap:balance}
+p{margin:0 0 12px}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.top{position:sticky;top:0;z-index:9;display:flex;align-items:center;gap:8px;padding:8px max(1.5vw,12px);background:var(--bg);border-bottom:1px solid var(--line)}
+.top h1{font-size:25px;margin-right:auto;white-space:nowrap}
+.top h1 a{color:inherit;text-decoration:none}
+.btn{min-height:42px;padding:5px 13px;border:1px solid var(--line);background:var(--pan);border-radius:8px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--pr)}
+.btn.pri{background:var(--hot);color:var(--onhot);border-color:var(--hot);font-weight:700}
+.btn.on{background:var(--pr);color:var(--on);border-color:var(--pr)}
+kbd{font:700 12px "Atkinson Hyperlegible",sans-serif;border:1px solid currentColor;border-radius:3px;padding:0 4px;margin-left:6px}
+.shell{display:grid;grid-template-columns:240px minmax(0,1fr)}
+body.nonav .shell{grid-template-columns:minmax(0,1fr)}body.nonav #side{display:none}
+#side{background:var(--pan);border-right:1px solid var(--line)}
+#side>div{position:sticky;top:59px;max-height:calc(100vh - 59px);overflow:auto;padding:10px 8px 24px}
+#side h3{font-size:16px;padding:12px 10px 3px;color:var(--mut)}
+#side a{display:block;padding:5px 10px;border-radius:6px;color:var(--ink);text-decoration:none;font-size:16px}
+#side a:hover{background:var(--soft)}#side a.on{background:var(--pr);color:var(--on)}
+main{padding:22px max(2vw,14px) 60px}
+.lead{font-size:19px;max-width:70ch;color:var(--mut)}
+#wall h2{font-size:26px;margin:26px 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.card{display:block;color:var(--ink);text-decoration:none;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg)}
+.card:hover{border-color:var(--pr)}
+.card canvas{display:block;width:100%;aspect-ratio:4/3}
+.card b{display:block;padding:8px 12px 0;font:700 19px/1.2 "Baloo 2",sans-serif}
+.card span{display:block;padding:2px 12px 12px;font-size:15px;line-height:1.4;color:var(--mut)}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,380px);gap:26px;align-items:start}
+#cv{display:block;width:100%;height:clamp(300px,calc(100vh - 250px),1100px);border:1px solid var(--line);border-radius:12px;touch-action:pan-y}
+#read{font-size:18px;font-weight:700;min-height:2.9em;margin:10px 0 6px}
+.run{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sl{display:grid;grid-template-columns:1fr auto;gap:0 10px;margin:0 0 10px;font-size:16px}
+.sl input[type=range]{grid-column:1/-1;width:100%;height:30px;margin:0;accent-color:var(--pr)}
+.sl output{font-weight:700}
+.sl select{grid-column:1/-1;min-height:42px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:4px 8px}
+.ck{display:flex;gap:10px;align-items:center;min-height:42px;margin-bottom:8px}.ck input{width:20px;height:20px;accent-color:var(--pr)}
+.run .sl{flex:1 1 220px;margin:0}
+.info h2{font-size:32px;margin-bottom:6px}
+.info h3{font-size:20px;margin:20px 0 4px}
+.pre{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px}
+details{border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--pan)}
+summary{cursor:pointer;font-weight:700}details p{margin:8px 0 0}
+.pn{display:flex;gap:8px;margin-top:20px}.pn a{flex:1;text-decoration:none;text-align:center;white-space:normal;color:var(--ink)}
+.foot{margin-top:34px;color:var(--mut);font-size:15px}a{color:var(--pr)}
+@media(max-width:900px){
+  .shell{grid-template-columns:minmax(0,1fr)}
+  #side{position:fixed;z-index:8;inset:59px 0 0 0;border:0}#side>div{position:static;max-height:100%;height:100%}
+  .stage{grid-template-columns:minmax(0,1fr);gap:18px}
+  #cv{height:min(94vw,62vh)}
+  .top h1{font-size:21px}.top kbd,.run kbd{display:none}.top .btn{padding:5px 10px}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.card span{display:none}.card b{font-size:16px;padding-bottom:10px}
+}
+@media(max-width:480px){#bFs{display:none}}
+@media print{.top,#side,.run,.info,.foot{display:none!important}.shell,.stage{display:block}}
+</style>
+<script type="module" src="/assets/js/site-progress.js"></script>
+</head>
+<body>
+<div class="top">
+  <button class="btn" id="bNav" aria-label="Show or hide the list of drawings">☰<kbd>M</kbd></button>
+  <h1><a href="#">Fun with Maths</a></h1>
+  <button class="btn" id="themeBtn">Theme</button>
+  <button class="btn" id="bFs">Full screen<kbd>F</kbd></button>
+</div>
+<div class="shell">
+<nav id="side" aria-label="Drawings"><div id="list"></div></nav>
+<main>
+  <div id="wall">
+    <p class="lead">Sixteen drawings that build themselves from one simple rule each. Pick one, press Play, then change the numbers and see what breaks.</p>
+    <div id="cards"></div>
+    <p class="foot">Keyboard: M list, P play, S one step, X pause, F full screen, ← → previous and next drawing. <a href="/tools/">All tools</a> · <a href="/math-problems/">Interesting Math Problems</a></p>
+  </div>
+  <div class="stage" id="stage" hidden>
+    <div>
+      <canvas id="cv" role="img"></canvas>
+      <p id="read" aria-live="off"></p>
+      <div class="run">
+        <button class="btn pri" id="bP">Play<kbd>P</kbd></button>
+        <button class="btn" id="bS">Step<kbd>S</kbd></button>
+        <button class="btn" id="bX">Pause<kbd>X</kbd></button>
+        <label class="sl"><span id="tL"></span><output id="tO"></output><input type="range" id="tR"></label>
+      </div>
+    </div>
+    <div class="info">
+      <h2 id="iN"></h2><p id="iD"></p>
+      <div id="ctl"></div>
+      <div class="pre" id="pre"></div>
+      <h3>Why it works</h3><div id="iW"></div>
+      <h3>Try this</h3><details id="iQ"><summary></summary><p></p></details>
+      <div class="pn" style="margin-bottom:0"><button class="btn" id="bPng">Save picture</button><button class="btn" id="bCol" aria-pressed="false">Colouring sheet</button></div>
+      <div class="pn"><a class="btn" id="aPrev"></a><a class="btn" id="aNext"></a></div>
+    </div>
+  </div>
+</main>
+</div>
+<script>
+'use strict';
+const $=q=>document.querySelector(q),TAU=Math.PI*2,D=Math.PI/180;
+const gcd=(a,b)=>b?gcd(b,a%b):a,nf=x=>Math.round(x).toLocaleString('en-IN');
+/* ---------- colours: neighbours always differ in lightness ---------- */
+const PAL=['#1f4f99','#ffcb3d','#6a3d9a','#8fc8f2','#d9640a','#fbe6ae'],RAMP=[[27,58,107],[47,127,193],[142,201,238],[247,215,116],[233,138,21]];
+const ramp=u=>{u=Math.max(0,Math.min(1,u))*(RAMP.length-1);const i=Math.min(RAMP.length-2,Math.floor(u)),f=u-i;return'rgb('+RAMP[i].map((c,k)=>Math.round(c+(RAMP[i+1][k]-c)*f)).join()+')';};
+const lum=c=>{if(c=='#fff')return 1;const a=c[0]=='#'?[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)):c.match(/\d+/g).map(Number);return(.299*a[0]+.587*a[1]+.114*a[2])/255;};
+/* ---------- drawing environment: E.g context, W x H pixels, mini = thumbnail, out = colouring sheet ---------- */
+function env(g,W,H,o={}){
+  const dark=!o.out&&document.documentElement.getAttribute('data-theme')=='dark';
+  const E={g,W,H,mini:!!o.mini,out:!!o.out,dark,bg:dark?'#0f1524':'#fff',ink:dark?'#f0f4fb':'#10182b',dim:dark?'#5b6a86':'#aab6c8',pale:dark?'#1d2942':'#e9eff8',
+    blue:dark?'#8fc8f2':'#1f4f99',hot:dark?'#ffb347':'#d9640a',u:o.u||1};
+  E.pal=i=>E.out?'#fff':PAL[((i%6)+6)%6];E.ramp=u=>E.out?'#fff':ramp(u);E.on=c=>lum(c)>.55?'#10182b':'#fff';
+  E.fit=(x0,y0,x1,y1,m)=>{m=(m==null?(E.mini?8:26):m)*E.u;const s=Math.min((W-2*m)/(x1-x0||1),(H-2*m)/(y1-y0||1)),cx=(x0+x1)/2,cy=(y0+y1)/2;return{s,X:x=>W/2+(x-cx)*s,Y:y=>H/2-(y-cy)*s};};
+  E.poly=(P,f,st,w)=>{g.beginPath();P.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));if(f){g.closePath();g.fillStyle=f;g.fill();}if(st){g.strokeStyle=st;g.lineWidth=(w||1)*E.u;g.lineJoin='round';g.stroke();}};
+  E.dot=(x,y,r,f,st)=>{g.beginPath();g.arc(x,y,r,0,TAU);if(f){g.fillStyle=f;g.fill();}if(st){g.strokeStyle=st;g.lineWidth=E.u;g.stroke();}};
+  E.txt=(s,x,y,px,c,al)=>{g.font=`700 ${px}px "Atkinson Hyperlegible",system-ui,sans-serif`;g.textAlign=al||'center';g.textBaseline='middle';g.fillStyle=c||E.ink;g.fillText(s,x,y);};
+  g.setTransform(1,0,0,1,0,0);g.fillStyle=E.bg;g.fillRect(0,0,W,H);return E;}
+const box=P=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const p of P){if(p[0]<a)a=p[0];if(p[0]>c)c=p[0];if(p[1]<b)b=p[1];if(p[1]>d)d=p[1];}return[a,b,c,d];};
+const memo={};const cache=(k,f)=>memo[k]||(memo[k]=f());
+/* ---------- the drawings. T = main slider {label,min,max,val (first stop),step,rate per second}, C = other controls ---------- */
+const S=[
+{g:'Roots and spirals',id:'theodorus',n:'Spiral of Theodorus',d:'Right triangles joined edge to edge. Every outer side is 1, and the spokes come out as √1, √2, √3, √4 and so on.',sheet:1,
+ T:{label:'Triangles',min:1,max:60,val:16,step:1,rate:1.6},C:[],
+
+ draw(E,p,t){const n=Math.ceil(t),f=t-(n-1),P=cacheTheo().slice(0,n+1).map(q=>q.slice()),a=P[n-1],b=P[n];b[0]=a[0]+(b[0]-a[0])*f;b[1]=a[1]+(b[1]-a[1])*f;
+  const F=E.fit(...box([[0,0],...P]),E.mini?10:36),q=P.map(z=>[F.X(z[0]),F.Y(z[1])]),o=[F.X(0),F.Y(0)];
+  for(let k=n;k>=1;k--){const A=q[k-1],B=q[k],c=E.pal(k-1);E.poly([o,A,B],c,E.ink,1.2);const m=Math.min(F.s*.13,12*E.u),ln=Math.hypot(A[0]-o[0],A[1]-o[1]),ux=(o[0]-A[0])/ln*m,uy=(o[1]-A[1])/ln*m,L=Math.hypot(B[0]-A[0],B[1]-A[1]);
+   if(L>m*2){const vx=(B[0]-A[0])/L*m,vy=(B[1]-A[1])/L*m;E.poly([[A[0]+ux,A[1]+uy],[A[0]+ux+vx,A[1]+uy+vy],[A[0]+vx,A[1]+vy],A],E.bg,E.ink,1);}
+   if(!E.mini&&n<=17&&F.s>44*E.u&&(k<n||f>.6)){const x=(A[0]+B[0])/2,y=(A[1]+B[1])/2,z=1-.2*F.s/Math.hypot(x-o[0],y-o[1]);E.txt('1',o[0]+(x-o[0])*z,o[1]+(y-o[1])*z,14*E.u,E.on(c));}}
+  if(!E.mini&&n<=17)for(let k=1;k<=Math.min(n+(f>.98?1:0),17);k++){const A=q[k-1],r=Math.hypot(A[0]-o[0],A[1]-o[1]),h=(r+18*E.u)/r;if(F.s>30*E.u)E.txt('√'+k,o[0]+(A[0]-o[0])*h,o[1]+(A[1]-o[1])*h,15*E.u);}},
+ say(p,t){const n=Math.floor(t);return`Triangle ${n}: short sides √${n} and 1, so the long side is √${n+1} = ${Math.sqrt(n+1).toFixed(4)}`+(n>=17?'. The spiral now overlaps itself.':'');},
+ w:'<p>Pythagoras does all the work. If one spoke is √n and the outer side is 1, the next spoke is √(n + 1), because (√n)² + 1² = n + 1. So you can draw any square root with only a ruler and a set square.</p><p>The name comes from Theodorus of Cyrene. Plato says he proved the roots irrational one by one and stopped at 17. Nobody knows why he stopped, but 16 triangles are the most you can draw before they overlap.</p>',
+ q:'Measure the spokes. Which ones are whole numbers?',a:'√4 = 2, √9 = 3 and √16 = 4: the perfect squares. The next is √25 = 5, on the 24th triangle. Every other spoke is irrational.'},
+{g:'Roots and spirals',id:'fibonacci',n:'Fibonacci squares',d:'Put a square on the longest side of the rectangle, again and again. The sides are 1, 1, 2, 3, 5, 8, 13…',sheet:1,
+ T:{label:'Squares',min:1,max:14,val:8,step:1,rate:1.2},C:[],
+ draw(E,p,t){const n=Math.ceil(t),f=t-(n-1);let B=[0,0,1,1],F=[1,1],Q=[[0,0,1,3]];for(let k=1;k<n;k++){const s=k<2?1:F[k-1]+F[k-2],d=(k-1)%4;F[k]=s;let x,y;if(d==0){x=B[2];y=B[1];}if(d==1){x=B[0];y=B[3];}if(d==2){x=B[0]-s;y=B[1];}if(d==3){x=B[0];y=B[1]-s;}
+   Q.push([x,y,s,d]);const N=[Math.min(B[0],x),Math.min(B[1],y),Math.max(B[2],x+s),Math.max(B[3],y+s)];B=k==n-1?B.map((v,i)=>v+(N[i]-v)*f):N;}
+  const V=E.fit(...B);Q.forEach(([x,y,s,d],k)=>{const last=k==n-1&&k>0,c=E.pal(k);E.g.save();if(last){E.g.beginPath();E.g.rect(V.X(B[0]),V.Y(B[3]),(B[2]-B[0])*V.s,(B[3]-B[1])*V.s);E.g.clip();}
+   E.poly([[V.X(x),V.Y(y)],[V.X(x+s),V.Y(y)],[V.X(x+s),V.Y(y+s)],[V.X(x),V.Y(y+s)]],c,E.ink,1.2);const z=s*V.s;if(!E.mini&&z>20*E.u&&(!last||f>.7))E.txt(s,V.X(x+s/2),V.Y(y+s/2),Math.min(z*.4,44*E.u),E.on(c));E.g.restore();});
+  const g=E.g;g.save();g.beginPath();g.rect(V.X(B[0])-5*E.u,V.Y(B[3])-5*E.u,(B[2]-B[0])*V.s+10*E.u,(B[3]-B[1])*V.s+10*E.u);g.clip();g.lineCap='round';for(const[w,c]of[[E.mini?5:8,E.out?'#fff':E.bg],[E.mini?2.5:4,E.ink]]){g.beginPath();Q.forEach(([x,y,s,d],k)=>{const c=[[x,y+s],[x,y],[x+s,y],[x+s,y+s]][d],a0=[270,0,90,180][d]*D,fr=k==n-1?f:1;if(k==0)g.moveTo(V.X(c[0]+s*Math.cos(a0)),V.Y(c[1]+s*Math.sin(a0)));g.arc(V.X(c[0]),V.Y(c[1]),s*V.s,-a0,-a0-Math.PI/2*fr,true);});g.strokeStyle=c;g.lineWidth=w*E.u;g.stroke();}g.restore();},
+ say(p,t){const n=Math.floor(t);let a=0,b=1;for(let i=1;i<n;i++)[a,b]=[b,a+b];return n<2?'Square 1: side 1':`Square ${n}: side ${b}. Ratio ${b} ÷ ${a} = ${(b/a).toFixed(5)}`;},
+ w:'<p>Each new square sits on a side made of the two squares before it, so its side is their sum. Divide any side by the one before and you close in on the golden ratio, 1.61803…, from above and below in turn.</p><p>The dark curve is a quarter circle in every square. It looks like a snail shell, but real shells grow at many different rates.</p>',
+ q:'Add the areas 1 + 1 + 4 + 9 + 25 + 64. Can you do it without adding?',a:'The six squares fill a rectangle 8 by 13, so the total is 104. The sum of the squares is always the last side times the next one.'},
+{g:'Roots and spirals',id:'sunflower',n:'Sunflower seeds',d:'Drop one seed, turn by a fixed angle, drop the next a little further out. One special angle packs them perfectly.',sheet:1,
+ T:{label:'Seeds',min:1,max:1500,val:600,step:1,rate:110},C:[{k:'a',l:'Turn between seeds',min:0,max:180,step:.01,v:137.51,f:v=>v.toFixed(2)+'°'},{k:'m',l:'Colour the seeds in arms of',min:1,max:55,step:1,v:21,f:v=>v}],
+ B:[['Golden 137.51°',{a:137.51,m:21}],['90°',{a:90,m:4}],['120.5°',{a:120.5,m:3}],['Just off: 137.3°',{a:137.3,m:21}]],
+ draw(E,p,t){const R=Math.sqrt(Math.max(t,12))+.6,F=E.fit(-R,-R,R,R,E.mini?6:16),n=Math.floor(t);for(let k=0;k<n;k++){const a=k*p.a*D,r=Math.sqrt(k+.5),s=F.s*(.62+.22*Math.sqrt(k/n));E.dot(F.X(r*Math.cos(a)),F.Y(r*Math.sin(a)),s*(E.out?.95:1),E.pal(k%p.m%5),E.out||s>3*E.u?E.ink:0);}},
+ say:(p,t)=>`${nf(t)} seeds, each turned ${p.a.toFixed(2)}° from the last`+(Math.abs(p.a-137.51)<.03?' (the golden angle)':''),
+ w:'<p>With 90° the seeds make four straight lines and waste the space between them. Any simple fraction of a turn does the same. The golden angle, 360° ÷ φ² = 137.508°, is the turn that stays furthest from every simple fraction, so no seed hides behind another.</p><p>The arms you see come in Fibonacci numbers: 13, 21, 34, 55. Real sunflowers do this because each new seed grows where there is most room.</p>',
+ q:'Set the arms to 21, then 34, then 20. What changes?',a:'21 and 34 are Fibonacci numbers, so seeds of one colour sit side by side in long curved arms, and the two sets bend opposite ways. 20 is not, so the arms break up into a mix, most of all near the centre.'},
+{g:'Roots and spirals',id:'pythagoras-tree',n:'Pythagoras tree',d:'A square, a right triangle on top, and two smaller squares on the triangle. Repeat on every new square.',sheet:1,
+ T:{label:'Levels',min:0,max:11,val:9,step:1,rate:1},C:[{k:'a',l:'Lean of the triangle',min:20,max:70,step:1,v:45,f:v=>v+'°'}],B:[['Even 45°',{a:45}],['3-4-5 triangle',{a:37}],['Windy 60°',{a:60}]],
+ draw(E,p,t){const n=Math.ceil(t),f=n?t-(n-1):1,Q=[],c=Math.cos(p.a*D),s=Math.sin(p.a*D);
+  (function sq(x,y,ux,uy,k){const h=k==n&&n?f:1,vx=-uy,vy=ux;Q.push([[x,y],[x+ux,y+uy],[x+ux+vx*h,y+uy+vy*h],[x+vx*h,y+vy*h],k]);if(k>=n)return;const X=x+vx,Y=y+vy,ax=(ux*c-uy*s)*c,ay=(ux*s+uy*c)*c;sq(X,Y,ax,ay,k+1);sq(X+ax,Y+ay,ux-ax,uy-ay,k+1);})(0,0,1,0,0);
+  Q.sort((a,b)=>a[4]-b[4]);const V=E.fit(...box(Q.flatMap(q=>q.slice(0,4))));for(const q of Q){const z=Math.hypot(q[1][0]-q[0][0],q[1][1]-q[0][1])*V.s;E.poly(q.slice(0,4).map(a=>[V.X(a[0]),V.Y(a[1])]),E.ramp(q[4]/Math.max(n,6)),z>5*E.u?E.ink:0,.8);}},
+ say(p,t){const n=Math.floor(t);return`Level ${n}: ${nf(2**n)} new square${n?'s':''}, ${nf(2**(n+1)-1)} in all. Together the new ones have the same area as the trunk.`;},
+ w:'<p>For a right triangle, the two small squares together equal the big one: a² + b² = c². So when one square splits into two, no area is lost. Every level has exactly the area of the trunk, however thin the twigs get.</p>',
+ q:'If the trunk is 1 m², what is the total area of all the squares up to level 9?',a:'10 m²: ten levels (0 to 9) of 1 m² each. On paper it covers less, because the branches start to overlap.'},
+{g:'Number patterns',id:'times-table',n:'Times-table hearts',d:'Put numbers round a circle. Join each number to its double, or its triple, and curves appear.',
+ T:{label:'Multiply by',min:0,max:60,val:2,step:1,rate:.35,f:v=>v.toFixed(2).replace(/\.?0+$/,'')},C:[{k:'n',l:'Points on the circle',min:10,max:400,step:1,v:200,f:v=>v}],
+ J:[['Heart ×2',2],['Kidney ×3',3],['×7',7],['×34',34],['×51',51]],
+ draw(E,p,t){const F=E.fit(-1,-1,1,1,E.mini?8:p.n<=40?34:18),g=E.g,at=k=>{const a=k/p.n*TAU-Math.PI/2;return[F.X(Math.cos(a)),F.Y(-Math.sin(a)*-1)];};g.lineWidth=(p.n>150?.9:1.3)*E.u*(E.mini?.6:1);
+  for(let k=0;k<p.n;k++){const A=at(k),B=at(k*t),L=Math.hypot(A[0]-B[0],A[1]-B[1])/F.s/2;g.strokeStyle=E.dark?ramp(.45+.55*L):ramp(L<.5?.05+L*.4:.25-(L-.5)*.4);g.beginPath();g.moveTo(...A);g.lineTo(...B);g.stroke();}
+  E.dot(E.W/2,E.H/2,F.s,0,E.ink);if(!E.mini&&p.n<=40)for(let k=0;k<p.n;k++){const a=at(k);E.dot(a[0],a[1],3*E.u,E.ink);E.txt(k,E.W/2+(a[0]-E.W/2)*(1+17*E.u/F.s),E.H/2+(a[1]-E.H/2)*(1+17*E.u/F.s),14*E.u);}},
+ say(p,t){const k=Math.round(p.n*.35)||3,w=Math.abs(t-Math.round(t))<1e-6,m=Math.round(t);return`Each number k joins to k × ${t.toFixed(2).replace(/\.?0+$/,'')}. `+(w?`So ${k} joins to ${k*m}`+(k*m>=p.n?`, which is ${k*m%p.n} after going round`:'')+'.':'');},
+ w:'<p>Numbers past the end of the circle carry on round again, like hours on a clock. No curve is drawn, only straight lines, yet their edges crowd along a smooth curve called an envelope.</p><p>×2 gives a heart shape, the cardioid. You can see the same curve in a cup of tea when light bounces off the inside of the cup. ×3 gives the nephroid, shaped like a kidney.</p>',
+ q:'×2 has 1 dent and ×3 has 2. How many will ×7 have?',a:'Six. Multiplying by m gives m − 1 dents. With 20 points you can follow the lines one by one.'},
+{g:'Number patterns',id:'prime-spiral',n:'Prime number spiral',d:'Write 1, 2, 3… in a square spiral and mark the primes. They line up along diagonals.',
+ T:{label:'Numbers',min:1,max:10000,val:400,step:1,rate:t=>12+t*.35},C:[{k:'s',l:'Number at the centre',min:1,max:100,step:1,v:1,f:v=>v}],B:[['Start at 1',{s:1}],['Start at 41',{s:41}],['Start at 17',{s:17}]],
+ draw(E,p,t){const n=Math.floor(t),R=Math.sqrt(Math.max(t,9))/2+.6,F=E.fit(-R,-R,R,R,E.mini?4:12),c=F.s,P=sieve();let x=0,y=0,dx=1,dy=0,run=1,left=1,turn=0;
+  for(let k=0;k<n;k++){const v=p.s+k,pr=P[v],X=F.X(x),Y=F.Y(y);E.g.fillStyle=pr?(E.dark?'#ffcb3d':'#1f4f99'):E.pale;const z=c*(c>8*E.u?.92:1);if(pr||c>4*E.u)E.g.fillRect(X-z/2,Y-z/2,z,z);
+   if(!E.mini&&c>21*E.u)E.txt(v,X,Y,Math.min(c*.42,20*E.u),pr?(E.dark?'#10182b':'#fff'):E.ink);x+=dx;y+=dy;if(--left==0){[dx,dy]=[-dy,dx];if(++turn%2==0)run++;left=run;}}},
+ say(p,t){const n=Math.floor(t),P=sieve();let c=0;for(let k=0;k<n;k++)c+=P[p.s+k];return`Up to ${nf(p.s+n-1)}: ${nf(c)} primes in ${nf(n)} numbers, ${(100*c/n).toFixed(1)} %`;},
+ w:'<p>Stanislaw Ulam found this in 1963 while doodling in a dull talk. Diagonals catch the values of formulas like n² + n + 41, and some of those formulas give far more primes than chance would. Why some lines are so rich is still not fully proved.</p><p>Primes also thin out as you go on: near a number N, about 1 in ln N is prime.</p>',
+ q:'Start at 41 and look along the diagonal through the centre, from bottom left to top right. What do you see?',a:'Forty primes in a row. This is Euler’s formula n² + n + 41, which gives a prime for every n from 0 to 39. It fails at n = 40, where it equals 41 × 41.'},
+{g:'Number patterns',id:'pascal',n:'Pascal’s triangle in colour',d:'Each number is the sum of the two above it. Colour by remainder and hidden triangles jump out.',sheet:1,
+ T:{label:'Rows',min:1,max:128,val:32,step:1,rate:t=>3+t*.2},C:[{k:'m',l:'Colour by remainder when divided by',min:2,max:12,step:1,v:2,f:v=>v}],B:[['÷ 2',{m:2}],['÷ 3',{m:3}],['÷ 5',{m:5}],['÷ 6',{m:6}]],
+ draw(E,p,t){const n=Math.floor(t),N=Math.max(t,4),F=E.fit(-N/2,-N*.87,N/2,0,E.mini?6:14),r=F.s*.5,g=E.g;let R=[1],V=[1];for(let i=0;i<n;i++){for(let j=0;j<=i;j++){const x=F.X(j-i/2),y=F.Y(-(i+.5)*.87),q=R[j],c=q?E.pal(q-1):E.pale;
+    if(r<2.5*E.u){g.fillStyle=q?(E.out?E.ink:E.dark&&p.m==2?'#8fc8f2':c):E.bg;g.fillRect(x-r,y-r,r*2,r*1.8);}else E.dot(x,y,r*.95,q?(E.dark&&(q-1)%6==0?'#3f7fd0':c):E.out?'#fff':c,E.out?E.ink:0);
+    if(!E.mini&&r>13*E.u){const s=String(V[j]);if(s.length<6)E.txt(s,x,y,Math.min(r*.75,r*2.7/s.length,20*E.u),q?E.on(E.out?'#ffffff':PAL[(q-1)%6]):E.ink);}}
+   const a=[1],b=[1];for(let j=1;j<=i;j++){a[j]=(R[j-1]+R[j])%p.m;b[j]=V[j-1]+V[j];}a.push(1);b.push(1);R=a;V=b;}},
+ say(p,t){const n=Math.floor(t);let R=[1],c=0;for(let i=0;i<n;i++){c+=R.filter(x=>x).length;const a=[1];for(let j=1;j<=i;j++)a[j]=(R[j-1]+R[j])%p.m;a.push(1);R=a;}const T=n*(n+1)/2;return`${n} rows, ${nf(T)} numbers: ${nf(T-c)} divide exactly by ${p.m}, ${nf(c)} do not`;},
+ w:'<p>Only remainders matter for the colour, and remainders add just like the numbers do. Whenever a whole row (except its ends) divides exactly, a pale upside-down triangle hangs below it, and the pattern above is copied on both sides.</p><p>Dividing by 2 draws the Sierpinski triangle. The chaos game further down draws the same picture from random dots.</p>',
+ q:'Set 32 rows, dividing by 2. How many odd numbers are there, and is it a power of something?',a:'243 = 3⁵. Each doubling of the rows makes three copies of the pattern, and 32 is five doublings.'},
+{g:'Number patterns',id:'odd-squares',n:'Odd numbers make squares',d:'Add 1, then 3, then 5, then 7. The total is always a perfect square, and here you can see why.',sheet:1,
+ T:{label:'Odd numbers added',min:1,max:20,val:7,step:1,rate:1.2},C:[],
+ draw(E,p,t){const n=Math.ceil(t),f=t-(n-1),N=Math.max(n-1+f,2),F=E.fit(0,0,N,N,E.mini?8:22);for(let k=1;k<=n;k++){const c=E.pal(k-1),m=2*k-1,cnt=k==n?Math.round(m*f):m;for(let i=0;i<cnt;i++){const x=i<k?k-1:k-1-(i-k+1),y=i<k?i:k-1,X=F.X(x+.5),Y=F.Y(y+.5),z=F.s*.46;if(X+z>E.W||Y-z<0)continue;E.poly([[X-z,Y-z],[X+z,Y-z],[X+z,Y+z],[X-z,Y+z]],c,E.out?E.ink:0);if(!E.mini&&i==k-1&&F.s>20*E.u)E.txt(m,X,Y,Math.min(F.s*.4,34*E.u),E.on(c));}}},
+ say(p,t){const n=Math.floor(t),a=[];for(let i=1;i<=n;i++)a.push(2*i-1);return(n>8?`1 + 3 + 5 + … + ${2*n-1}`:a.join(' + '))+` = ${n*n} = ${n} × ${n}`;},
+ w:'<p>To grow a square of side n into one of side n + 1, wrap an L round it: n tiles on one side, n on the other, and 1 in the corner. That is 2n + 1, the next odd number. So the first n odd numbers must add up to n².</p>',
+ q:'What is the sum of the first 100 odd numbers, 1 + 3 + 5 + … + 199?',a:'100 × 100 = 10,000. You need no addition at all.'},
+{g:'Curves from lines and wheels',id:'string-art',n:'String art',d:'Hammer in nails, stretch straight threads between them, and a curve appears that nobody drew.',
+ T:{label:'Threads at each corner',min:0,max:60,val:24,step:1,rate:9,mx:p=>p.n,vl:p=>p.n},C:[{k:'n',l:'Nails on each side',min:5,max:60,step:1,v:24,f:v=>v},{k:'c',l:'Corners',min:3,max:8,step:1,v:4,f:v=>v}],
+ draw(E,p,t){const V=[],o=Math.PI/2+Math.PI/p.c;for(let i=0;i<p.c;i++)V.push([Math.cos(o+i*TAU/p.c),Math.sin(o+i*TAU/p.c)]);const F=E.fit(...box(V)),g=E.g,mx=(a,b,u)=>[F.X(a[0]+(b[0]-a[0])*u),F.Y(a[1]+(b[1]-a[1])*u)];g.lineWidth=(E.mini?.7:1.3)*E.u;
+  for(let i=0;i<p.c;i++){const A=V[i],B=V[(i+1)%p.c],C=V[(i+2)%p.c];g.strokeStyle=E.dark?['#8fc8f2','#ffcb3d'][i%2]:['#1f4f99','#d9640a'][i%2];if(p.c%2&&i==p.c-1)g.strokeStyle=E.dark?'#fbe6ae':'#6a3d9a';for(let j=0;j<=t+1e-6;j++){const a=mx(A,B,j/p.n),b=mx(B,C,j/p.n);g.beginPath();g.moveTo(...a);g.lineTo(...b);g.stroke();}
+   if(t%1>1e-6){const j=Math.ceil(t),a=mx(A,B,j/p.n),b=mx(B,C,j/p.n),f=t%1;g.beginPath();g.moveTo(...a);g.lineTo(a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f);g.stroke();}}
+  E.poly([...V,V[0]].map(v=>[F.X(v[0]),F.Y(v[1])]),0,E.ink,2);if(!E.mini)V.forEach((v,i)=>{for(let j=0;j<p.n;j++){const a=mx(v,V[(i+1)%p.c],j/p.n);E.dot(a[0],a[1],2.4*E.u,E.ink);}});},
+ say:(p,t)=>`${(Math.floor(t)+1)*p.c} straight threads, 0 curved ones`,
+ w:'<p>Thread number j starts j nails along one side and ends j nails along the next. Each thread just touches the same smooth curve, a parabola, the path of a thrown ball. The straight lines are its tangents.</p><p>The same trick lets builders make curved roofs from straight beams, and it is how Bézier curves in fonts and drawing software are built.</p>',
+ q:'With 4 corners, what shape do the four curves leave in the middle? Is it a circle?',a:'It looks round, but it is four parabola arcs. Call half the side 1. The middle of each arc is 0.71 from the centre, but the points where two arcs meet are 0.83 away. In a circle these would be equal.'},
+{g:'Curves from lines and wheels',id:'spirograph',n:'Spirograph',d:'A toothed wheel rolls inside a ring with a pen through one of its holes.',
+ T:{label:'Times round the ring',min:0,max:60,val:13,step:.25,rate:.5,mx:p=>p.r/gcd(p.R,p.r),vl:p=>p.r/gcd(p.R,p.r),f:v=>v.toFixed(2)},C:[{k:'R',l:'Teeth on the ring',min:60,max:120,step:1,v:96,f:v=>v},{k:'r',l:'Teeth on the wheel',min:10,max:59,step:1,v:52,f:v=>v},{k:'d',l:'Pen hole, from centre to rim',min:10,max:100,step:1,v:80,f:v=>v+' %'}],
+ B:[['24 petals',{R:96,r:52,d:80}],['Star',{R:100,r:40,d:85}],['Ellipse',{R:96,r:48,d:50}],['Lace',{R:105,r:56,d:60}]],
+ draw(E,p,t){const {R,r}=p,d=r*p.d/100,F=E.fit(-R,-R,R,R,E.mini?6:20),g=E.g,at=a=>[F.X((R-r)*Math.cos(a)+d*Math.cos((R-r)/r*a)),F.Y((R-r)*Math.sin(a)-d*Math.sin((R-r)/r*a))],lap=r/gcd(R,r),N=Math.ceil(t*Math.max(90,R/r*50));g.lineWidth=(E.mini?.9:1.8)*E.u;g.lineJoin='round';
+  if(!E.mini)E.dot(E.W/2,E.H/2,R*F.s,0,E.dim);let q=at(0);const per=Math.max(1,Math.round(N/Math.max(1,t*12)));for(let i=1;i<=N;i+=per){g.strokeStyle=E.dark?ramp(.4+.6*i/N):ramp(.32*(1-i/N)*(1)+0);if(!E.dark&&i/N>.66)g.strokeStyle='#d9640a';g.beginPath();g.moveTo(...q);for(let j=i;j<i+per&&j<=N;j++){q=at(j/N*t*TAU);g.lineTo(...q);}g.stroke();}
+  if(!E.mini&&t<lap-1e-6){const a=t*TAU,cx=F.X((R-r)*Math.cos(a)),cy=F.Y((R-r)*Math.sin(a)),P=at(a);g.globalAlpha=.18;E.dot(cx,cy,r*F.s,E.blue);g.globalAlpha=1;E.dot(cx,cy,r*F.s,0,E.ink);E.poly([[cx,cy],P],0,E.ink,1.5);E.dot(P[0],P[1],6*E.u,E.hot,E.ink);}},
+ say(p,t){const g=gcd(p.R,p.r),l=p.r/g;return`Highest common factor of ${p.R} and ${p.r} is ${g}: ${p.R/g} petals, closing after ${l} time${l>1?'s':''} round`;},
+ w:'<p>The pen comes back to its start only when both wheel and ring have used up a whole number of turns. That is a lowest common multiple. Divide the ring teeth by the highest common factor to get the petals; divide the wheel teeth by it to get the trips round.</p>',
+ q:'Use a wheel with exactly half the teeth, 48 in a ring of 96. Then move the pen to the rim, 100 %. What do you get?',a:'An ellipse, which flattens into a straight line when the pen is on the rim. This is the Tusi couple, a way to turn rotation into straight-line motion, known since the 13th century.'},
+{g:'Curves from lines and wheels',id:'lissajous',n:'Lissajous curves',d:'One vibration moves the pen left and right, another moves it up and down.',
+ T:{label:'Phase between them',min:0,max:360,val:90,step:15,rate:28,f:v=>Math.round(v)+'°'},C:[{k:'a',l:'Left–right swings',min:1,max:9,step:1,v:3,f:v=>v},{k:'b',l:'Up–down swings',min:1,max:9,step:1,v:2,f:v=>v}],B:[['1 : 1',{a:1,b:1}],['1 : 2',{a:1,b:2}],['3 : 2',{a:3,b:2}],['5 : 4',{a:5,b:4}],['9 : 8',{a:9,b:8}]],
+ draw(E,p,t){const F=E.fit(-1,-1,1,1,E.mini?12:26),g=E.g,N=900;g.lineWidth=(E.mini?2:4)*E.u;g.lineCap='round';let q;for(let i=0;i<=N;i++){const s=i/N*TAU,P=[F.X(Math.sin(p.a*s+t*D)),F.Y(Math.sin(p.b*s))];if(q){const v=Math.cos(p.a*s+t*D)*.5+.5;g.strokeStyle=E.dark?ramp(.4+.6*v):v>.5?ramp(.3*(1-v)*2):'#d9640a';g.beginPath();g.moveTo(...q);g.lineTo(...P);g.stroke();}q=P;}},
+ say:(p,t)=>`${p.a} swings across for every ${p.b} up and down, ${Math.round(t)}° apart`+(p.a==p.b?[0,360].includes(Math.round(t))||Math.round(t)==180?': a straight line':Math.round(t)%180==90?': a circle':': an ellipse':''),
+ w:'<p>When the two rates are in a simple ratio the pen repeats its path and the curve closes. As the phase turns, the flat curve looks like a wire shape spinning in space, although nothing here is three-dimensional.</p><p>Engineers read these on an oscilloscope. Two sensors on a shaft draw a 1 : 1 figure, the orbit, and its shape shows how the shaft is moving.</p>',
+ q:'How can you read the ratio from a finished curve, without the sliders?',a:'Set the phase to 90° for 3 : 2. Count how many times the curve touches the right edge and the top edge. Three touches on a side edge and two on the top give the ratio 3 : 2.'},
+{g:'Curves from lines and wheels',id:'square-from-circles',n:'A square wave from circles',d:'Circles riding on circles. The tip of the last arm goes up and down in an almost square wave.',
+ T:{label:'Turns',min:0,max:6,val:2.1,step:.125,rate:.22,f:v=>v.toFixed(2)},C:[{k:'n',l:'Circles',min:1,max:40,step:1,v:4,f:v=>v}],B:[['1 circle',{n:1}],['4 circles',{n:4}],['40 circles',{n:40}]],
+ draw(E,p,t){const g=E.g,wide=E.W>E.H*1.15,R=Math.min(E.H*.36,E.W*(wide?.16:.17)),cx=R*1.7,cy=E.H/2;let x=cx,y=cy;const amp=[];for(let k=1;k<=p.n;k++){const m=2*k-1,r=R*4/Math.PI/m*.8,a=t*TAU*m,nx=x+r*Math.cos(a),ny=y-r*Math.sin(a);if(r>.5)E.dot(x,y,r,0,E.dim);E.poly([[x,y],[nx,ny]],0,E.blue,2);x=nx;y=ny;}
+  const x0=cx+R*1.75,w=E.W-x0-10*E.u,f=u=>{let s=0;for(let k=1;k<=p.n;k++){const m=2*k-1;s+=Math.sin(u*TAU*m)/m;}return cy-s*R*4/Math.PI*.8;};g.setLineDash([5*E.u,5*E.u]);E.poly([[x,y],[x0,y]],0,E.ink,1.2);g.setLineDash([]);const P=[],span=2.5;for(let i=0;i<=w;i+=1){const u=t-i/w*span;if(u<0)break;P.push([x0+i,f(u)]);}if(P.length>1)E.poly(P,0,E.hot,E.mini?2:3.5);E.dot(x,y,4*E.u,E.hot,E.ink);},
+ say:p=>p.n==1?'1 circle gives a plain sine wave':`${p.n} circles turning at 1, 3${p.n>2?', 5':''}${p.n>3?' … '+(2*p.n-1):''} times the speed, with sizes 1, 1/3${p.n>2?', 1/5':''}${p.n>3?' … 1/'+(2*p.n-1):''}`,
+ w:'<p>This is Fourier’s idea: almost any repeating shape can be built from plain sine waves of 1, 2, 3… times the speed. A square wave needs only the odd ones, each smaller than the last. Music files, phone calls and vibration analysis all use the same trick backwards, splitting a signal into its circles.</p>',
+ q:'Push it to 40 circles. Do the little horns at the corners go away?',a:'They get thinner but not shorter. They always overshoot by about 9 % of the jump. This is called the Gibbs phenomenon.'},
+{g:'Endless patterns',id:'chaos-game',n:'The chaos game',d:'Pick a corner at random, jump halfway to it, mark a dot. Repeat. You would expect a mess.',
+ T:{label:'Dots',min:1,max:40000,val:12000,step:1,rate:t=>4+t*.6},C:[{k:'c',l:'Corners',min:3,max:6,step:1,v:3,f:v=>v},{k:'j',l:'Jump this far to the corner',min:30,max:75,step:.1,v:50,f:v=>v.toFixed(1)+' %'},{k:'x',l:'Never the same corner twice in a row',chk:1,v:0}],
+ B:[['Triangle',{c:3,j:50,x:0}],['Square, no repeats',{c:4,j:50,x:1}],['Pentagon',{c:5,j:61.8,x:0}],['Hexagon',{c:6,j:66.7,x:0}]],
+ draw(E,p,t){const V=[];for(let i=0;i<p.c;i++){const a=Math.PI/2+(p.c%2?0:Math.PI/p.c)+i*TAU/p.c;V.push([Math.cos(a),Math.sin(a)]);}const F=E.fit(...box(V),E.mini?8:22),n=Math.floor(t),z=(n<300?4:n<3000?2.4:1.5)*E.u*(E.mini?.8:1),C=E.dark?['#8fc8f2','#ffcb3d','#ff9a4d','#fff','#b9a2ff','#fbe6ae']:['#1f4f99','#d9640a','#6a3d9a','#2f8fd0','#8a6200','#10182b'];
+  let s=12345,x=.1,y=.2,l=-1;const rnd=()=>{s=(s+0x6D2B79F5)|0;let q=Math.imul(s^s>>>15,1|s);q=q+Math.imul(q^q>>>7,61|q)^q;return((q^q>>>14)>>>0)/4294967296;};for(let k=-15;k<n;k++){let c;do c=Math.floor(rnd()*p.c);while(p.x&&c==l);l=c;x+=(V[c][0]-x)*p.j/100;y+=(V[c][1]-y)*p.j/100;if(k<0)continue;E.g.fillStyle=C[c];E.g.fillRect(F.X(x)-z/2,F.Y(y)-z/2,z,z);}
+  if(!E.mini)V.forEach((v,i)=>E.dot(F.X(v[0]),F.Y(v[1]),6*E.u,C[i],E.ink));},
+ say:(p,t)=>`${nf(t)} random jumps, each ${p.j.toFixed(1)} % of the way to one of ${p.c} corners`,
+ w:'<p>The jumps are random but the holes are not. After jumping halfway to a corner you must be in the half-size copy of the triangle at that corner, so the middle can never be hit. The same is true inside each copy, and inside each copy of that. What is left is the Sierpinski triangle.</p>',
+ q:'With a square and a jump of 50 %, there is no pattern. How can you get one?',a:'Tick “Never the same corner twice in a row”, or change the jump. Four half-size copies fill a square completely; you need a gap or a forbidden move to leave holes.'},
+{g:'Endless patterns',id:'dragon-curve',n:'Dragon curve',d:'Fold a strip of paper in half, always the same way. Then open every fold to a right angle.',
+ T:{label:'Folds',min:0,max:14,val:10,step:1,rate:.7},C:[],
+ draw(E,p,t){const n=Math.ceil(t),f=n?t-(n-1):1;let P=[[0,0],[1,0]];for(let k=1;k<=n;k++){const e=P[P.length-1],a=(k==n?f:1)*Math.PI/2,c=Math.cos(a),s=Math.sin(a),Q=[];for(let i=P.length-2;i>=0;i--){const x=P[i][0]-e[0],y=P[i][1]-e[1];Q.push([e[0]+x*c-y*s,e[1]+x*s+y*c]);}P=P.concat(Q);}
+  const F=E.fit(...box(P)),g=E.g;g.lineWidth=Math.max(1,Math.min(F.s*.35,6*E.u));g.lineCap='round';g.lineJoin='round';let i=0;for(let k=0;k<=n;k++){const e=k?2**k:1;g.strokeStyle=E.dark?['#8fc8f2','#ffcb3d','#ff9a4d'][k%3]:['#1f4f99','#d9640a','#2f8fd0'][k%3];g.beginPath();g.moveTo(F.X(P[i][0]),F.Y(P[i][1]));for(;i<e;i++)g.lineTo(F.X(P[i+1][0]),F.Y(P[i+1][1]));g.stroke();}if(!E.mini)E.dot(F.X(0),F.Y(0),6*E.u,E.ink);},
+ say(p,t){const n=Math.floor(t);return`${n} fold${n==1?'':'s'}: ${nf(2**n)} short piece${n?'s':''}, ${nf(2**n-1)} right-angle turn${n==1?'':'s'}`;},
+ w:'<p>Every new fold copies the whole strip and turns the copy by 90° about the end, which is what you see when it plays. The curve touches itself at corners but never crosses itself, and four dragons starting from one point would tile the floor with no gaps.</p>',
+ q:'Try it with a real strip of paper. How many times can you fold it, and how many pieces does that make?',a:'Most strips stop at 6 or 7 folds, which is 64 or 128 pieces. Ten folds need 1,024 layers. Four or five folds are enough to see the dragon.'},
+{g:'Endless patterns',id:'halves',n:'Halves that fill a square',d:'Colour half the square, then half of what is left, then half of that. You never finish, yet you know the total.',sheet:1,
+ T:{label:'Pieces coloured',min:1,max:12,val:7,step:1,rate:1},C:[{k:'q',l:'Rule',sel:['Halves: 1/2 + 1/4 + 1/8 …','Quarters: 1/4 + 1/16 + 1/64 …'],v:0}],
+ draw(E,p,t){const n=Math.ceil(t),f=t-(n-1),F=E.fit(0,0,1,1),g=E.g,rc=(x,y,w,h,c)=>{E.poly([[F.X(x),F.Y(y)],[F.X(x+w),F.Y(y)],[F.X(x+w),F.Y(y+h)],[F.X(x),F.Y(y+h)]],c,E.ink,1.2);},lab=(x,y,w,h,d,c)=>{const z=Math.min(w,h)*F.s;if(!E.mini&&z>26*E.u)E.txt('1/'+d,F.X(x+w/2),F.Y(y+h/2),Math.min(z*.26,34*E.u),E.on(c));};rc(0,0,1,1,E.bg);let x=0,y=0,w=1,h=1;
+  for(let k=1;k<=n;k++){const c=E.pal(k-1),z=k==n?f:1;if(p.q){w/=2;h/=2;rc(x,y,w,h,E.bg);rc(x+w,y,w,h,E.bg);rc(x,y+h,w,h,E.bg);rc(x+w,y+h,w,h,E.bg);rc(x,y+h*(1-z),w,h*z,c);if(z>.8)lab(x,y,w,h,4**k,c);x+=w;y+=h;}
+   else if(k%2){w/=2;rc(x,y,w,h*z,c);if(z>.8)lab(x,y,w,h,2**k,c);x+=w;}else{h/=2;rc(x,y,w*z,h,c);if(z>.8)lab(x,y,w,h,2**k,c);y+=h;}}},
+ say(p,t){const n=Math.floor(t),b=p.q?4:2,d=b**n,s=(d-1)/(b-1),v=[];for(let i=1;i<=Math.min(n,4);i++)v.push('1/'+b**i);return v.join(' + ')+(n>5?' + …':'')+(n>4?' + 1/'+nf(d):'')+(n>1?` = ${nf(s)}/${nf(d)}`:'')+` = ${(s/d).toFixed(5)}`;},
+ w:'<p>The gap left over halves each time: 1/2, 1/4, 1/8… It gets smaller than any size you can name, so the endless sum is exactly 1. A sum with no end can have a perfectly ordinary answer.</p>',
+ q:'Change the rule to quarters. What does 1/4 + 1/16 + 1/64 + … add up to?',a:'Exactly 1/3. At every size there are three equal squares, one coloured and two not, so the coloured ones make a third of the whole.'},
+{g:'Endless patterns',id:'four-bugs',n:'Four bugs chasing',d:'A bug sits at each corner. Each one walks straight towards the next. All of them spiral into the middle.',sheet:1,
+ T:{label:'Moves',min:0,max:80,val:40,step:1,rate:9},C:[{k:'c',l:'Bugs',min:3,max:8,step:1,v:4,f:v=>v},{k:'s',l:'Size of each move',min:2,max:30,step:1,v:8,f:v=>v+' % of the gap'}],
+ draw(E,p,t){let V=[];for(let i=0;i<p.c;i++){const a=Math.PI/2+Math.PI/p.c+i*TAU/p.c;V.push([Math.cos(a),Math.sin(a)]);}const F=E.fit(...box(V)),g=E.g,tr=V.map(v=>[v]),n=Math.ceil(t);for(let k=0;k<=n;k++){if(k){const f=(k==n?t-(n-1):1)*p.s/100;V=V.map((v,i)=>{const w=V[(i+1)%p.c];return[v[0]+(w[0]-v[0])*f,v[1]+(w[1]-v[1])*f];});V.forEach((v,i)=>tr[i].push(v));}
+   E.poly(V.map(v=>[F.X(v[0]),F.Y(v[1])]).concat([[F.X(V[0][0]),F.Y(V[0][1])]]),E.out?'#fff':k%2?(E.dark?'#1f4f99':'#8fc8f2'):(E.dark?'#0f1524':'#fff'),E.ink,.8);}
+  if(!E.out)tr.forEach(q=>E.poly(q.map(v=>[F.X(v[0]),F.Y(v[1])]),0,E.hot,E.mini?2:3.5));if(!E.mini)V.forEach(v=>E.dot(F.X(v[0]),F.Y(v[1]),6*E.u,E.hot,E.ink));},
+ say(p,t){const c=Math.cos(TAU/p.c),q=p.s/100,k=Math.sqrt((1-q)**2+q*q+2*q*(1-q)*c);return`After ${Math.floor(t)} moves the bugs are ${(100*k**Math.floor(t)).toFixed(1)} % of the starting distance apart`;},
+ w:'<p>By symmetry the bugs always stand at the corners of a square, only smaller and turned. Each bug walks at a right angle to the one chasing it, so its neighbour neither helps nor hinders. With tiny steps, each of the four bugs walks exactly one side of the first square before they all meet.</p>',
+ q:'Use 3 bugs on a triangle of side 1 m. Do they walk more or less than 1 m before meeting?',a:'Less: 2/3 m. The bug being chased is partly walking towards its chaser. With six bugs it partly runs away, and each walks 2 m.'}
+];
+function cacheTheo(){return cache('theo',()=>{const P=[[1,0]];let a=0;for(let k=1;k<=62;k++){a+=Math.atan(1/Math.sqrt(k));P.push([Math.sqrt(k+1)*Math.cos(a),Math.sqrt(k+1)*Math.sin(a)]);}return P;});}
+function sieve(){return cache('sv',()=>{const N=10200,P=new Uint8Array(N).fill(1);P[0]=P[1]=0;for(let i=2;i*i<N;i++)if(P[i])for(let j=i*i;j<N;j+=i)P[j]=0;return P;});}
+/* ---------- state ---------- */
+let cur=null,p={},t=0,playing=false,stop=0,fresh=true,sheet=false;
+const defs=s=>Object.fromEntries(s.C.map(c=>[c.k,c.v])),tMax=(s,q)=>s.T.mx?s.T.mx(q):s.T.max,tVal=(s,q)=>s.T.vl?s.T.vl(q):s.T.val;
+function render(){if(!cur)return;const c=$('#cv'),r=c.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2),W=Math.round(r.width*d),H=Math.round(r.height*d);if(!W)return;if(c.width!=W||c.height!=H){c.width=W;c.height=H;}
+  cur.draw(env(c.getContext('2d'),W,H,{u:d,out:sheet&&cur.sheet}),p,t);const s=cur.say(p,t);$('#read').textContent=s;c.setAttribute('aria-label',cur.n+'. '+s);$('#tR').value=t;$('#tO').textContent=cur.T.f?cur.T.f(t):nf(Math.floor(t+1e-9));}
+function btns(){$('#bP').innerHTML=(playing?'Playing':'Play')+'<kbd>P</kbd>';}
+function pause(){playing=false;btns();}
+function play(){if(!cur)return;const T=cur.T,M=tMax(cur,p),v=tVal(cur,p);if(fresh||t>=M-1e-9)t=T.min;fresh=false;stop=t<v-1e-9?v:M;playing=true;btns();}
+function step(){if(!cur)return;const T=cur.T,M=tMax(cur,p);if(playing)pause();if(t>=M-1e-9)t=T.min;else{const s=T.step,n=Math.floor((t-T.min)/s+1e-6)+1;stop=Math.min(M,T.min+n*s);const r=typeof T.rate=='function'?1e9:T.rate;if(s/r<.03)t=stop;else{playing=true;}}fresh=false;render();}
+function setP(o){Object.assign(p,o);ctl();const M=tMax(cur,p);if(cur.T.mx){$('#tR').max=M;t=M;fresh=true;}if(playing&&cur.T.mx)pause();render();}
+function ctl(){const box=$('#ctl');box.innerHTML='';for(const c of cur.C){const l=document.createElement('label');if(c.chk){l.className='ck';l.innerHTML=`<input type="checkbox" ${p[c.k]?'checked':''}><span>${c.l}</span>`;l.firstChild.onchange=e=>{p[c.k]=e.target.checked?1:0;render();};}
+   else if(c.sel){l.className='sl';l.innerHTML=`<span>${c.l}</span><select>${c.sel.map((x,i)=>`<option value="${i}" ${i==p[c.k]?'selected':''}>${x}</option>`).join('')}</select>`;l.lastChild.onchange=e=>{p[c.k]=+e.target.value;render();};}
+   else{l.className='sl';l.innerHTML=`<span>${c.l}</span><output>${c.f(p[c.k])}</output><input type="range" min="${c.min}" max="${c.max}" step="${c.step}" value="${p[c.k]}">`;l.lastChild.oninput=e=>{p[c.k]=+e.target.value;l.children[1].textContent=c.f(p[c.k]);if(cur.T.mx){pause();const M=tMax(cur,p);$('#tR').max=M;t=M;fresh=true;}render();};}
+   box.append(l);}}
+function open_(id){pause();const i=S.findIndex(s=>s.id==id);document.querySelectorAll('#side a').forEach(a=>a.classList.toggle('on',i>=0&&a.hash=='#'+id));$('#wall').hidden=i>=0;$('#stage').hidden=i<0;if(innerWidth<=900)document.body.classList.add('nonav');scrollTo(0,0);
+  if(i<0){cur=null;document.title='Fun with Maths';wall();return;}
+  cur=S[i];document.title=cur.n+' | Fun with Maths';p=defs(cur);t=tVal(cur,p);fresh=true;const T=cur.T,R=$('#tR');$('#tL').textContent=T.label;R.min=T.min;R.max=tMax(cur,p);R.step=T.step>=1&&!T.f?1:.01;
+  $('#iN').textContent=cur.n;$('#iD').textContent=cur.d;$('#iW').innerHTML=cur.w;$('#iQ').open=false;$('#iQ summary').textContent=cur.q;$('#iQ p').textContent=cur.a;ctl();
+  $('#pre').innerHTML='';(cur.B||[]).forEach(([n,o])=>{const b=document.createElement('button');b.className='btn';b.textContent=n;b.onclick=()=>setP(o);$('#pre').append(b);});(cur.J||[]).forEach(([n,v])=>{const b=document.createElement('button');b.className='btn';b.textContent=n;b.onclick=()=>{pause();fresh=false;t=v;render();};$('#pre').append(b);});
+  $('#bCol').hidden=!cur.sheet;const a=S[(i+S.length-1)%S.length],b=S[(i+1)%S.length];$('#aPrev').textContent='← '+a.n;$('#aPrev').href='#'+a.id;$('#aNext').textContent=b.n+' →';$('#aNext').href='#'+b.id;render();}
+/* ---------- wall of drawings ---------- */
+const groups=[...new Set(S.map(s=>s.g))];
+$('#list').innerHTML='<a href="#">All drawings</a>'+groups.map(g=>`<h3>${g}</h3>`+S.filter(s=>s.g==g).map(s=>`<a href="#${s.id}">${s.n}</a>`).join('')).join('');
+$('#cards').innerHTML=groups.map(g=>`<h2>${g}</h2><div class="grid">`+S.filter(s=>s.g==g).map(s=>`<a class="card" href="#${s.id}"><canvas data-id="${s.id}" width="520" height="390" aria-hidden="true"></canvas><b>${s.n}</b><span>${s.d}</span></a>`).join('')+'</div>').join('');
+let wallTheme=null;function wall(){const th=document.documentElement.getAttribute('data-theme')||'light';if(wallTheme==th)return;wallTheme=th;document.querySelectorAll('#cards canvas').forEach((c,i)=>setTimeout(()=>{const s=S.find(s=>s.id==c.dataset.id),q=defs(s);s.draw(env(c.getContext('2d'),520,390,{mini:true,u:2}),q,tVal(s,q));},i*12));}
+/* ---------- controls ---------- */
+$('#tR').oninput=e=>{pause();fresh=false;t=+e.target.value;render();};
+$('#bP').onclick=play;$('#bS').onclick=step;$('#bX').onclick=pause;
+$('#bCol').onclick=()=>{sheet=!sheet;$('#bCol').classList.toggle('on',sheet);$('#bCol').setAttribute('aria-pressed',sheet);render();};
+$('#bPng').onclick=()=>{const c=document.createElement('canvas');c.width=2400;c.height=1800;cur.draw(env(c.getContext('2d'),2400,1800,{u:2.4,out:sheet&&cur.sheet}),p,t);c.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=cur.id+(sheet&&cur.sheet?'-colouring':'')+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);});};
+const nav=()=>{document.body.classList.toggle('nonav');render();},fs=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{});}catch(e){}};
+$('#bNav').onclick=nav;$('#bFs').onclick=fs;
+$('#themeBtn').onclick=()=>{if(window.SiteTheme)SiteTheme.toggle();else{const r=document.documentElement;r.setAttribute('data-theme',r.getAttribute('data-theme')=='dark'?'light':'dark');}};
+new MutationObserver(()=>{render();if(!cur)wall();}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.target.closest('select,textarea'))return;const k=e.key.toLowerCase(),rng=e.target.closest('input[type=range]');if(k=='m')nav();else if(k=='f')fs();else if(!cur)return;else if(k=='p')play();else if(k=='s')step();else if(k=='x')pause();else if(!rng&&k=='arrowright')location.hash=$('#aNext').hash;else if(!rng&&k=='arrowleft')location.hash=$('#aPrev').hash;});
+let last=0;function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;if(playing&&cur){const r=cur.T.rate;t+=dt*(typeof r=='function'?r(t):r);if(t>=stop){t=stop;pause();}render();}requestAnimationFrame(loop);}
+addEventListener('hashchange',()=>open_(location.hash.slice(1)));addEventListener('resize',render);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{render();wallTheme=null;if(!cur)wall();});
+if(!document.documentElement.hasAttribute('data-theme'))document.documentElement.setAttribute('data-theme','light');
+open_(location.hash.slice(1));requestAnimationFrame(loop);
+</script>
+</body>
+</html>

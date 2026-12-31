@@ -1,10 +1,11 @@
 <!--
 TOOL:    zen-series/_image_prompts.md — picture prompts for every Zen Series story
 FAMILY:  zen-series
-VERSION: 1.2.0
-DATE:    2026-10-20
+VERSION: 1.3.0
+DATE:    2026-12-31
 CHAT:    Zen Series — adding more stories
-CHANGES: 1.2.0 - prompts for Stories 21-40 added
+CHANGES: 1.3.0 - prompts for Stories 41-50 (Chinese fables) added
+         1.2.0 - prompts for Stories 21-40 added
          1.1.0 - prompts for Stories 11-20
          1.0.0 - prompts for Stories 01-10, matched to the picture file name each page looks for
 STATUS:  working. The leading underscore keeps this file off the public site.
@@ -176,3 +177,43 @@ Save as: `images/zen-39-the-empty-boat.png`
 ## 40 — The Raft
 Save as: `images/zen-40-the-raft.png`
 > *Style prefix* + On the far bank of a wide river, a simple bamboo raft lies pulled up on the sand, while a traveller walks lightly away along the shore, leaving it behind.
+
+## 41 — Carve the Boat
+Save as: `images/zen-41-carve-the-boat.png`
+> *Style prefix* + On a wide misty river, a robed man leans over the side of a wooden boat and cuts a small notch in it, while far behind, beneath the water, his sword lies on the riverbed.
+
+## 42 — Waiting by the Stump
+Save as: `images/zen-42-waiting-by-the-stump.png`
+> *Style prefix* + A farmer sits idle beside a tree stump in an overgrown field, chin in hand, his hoe abandoned in the weeds; far off, a hare runs the other way.
+
+## 43 — The Man Who Trusted the Measure
+Save as: `images/zen-43-the-man-who-trusted-the-measure.png`
+> *Style prefix* + At a small market stall hung with cloth shoes, a flustered man searches his empty sleeves while the shoe seller points, puzzled, at the man’s own feet.
+
+## 44 — Pulling Up the Seedlings
+Save as: `images/zen-44-pulling-up-the-seedlings.png`
+> *Style prefix* + An eager farmer bends over his field, gently pulling a seedling upwards; behind him a long row of plants already droops, their roots showing.
+
+## 45 — The Frog in the Well
+Save as: `images/zen-45-the-frog-in-the-well.png`
+> *Style prefix* + Seen from inside a deep old stone well, a small frog on a wet stone looks up at a round patch of sky, where a large sea turtle peers over the rim.
+
+## 46 — The Missing Axe
+Save as: `images/zen-46-the-missing-axe.png`
+> *Style prefix* + Over a low bamboo fence, a frowning man stares at a cheerful boy walking past; in the distance behind the man, an axe leans forgotten against a tree stump.
+
+## 47 — Three in the Morning
+Save as: `images/zen-47-three-in-the-morning.png`
+> *Style prefix* + An old keeper with a basket of nuts and a patient smile stands before a small troop of monkeys, some shaking their fists and some clapping.
+
+## 48 — Legs on the Snake
+Save as: `images/zen-48-legs-on-the-snake.png`
+> *Style prefix* + In a courtyard, a servant holding a wine cup in one hand proudly draws legs on a snake sketched in the dust, while another man, his own snake finished, reaches for the cup.
+
+## 49 — The Snipe and the Clam
+Save as: `images/zen-49-the-snipe-and-the-clam.png`
+> *Style prefix* + On a quiet riverbank, a long-beaked snipe strains to pull free from a clam clamped on its beak, while an old fisherman with a net and basket strolls towards them, smiling.
+
+## 50 — The Old Man and the Mountains
+Save as: `images/zen-50-the-old-man-and-the-mountains.png`
+> *Style prefix* + At the foot of two towering misty mountains, a white-bearded old man swings a hoe while his son carries baskets of stones and a small boy skips along beside them.

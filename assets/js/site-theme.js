@@ -1,10 +1,11 @@
 /*
 TOOL:    assets/js/site-theme.js — one light / dark theme for the whole of haivijayanand.github.io
 FAMILY:  SITE
-VERSION: 1.1.0
-DATE:    2026-12-03
+VERSION: 1.1.1
+DATE:    2026-12-31
 CHAT:    Make light theme by default in home page also; give option to change light / dark theme in every individual page
-CHANGES: 1.1.0 - also loads assets/js/contrast-guard.js, so text keeps at least 7 : 1 contrast with its background in dark and light themes
+CHANGES: 1.1.1 - AutoCAD course theme key (ac28:theme) kept in step
+         1.1.0 - also loads assets/js/contrast-guard.js, so text keeps at least 7 : 1 contrast with its background in dark and light themes
          1.0.0 - first release: light by default everywhere; one choice remembered for the whole site (localStorage "theme",
                  the same key Chirpy uses); keeps every section's own theme key in step; floating ☀/☾ button on pages that
                  have no theme button of their own; pages with no dark styles are shown dark (or light) by colour inversion,
@@ -19,7 +20,7 @@ Other scripts can use window.SiteTheme.get() -> "light" | "dark", SiteTheme.set(
   "use strict";
   var KEY = "theme";                                  // Chirpy 7.6 keeps its light / dark choice under this key
   var PLAIN = ["fe-theme", "mr-theme", "zen-theme", "papers-theme", "c8_theme", "llb_theme", "sn-theme", "mode"];
-  var JSONK = ["sw28:theme", "cr28:theme", "md30:theme", "mf30:theme", "de15:theme", "de2a:theme"];
+  var JSONK = ["sw28:theme", "cr28:theme", "ac28:theme", "md30:theme", "mf30:theme", "de15:theme", "de2a:theme"];
   var root = document.documentElement;
   var chirpy = !!window.SITE_THEME_CHIRPY;            // set by _includes/metadata-hook.html on the Jekyll pages
   var cur = read();

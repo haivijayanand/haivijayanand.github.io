@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<!--
+TOOL:    standard-atmosphere.html — Standard Atmosphere: ISA, ISA+15 and any temperature offset, with tables and interpolation
+FAMILY:  ENGINEERING
+VERSION: 1.0.0
+DATE:    2026-12-31
+CHAT:    Create a similar standard atmosphere in GitHub tools page (after sky-s/standard-atmosphere)
+CHANGES: 1.0.0 — first release: 1976 / ISA model to 84.85 km geopotential; ISA day beside any offset or outside air temperature; tables by range or own list with CSV; compare days (matrix and chart); interpolation in altitude and offset with method, working and error; altitude from pressure, density or temperature; airfield density altitude; airspeeds; theory
+STATUS:  public
+CREDIT:  model layout follows Sky Sartorius, standard-atmosphere (BSD licence, github.com/sky-s/standard-atmosphere); JavaScript written afresh
+-->
+<html lang="en">
+<head>
+<script src="/assets/js/site-theme.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Standard Atmosphere Calculator (ISA, ISA+15)</title>
+<meta name="description" content="Standard atmosphere calculator for ISA, ISA+15 and any temperature offset, sea level to 85 km: temperature, pressure, density, speed of sound, viscosity and density altitude, with tables, interpolation between altitudes and days, airspeed conversion and theory.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=B612:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* IDEA: a flight-deck reference page. Lettering is B612, the typeface drawn for cockpit displays.
+   COLOUR: ISA is always blue, the chosen day always orange. No red/green pairs; days also differ by dash and label. */
+:root{--bg:#fff;--pan:#eff3f8;--ink:#0f1722;--mut:#445062;--line:#c6d0dc;--isa:#1c56a8;--day:#c25400;--dayf:#ffe9d6;--isaf:#dfeafa;--on:#fff;--c1:#5b9bd8;--c2:#3b7cc4;--h2:#9c4300;--h3:#6f2f00;color-scheme:light}
+:root[data-theme=dark]{--bg:#0e141c;--pan:#18212c;--ink:#eef3f9;--mut:#b8c4d3;--line:#33404f;--isa:#86b8f8;--day:#ffa65c;--dayf:#432811;--isaf:#1a3150;--on:#0e141c;--c1:#5b8fcb;--c2:#a9cdfa;--h2:#ffc48f;--h3:#ffe0c4;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 B612,Verdana,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.2;margin:0;text-wrap:balance}h2{font-size:25px;margin-bottom:6px}h3{font-size:18px;margin:30px 0 8px}
+p{margin:0 0 12px;max-width:74ch}.mut{color:var(--mut)}.small{font-size:14px;color:var(--mut)}
+a{color:var(--isa)}sub,sup{line-height:0;font-size:.75em}
+button,select,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--day);outline-offset:2px}
+.top{display:flex;align-items:center;gap:8px;padding:10px max(1.6vw,14px)}
+.top h1{font-size:22px;margin-right:auto}
+.btn{min-height:42px;padding:6px 13px;border:1px solid var(--line);background:var(--pan);border-radius:6px;cursor:pointer}
+.btn:hover{border-color:var(--isa)}
+kbd{font-size:12px;border:1px solid currentColor;border-radius:3px;padding:0 4px;margin-left:6px}
+.set{background:var(--pan);border-block:1px solid var(--line);padding:12px max(1.6vw,14px);display:grid;grid-template-columns:auto auto 1fr;gap:12px 34px;align-items:end}.set>.wide{grid-column:1/-1}
+.f{display:flex;flex-direction:column;gap:3px}.f>span,legend{font-size:14px;color:var(--mut)}
+.row{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:end}
+input[type=number],input[type=text],select,textarea{min-height:42px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:6px 9px;width:100%}
+input[type=number]{font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:30px;accent-color:var(--isa)}
+input.big{font-size:20px;font-weight:700}input.w8{width:132px}input.w6{width:112px}input.w5{width:92px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:42px;padding:5px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);cursor:pointer;white-space:nowrap}
+.chip:hover{border-color:var(--day)}.chip[aria-pressed=true]{background:var(--day);border-color:var(--day);color:var(--on);font-weight:700}
+#dSet .chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}.chip.i[aria-pressed=true]{background:var(--isa);border-color:var(--isa)}
+nav{display:flex;gap:4px;padding:10px max(1.6vw,14px) 0;border-bottom:2px solid var(--isa)}
+nav button{border:0;background:none;padding:10px 16px;cursor:pointer;border-radius:6px 6px 0 0;min-height:44px}
+nav button:hover{background:var(--pan)}nav button[aria-selected=true]{background:var(--isa);color:var(--on);font-weight:700}
+main{padding:22px max(1.6vw,14px) 80px}section{display:none}section.on{display:block}
+.two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:30px;align-items:start}
+.say{font-size:18px;line-height:1.5;margin-bottom:16px;max-width:none}.say b.d{color:var(--day)}.say b.s{color:var(--isa)}
+.tw{overflow:auto;max-width:100%}.tall{max-height:70vh}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:15px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+th{background:var(--pan);font-size:14px;position:sticky;top:0;z-index:1}th:first-child,td:first-child{text-align:left}
+.stick td:first-child,.stick th:first-child{position:sticky;left:0;background:var(--bg);z-index:1}.stick th:first-child{background:var(--pan);z-index:2}
+td.s,th.s{color:var(--isa)}td.d,th.d{background:var(--dayf);font-weight:700}
+tr.b td{border-top:2px dashed var(--day)}
+td small,th small{display:block;color:var(--mut);font-size:13px;font-weight:400}
+.wrap td{white-space:normal;text-align:left;vertical-align:top}
+.fig{background:var(--pan);border-radius:8px;padding:8px}.fig svg{display:block;width:100%;touch-action:pan-y;cursor:crosshair}
+svg text{fill:var(--ink);font-family:B612,Verdana,sans-serif}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;padding:6px 6px 2px}.key svg{display:inline-block;width:30px;height:10px;vertical-align:middle;margin-right:6px}
+.note{background:var(--pan);border-radius:8px;padding:12px 15px;margin:14px 0;max-width:86ch}.note.w{background:var(--dayf)}
+.ctl{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:end;margin:12px 0 16px}
+.cks{display:flex;flex-wrap:wrap;gap:4px 16px;border:0;padding:0;margin:0 0 14px}.cks label{display:flex;gap:7px;align-items:center;min-height:36px}.cks input{width:19px;height:19px;accent-color:var(--isa)}
+.eq{background:var(--pan);border-radius:6px;padding:11px 14px;margin:10px 0;overflow-x:auto;white-space:nowrap}
+.res{font-size:20px;font-weight:700;color:var(--day)}
+dl{display:grid;grid-template-columns:1fr auto;margin:0}dt,dd{margin:0;padding:8px 0;border-bottom:1px solid var(--line)}dd{text-align:right;font-weight:700;padding-left:12px;font-variant-numeric:tabular-nums}
+.prose{max-width:80ch}
+@media(max-width:1000px){.two{grid-template-columns:minmax(0,1fr)}.set{grid-template-columns:auto 1fr}nav button{padding:10px 11px}}
+@media(max-width:680px){
+ .top{padding:8px 12px;gap:6px;flex-wrap:wrap}.top h1{font-size:19px;flex:1 0 100%}kbd,#bFsT{display:none}.top .btn{white-space:nowrap;padding:6px 10px;font-size:14px}
+ .set{grid-template-columns:minmax(0,1fr);padding:10px 12px;gap:10px}
+ .set .row{flex-wrap:nowrap}.set .row>.f{flex:1}.set .row>.f:nth-child(2){flex:.85}.set .row>.f:nth-child(3){flex:1.25}.set .row input,.set .row select{width:100%}.set .row select{padding:6px 2px;font-size:16px}.eq{white-space:normal}
+ .set .chips{display:grid;grid-template-columns:repeat(4,1fr)}.chip{padding:5px 4px}
+ nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:8px 12px;border-bottom:1px solid var(--line)}nav button{padding:6px 2px;font-size:14px;border-radius:6px;background:var(--pan)}
+ main{padding:16px 12px 80px}h2{font-size:21px}.say{font-size:16px}
+ .ctl>.f{flex:1 1 40%}.ctl input.w5,.ctl input.w6,.ctl input.w8{width:100%}#oT input.w5{width:78px}th,td{padding:8px 6px}table{font-size:14px}
+ #cT{font-size:13.5px}#cT th,#cT td{padding:7px 4px}#cT td:first-child,#iT td:first-child{white-space:normal}
+}
+@media print{.top .btn,nav,.set,.ctl,.cks,#st-btn,.noprint{display:none!important}.tall{max-height:none}.tw{overflow:visible}main{padding:0}th{position:static}table{font-size:9pt}th,td{padding:2px 5px}}
+</style>
+<script type="module" src="/assets/js/site-progress.js"></script>
+</head>
+<body>
+<header class="top"><h1>Standard Atmosphere</h1>
+ <button class="btn" id="bLink">Copy link</button><button class="btn" id="themeBtn">Theme</button><button class="btn" id="bFs">Full screen<kbd>F</kbd></button></header>
+<div class="set" role="group" aria-label="Altitude and day">
+ <div class="row">
+  <label class="f"><span>Altitude</span><input class="big w8" id="alt" type="number" inputmode="decimal" step="any"></label>
+  <label class="f"><span>Unit</span><select id="au"><option value="ft">ft</option><option value="m">m</option><option value="km">km</option><option value="FL">FL</option></select></label>
+  <label class="f"><span>Altitude type</span><select id="at"><option value="H">Geopotential</option><option value="Z">Geometric</option></select></label>
+ </div>
+ <div class="row">
+  <label class="f"><span>ISA offset, °C</span><input class="big w6" id="dt" type="number" step="any"></label>
+  <label class="f"><span>Air temp., °C</span><input class="w6" id="oat" type="number" step="any"></label>
+  <label class="f"><span>Units</span><select id="sys"><option value="SI">SI</option><option value="US">US</option></select></label>
+ </div>
+ <div class="wide"><div class="chips" id="days" role="group" aria-label="Common days"></div></div>
+</div>
+<nav role="tablist" id="nav"></nav>
+<main>
+<section id="calc">
+ <p class="say" id="cSay"></p><div id="cMsg"></div>
+ <div class="two"><div><div class="tw"><table id="cT"></table></div>
+  <p class="small" style="margin-top:10px">“Change” compares the chosen day with ISA at the same pressure altitude, in % or in the unit of the row.</p></div>
+  <div><div class="ctl" style="margin-top:0"><label class="f"><span>Height shown</span><select id="cR"><option value="20000">Up to 20 km / 65,600 ft</option><option value="84852">Whole model, 85 km</option></select></label></div>
+  <div class="fig"><div id="cF"></div><div class="key" id="cK"></div></div>
+  <label class="f" style="margin-top:10px"><span>Slide, or tap the chart, to change altitude</span><input type="range" id="slide" min="0" max="20000" step="1"></label></div></div>
+</section>
+<section id="table"><h2>Atmosphere table</h2><p class="mut" id="tSub"></p>
+ <div class="ctl"><label class="f"><span>Rows from</span><select id="tM"><option value="r">A range</option><option value="l">My own list</option></select></label>
+  <label class="f r"><span>Start <i class="u"></i></span><input class="w8" id="t0" type="number" step="any"></label>
+  <label class="f r"><span>End <i class="u"></i></span><input class="w8" id="t1" type="number" step="any"></label>
+  <label class="f r"><span>Step <i class="u"></i></span><input class="w8" id="t2" type="number" step="any"></label>
+  <label class="f l" style="flex:1 1 300px"><span>One row per line: altitude, then an offset if it differs</span><textarea id="tL" rows="5"></textarea></label>
+  <button class="btn" id="tC">Download CSV</button><button class="btn" id="tP">Copy</button><button class="btn" id="tPr">Print</button></div>
+ <details id="tDe" class="noprint" style="margin-bottom:12px"><summary style="min-height:36px;cursor:pointer">Choose columns</summary><fieldset class="cks" id="tCk" aria-label="Columns"></fieldset></details>
+ <div id="tMsg" role="status"></div><div class="tw tall"><table class="stick" id="tT"></table></div>
+</section>
+<section id="days2"><h2>Compare days</h2><p class="mut">One property at every altitude, with a column for each day. Tap a day to add or remove it.</p>
+ <div class="chips" id="dSet" role="group" aria-label="Days to compare"></div>
+ <div class="ctl"><label class="f"><span>Property</span><select id="dP"></select></label>
+  <label class="f"><span>Show</span><select id="dV"><option value="v">Values</option><option value="p">Difference from ISA, %</option></select></label>
+  <label class="f"><span>Up to</span><select id="dR"><option value="15240">50,000 ft / 15.2 km</option><option value="20000">20 km</option><option value="47000">47 km</option><option value="84852">85 km</option></select></label>
+  <label class="f"><span>Another offset, °C</span><input class="w6" id="dN" type="number" step="any"></label><button class="btn" id="dA">Add day</button><button class="btn" id="dC">Download CSV</button></div>
+ <div class="two"><div><div class="tw tall"><table class="stick" id="dT"></table></div></div><div><div class="fig"><div id="dF"></div><div class="key" id="dK"></div></div><p class="small" id="dO" style="margin-top:8px">Tap or point at the chart to read values.</p></div></div>
+</section>
+<section id="interp"><h2>Interpolate between table rows and days</h2>
+ <p>Printed tables give round altitudes and a few days. This shows how to get a value in between, which rule suits each property, and how far it is from the exact answer.</p>
+ <div class="ctl"><label class="f"><span>Table altitude step</span><select id="iS"></select></label><label class="f"><span>Table day spacing</span><select id="iD"><option value="5">5 °C</option><option value="10">10 °C</option><option value="15" selected>15 °C</option><option value="20">20 °C</option></select></label>
+  <label class="f"><span>Show working for</span><select id="iP"></select></label></div>
+ <div class="two"><div><h3 style="margin-top:0">Interpolation parameters</h3><dl id="iDl"></dl><div id="iW"></div></div>
+ <div><h3 style="margin-top:0">Working</h3><div class="tw"><table id="iC"></table></div><div id="iE"></div></div></div>
+ <h3>Every property, both rules</h3><div class="tw"><table class="stick" id="iT"></table></div>
+ <h3>Largest error with this table step</h3><p class="small">ISA day, sea level to 20 km, checked at 40 points in every row interval.</p><div class="tw"><table class="stick" id="iM"></table></div>
+ <h3>Your own chart values</h3><p>For a performance chart or test table with two altitudes and two days. The numbers shown are only an example.</p>
+ <div class="tw"><table id="oT"><tr><th></th><th>Lower altitude</th><th>Upper altitude</th></tr>
+  <tr><td>Altitude</td><td><input class="w5" id="ox0" type="number" step="any" value="10000"></td><td><input class="w5" id="ox1" type="number" step="any" value="20000"></td></tr>
+  <tr><td>Value on day <input class="w5" id="od0" type="number" step="any" value="0" aria-label="First day offset"></td><td><input class="w5" id="o00" type="number" step="any" value="100"></td><td><input class="w5" id="o10" type="number" step="any" value="74"></td></tr>
+  <tr><td>Value on day <input class="w5" id="od1" type="number" step="any" value="15" aria-label="Second day offset"></td><td><input class="w5" id="o01" type="number" step="any" value="94"></td><td><input class="w5" id="o11" type="number" step="any" value="69"></td></tr></table></div>
+ <div class="ctl"><label class="f"><span>Wanted altitude</span><input class="w8" id="ox" type="number" step="any" value="14000"></label><label class="f"><span>Wanted day offset</span><input class="w8" id="od" type="number" step="any" value="8"></label></div><div id="oR" role="status"></div>
+</section>
+<section id="find"><div class="two"><div><h2>Altitude from a property</h2><p class="mut">Works backwards on the chosen day.</p>
+ <div class="ctl"><label class="f"><span>I know the</span><select id="fK"><option value="P">Pressure</option><option value="rho">Density</option><option value="sigma">Density ratio σ</option><option value="delta">Pressure ratio δ</option><option value="t">Temperature</option></select></label>
+  <label class="f"><span>Value</span><input class="w8" id="fV" type="number" step="any"></label><label class="f"><span>Unit</span><select id="fU"></select></label></div><div id="fR" role="status"></div></div>
+ <div><h2>Airfield density altitude</h2><p class="mut">From elevation, QNH and air temperature.</p>
+ <div class="ctl"><label class="f"><span>Elevation, ft</span><input class="w8" id="gE" type="number" step="any" value="2000"></label><label class="f"><span>QNH, hPa</span><input class="w8" id="gQ" type="number" step="any" value="1008"></label><label class="f"><span>Air temperature, °C</span><input class="w8" id="gT" type="number" step="any" value="35"></label></div><dl id="gR"></dl></div></div>
+</section>
+<section id="speed"><h2>Airspeed at this altitude and day</h2><p class="mut" id="sSub"></p>
+ <div class="ctl"><label class="f"><span>I know the</span><select id="sK"><option value="M">Mach number</option><option value="cas">Calibrated airspeed</option><option value="tas">True airspeed</option><option value="eas">Equivalent airspeed</option></select></label>
+ <label class="f"><span>Value</span><input class="w8" id="sV" type="number" step="any" value="0.8"></label><label class="f"><span>Speed unit</span><select id="sU"><option value="kt">kt</option><option value="kmh">km/h</option><option value="ms">m/s</option></select></label>
+ <label class="f"><span>Length for Reynolds no., m</span><input class="w8" id="sL" type="number" step="any" value="1"></label></div><div class="tw"><table id="sT"></table></div>
+ <p class="small" style="margin-top:10px">Calibrated airspeed uses the compressible pitot relation, with the normal-shock form above Mach 1. Total temperature and pressure are isentropic with γ = 1.4.</p>
+</section>
+<section id="theory"><div class="prose"><h2>How the model works</h2>
+ <p>The standard atmosphere is an agreed reference day. It fixes the air at sea level and says how temperature changes with height. Pressure and density then follow from physics, so everyone quoting performance uses the same air.</p>
+ <h3>What ISA+15 means</h3>
+ <p>ISA+15 is air 15 °C warmer than standard <b>at every pressure altitude</b>. Sea level is 30 °C in place of 15 °C, and 35,000 ft is −39.3 °C in place of −54.3 °C. ISA−20 is 20 °C colder all the way up.</p>
+ <p>Pressure does not change with the offset, because the altitude is a pressure altitude. That is what an altimeter set to 1013.25 hPa reads. Warm air is less dense at the same pressure, so wings, propellers and engines all have less air to work with.</p>
+ <div class="eq">T = T<sub>ISA</sub> + ΔT &nbsp;&nbsp; P = P<sub>ISA</sub> &nbsp;&nbsp; ρ = P / (R T) = ρ<sub>ISA</sub> · T<sub>ISA</sub> / T</div>
+ <p>A warm column of air is also taller, so the aircraft is really higher than its pressure altitude. With 1013.25 hPa at sea level:</p>
+ <div class="eq">H<sub>true</sub> = H<sub>p</sub> + ΔT · (R / g<sub>0</sub>) · ln(P<sub>0</sub> / P)</div>
+ <p>Design hot and cold days in military and civil specifications often use a profile that varies with height, not one constant offset. Use the temperatures from the specification there, entered as air temperature.</p>
+ <h3>Parameters for each layer</h3>
+ <p>Temperature is a straight line within each layer. These base values are all you need to calculate any altitude.</p></div>
+ <div class="tw"><table class="stick" id="hL"></table></div>
+ <div class="prose"><h3>Equations</h3>
+ <div class="eq">T = T<sub>b</sub> + L (H − H<sub>b</sub>)</div>
+ <div class="eq">P = P<sub>b</sub> [T / T<sub>b</sub>]<sup>−g₀/(L R)</sup> &nbsp; when L ≠ 0</div>
+ <div class="eq">P = P<sub>b</sub> exp[−g<sub>0</sub> (H − H<sub>b</sub>) / (R T<sub>b</sub>)] &nbsp; when L = 0</div>
+ <div class="eq">a = √(γ R T) &nbsp;&nbsp; μ = β T<sup>1.5</sup> / (T + S) &nbsp;&nbsp; ν = μ / ρ</div>
+ <div class="eq">k = 2.64638×10<sup>−3</sup> T<sup>1.5</sup> / (T + 245.4 · 10<sup>−12/T</sup>)</div>
+ <div class="eq">H = r Z / (r + Z) &nbsp;&nbsp; θ = T/T<sub>0</sub> &nbsp; δ = P/P<sub>0</sub> &nbsp; σ = ρ/ρ<sub>0</sub> = δ/θ</div>
+ <h3>Constants</h3></div><div class="tw"><table id="hC"></table></div>
+ <div class="prose"><h3>Four altitudes</h3>
+ <ul><li><b>Geometric, Z:</b> tape-measure height above sea level.</li><li><b>Geopotential, H:</b> height corrected for gravity getting weaker. At 11,000 m they differ by 19 m.</li><li><b>Pressure altitude:</b> the ISA height with the pressure you measure.</li><li><b>Density altitude:</b> the ISA height with the density you measure. It is the one that matters for lift and thrust.</li></ul>
+ <h3>Which rule to use when interpolating</h3></div>
+ <div class="tw"><table class="wrap" id="hI"></table></div>
+ <div class="prose"><p style="margin-top:12px">Never interpolate across a layer boundary such as 11,000 m (36,089 ft). Temperature has a corner there, so split the interval at the boundary.</p>
+ <h3>Limits</h3><ul><li>Valid from −5,000 m to 84,852 m geopotential, which is 86 km geometric.</li><li>The air is dry. Humid air is slightly less dense.</li><li>ISA, ICAO and US 1976 agree up to 32 km, where nearly all aircraft fly.</li><li>Above 80 km real air starts to change composition. The model temperature then differs slightly from kinetic temperature.</li><li>Geometric altitude with an offset is first converted to geopotential, then treated as a pressure altitude, as in the original toolbox.</li></ul>
+ <h3>References</h3><ul><li>US Standard Atmosphere, 1976 (NOAA, NASA, USAF).</li><li>ISO 2533:1975, Standard Atmosphere.</li><li>ICAO Doc 7488, Manual of the ICAO Standard Atmosphere.</li><li>ESDU 77022, Equations for calculation of International Standard Atmosphere.</li></ul>
+ <p>This page was inspired by the MATLAB <a href="https://github.com/sky-s/standard-atmosphere">standard-atmosphere</a> functions by Sky Sartorius (BSD licence). It uses the same layers and constants, with new code and added tools. For study and preliminary work; check against approved data before using a figure for flight or certification.</p></div>
+</section>
+</main>
+<script>
+'use strict';
+/* ---------- model ---------- */
+const g0=9.80665,T0=288.15,P0=101325,R0=1.225,R=P0/(T0*R0),GA=1.4,BS=1.458e-6,SU=110.4,RE=6356766,HMIN=-5000,HMAX=84852.04584490575;
+const LAY=[[-.0065,288.15,0,'Troposphere'],[0,216.65,11000,'Lower stratosphere'],[.001,216.65,20000,'Stratosphere 1'],[.0028,228.65,32000,'Stratosphere 2'],[0,270.65,47000,'Stratopause'],[-.0028,270.65,51000,'Mesosphere 1'],[-.002,214.65,71000,'Mesosphere 2']];
+const pLay=(l,Pb,H)=>l[0]?Pb*Math.pow(1+l[0]*(H-l[2])/l[1],-g0/(l[0]*R)):Pb*Math.exp(-g0*(H-l[2])/(R*l[1]));
+LAY.forEach((l,i)=>l[4]=i?pLay(LAY[i-1],LAY[i-1][4],l[2]):P0);
+const layI=H=>{let i=0;while(i<6&&H>LAY[i+1][2])i++;return i;};
+const std=H=>{const l=LAY[layI(H)];return[l[1]+l[0]*(H-l[2]),pLay(l,l[4],H)];};
+const HofP=P=>{let i=0;while(i<6&&P<LAY[i+1][4])i++;const l=LAY[i],q=P/l[4];return l[0]?l[2]+l[1]/l[0]*(Math.pow(q,-l[0]*R/g0)-1):l[2]-R*l[1]/g0*Math.log(q);};
+const rhoAt=(H,d)=>{const s=std(H);return s[1]/(R*(s[0]+d));};
+function HofRho(r,d){let a=-16000,b=HMAX;if(r>rhoAt(a,d)||r<rhoAt(b,d))return NaN;for(let i=0;i<70;i++){const m=(a+b)/2;rhoAt(m,d)>r?a=m:b=m;}return(a+b)/2;}
+const ZofH=H=>RE*H/(RE-H),HofZ=Z=>RE*Z/(RE+Z);
+function atm(H,d){const s=std(H),T=s[0]+d,P=s[1],rho=P/(R*T),mu=BS*T**1.5/(T+SU);
+ return{H,Z:ZofH(H),T,t:T-273.15,P,rho,theta:T/T0,delta:P/P0,sigma:rho/R0,a:Math.sqrt(GA*R*T),mu,nu:mu/rho,k:2.64638e-3*T**1.5/(T+245.4*10**(-12/T)),get da(){return d?HofRho(rho,0):H;},ht:H+d*R/g0*Math.log(P0/P)};}
+/* ---------- units and format ---------- */
+const FT=.3048,id=x=>x;
+const PR={t:['Temperature','°C',id,'°F',x=>x*1.8+32],T:['Absolute temperature','K',id,'°R',x=>x*1.8],P:['Pressure','hPa',x=>x/100,'lbf/ft²',x=>x/47.880259],rho:['Density','kg/m³',id,'slug/ft³',x=>x/515.378818],
+ delta:['Pressure ratio δ','',id,'',id],theta:['Temperature ratio θ','',id,'',id],sigma:['Density ratio σ','',id,'',id],a:['Speed of sound','m/s',id,'ft/s',x=>x/FT],mu:['Dynamic viscosity','Pa·s',id,'slug/(ft·s)',x=>x/47.880259],nu:['Kinematic viscosity','m²/s',id,'ft²/s',x=>x/FT/FT],k:['Thermal conductivity','W/(m·K)',id,'BTU/(h·ft·°F)',x=>x/1.730735],
+ da:['Density altitude','m',id,'ft',x=>x/FT],ht:['True height on this day','m',id,'ft',x=>x/FT],Z:['Geometric altitude','m',id,'ft',x=>x/FT],H:['Geopotential altitude','m',id,'ft',x=>x/FT]};
+const LOGK={P:1,rho:1,delta:1,sigma:1,nu:1};
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const S={alt:35000,u:'ft',at:'H',dt:15,sys:'SI',tab:'calc',set:[-15,0,10,15,20,30]};
+const US=()=>S.sys==='US',un=k=>PR[k][US()?3:1],cv=(k,x)=>PR[k][US()?4:2](x);
+const SUP=n=>String(n).replace(/./g,c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[c]??'⁻');
+const mn=s=>s.replace('-','−');
+function sig(x,n=5){if(!isFinite(x))return'–';if(x===0)return'0';const e=Math.floor(Math.log10(Math.abs(x)));if(e<-3||e>5){const p=x.toExponential(n-2).split('e');return mn(p[0])+'×10'+SUP(+p[1]);}return mn(x.toLocaleString('en-US',{minimumFractionDigits:Math.max(0,n-1-e),maximumFractionDigits:Math.max(0,n-1-e)}));}
+const fx=(x,d)=>isFinite(x)?mn(x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}).replace(/^-(0(\.0*)?)$/,'$1')):'–';
+const fv=(k,x)=>{const v=cv(k,x);return k==='t'||k==='T'||k==='a'?fx(v,2):['da','ht','Z','H'].includes(k)?fx(v,0):sig(v);};
+const dn=d=>d===0?'ISA':'ISA'+(d>0?'+':'−')+(+Math.abs(d).toFixed(2));
+const U={ft:FT,m:1,km:1000,FL:30.48},au=()=>S.u==='FL'?'ft':S.u;
+const toH=(v,u=S.u)=>S.at==='Z'?HofZ(v*U[u]):v*U[u],ofH=(H,u=S.u)=>(S.at==='Z'?ZofH(H):H)/U[u];
+const fa=(v,u=au())=>mn((+v.toFixed(u==='km'?3:1)).toLocaleString('en-US'))+' '+u;
+const num=s=>{const v=$(s).value.trim();return v===''?NaN:+v;};
+const curH=()=>Math.min(HMAX,Math.max(HMIN,toH(S.alt)));
+const okH=H=>H>=HMIN-.01&&H<=HMAX+.5;
+const warn=t=>`<div class="note w">${t}</div>`;
+/* ---------- chart: altitude up, property across ---------- */
+const DASH=d=>d===0?'':d<0?(d<=-20?'2 5':'9 5'):d>=30?'14 4 2 4':d>=20?'5 3':d<15?'11 3':'';
+const COL=d=>d===0?'var(--isa)':d<0?(d<=-20?'var(--c1)':'var(--c2)'):d>=30?'var(--h3)':d>=20?'var(--h2)':'var(--day)';
+const keyOf=(d,c)=>`<span><svg viewBox="0 0 30 10"><path d="M0 5H30" stroke="${c||COL(d)}" stroke-width="${d===0?4:3}" stroke-dasharray="${DASH(d)}"/></svg>${dn(d)}</span>`;
+function nice(a,b,n){const r=(b-a)/n,m=10**Math.floor(Math.log10(r)),s=[1,2,2.5,5,10].find(k=>k*m>=r)*m,o=[];for(let v=Math.ceil(a/s-1e-9)*s;v<=b+s*1e-6;v+=s)o.push(Math.abs(v)<s*1e-9?0:v);return o;}
+function chart(el,o){const W=Math.max(280,el.clientWidth||600),Ht=o.h||460,L=W<450?52:64,Rr=14,Tt=o.lab?34:12,B=46,w=W-L-Rr,h=Ht-Tt-B,top=o.top;
+ const ser=o.ds.map(d=>{const p=[];for(let i=0;i<=160;i++){const H=top*i/160;p.push([o.f(H,d),H]);}LAY.forEach(l=>{if(l[2]>0&&l[2]<top)p.push([o.f(l[2],d),l[2]]);});return p.sort((a,b)=>a[1]-b[1]);});
+ let v=ser.flat().map(p=>p[0]).filter(isFinite),a=Math.min(...v),b=Math.max(...v);if(b-a<1e-12){a-=1;b+=1;}
+ const lg=o.log&&a>0&&b/a>60;let X,tk;
+ if(lg){const la=Math.floor(Math.log10(a)),lb=Math.ceil(Math.log10(b));X=x=>L+w*(Math.log10(x)-la)/(lb-la);tk=[];for(let i=la;i<=lb;i++)tk.push(10**i);}
+ else{const pad=(b-a)*.05;a-=pad;b+=pad;X=x=>L+w*(x-a)/(b-a);tk=nice(a,b,W<450?4:6);}
+ const Y=H=>Tt+h*(1-H/top),ft=S.u==='ft'||S.u==='FL';let s='';
+ if(o.bands)LAY.forEach((l,i)=>{if(l[2]>=top)return;const y1=Y(Math.min(top,i<6?LAY[i+1][2]:HMAX)),y0=Y(l[2]);if(i%2)s+=`<rect x="${L}" y="${y1}" width="${w}" height="${y0-y1}" fill="var(--bg)" opacity=".75"/>`;if(y0-y1>22)s+=`<text x="${L+w-7}" y="${y1+16}" text-anchor="end" font-size="12" style="fill:var(--mut)">${l[3]}</text>`;});
+ const yt=nice(0,ft?top/FT/1000:top/1000,8);yt.forEach(k=>{const y=Y(k*1000*(ft?FT:1));s+=`<path d="M${L} ${y}H${L+w}" stroke="var(--line)"/><text x="${L-7}" y="${y+4}" font-size="13" text-anchor="end">${k}</text>`;});
+ tk.forEach((k,i)=>{const x=X(k);if(x<L-1||x>L+w+1)return;s+=`<path d="M${x} ${Tt}V${Tt+h}" stroke="var(--line)" opacity=".6"/>`;if(!lg||tk.length<9||i%2==0)s+=`<text x="${x}" y="${Tt+h+17}" font-size="13" text-anchor="middle">${lg?'10'+SUP(Math.round(Math.log10(k))):mn(String(+k.toPrecision(4)))}</text>`;});
+ s+=`<text x="${L+w/2}" y="${Ht-7}" font-size="13" text-anchor="middle">${o.xl}</text><text transform="translate(14 ${Tt+h/2}) rotate(-90)" font-size="13" text-anchor="middle">Altitude, ${ft?'1,000 ft':'km'}</text>`;
+ ser.forEach((p,i)=>{const d=o.ds[i];s+=`<path fill="none" stroke="${o.col?o.col[i]:COL(d)}" stroke-width="${d===0?4:3}" stroke-dasharray="${DASH(d)}" d="M${p.filter(q=>isFinite(q[0])).map(q=>X(q[0]).toFixed(1)+' '+Y(q[1]).toFixed(1)).join('L')}"/>`;});
+ if(o.mark!=null&&o.mark>=0&&o.mark<=top){const y=Y(o.mark);s+=`<path d="M${L} ${y}H${L+w}" stroke="var(--ink)" stroke-dasharray="3 3"/>`;o.ds.forEach((d,i)=>{const q=o.f(o.mark,d);if(isFinite(q))s+=`<circle cx="${X(q)}" cy="${y}" r="6" fill="${o.col?o.col[i]:COL(d)}" stroke="var(--pan)" stroke-width="2"/>`;});}
+ el.innerHTML=`<svg viewBox="0 0 ${W} ${Ht}" height="${Ht}" role="img" aria-label="${o.xl} against altitude for ${o.ds.map(dn).join(', ')}">${s}</svg>`;
+ const sv=el.firstChild,H=e=>{const r=sv.getBoundingClientRect();return Math.min(top,Math.max(0,top*(1-((e.clientY-r.top)*Ht/r.height-Tt)/h)));};
+ sv.onclick=e=>o.pick(H(e));if(o.hover)sv.onpointermove=e=>{if(e.pointerType==='mouse')o.hover(H(e));};}
+/* ---------- pages ---------- */
+const V={};
+V.calc=()=>{const H=curH(),A=atm(H,0),B=atm(H,S.dt),same=S.dt===0;
+ $('#cMsg').innerHTML=(okH(toH(S.alt))?'':warn('That altitude is outside the model. Showing the nearest limit, '+fa(ofH(H,au()))+'.'))+(B.T<150||B.T>400?warn('This temperature is far outside real air. Check the offset.'):'');
+ $('#cSay').innerHTML=`At <b>${fa(ofH(H,au()))}</b>${S.at==='Z'?' geometric':''} the standard day is <b class="s">${fv('t',A.t)} ${un('t')}</b>. `+(same?'Choose an offset above to compare another day.':`On an <b class="d">${dn(S.dt)}</b> day it is <b class="d">${fv('t',B.t)} ${un('t')}</b>, and the air is <b class="d">${fx(Math.abs(B.sigma/A.sigma-1)*100,1)}% ${B.sigma<A.sigma?'thinner':'denser'}</b>.`);
+ const ks=['t','T','P','rho','a','theta','delta','sigma','mu','nu','k','da','ht','Z','H'];
+ $('#cT').innerHTML=`<tr><th>Property</th><th class="s">ISA</th>${same?'':`<th class="d">${dn(S.dt)}</th><th>Change</th>`}</tr>`+ks.map(k=>{const a=A[k],b=B[k];let c='';if(!same){const lin=['t','T','da','ht','Z','H'].includes(k),D=lin?(k==='t'||k==='T'?(b-a)*(US()?1.8:1):cv(k,b)-cv(k,a)):(b/a-1)*100;c=!isFinite(D)?'–':Math.abs(D)<5e-4?'none':(D>0?'+':'')+(lin?fx(D,k==='t'||k==='T'?1:0):fx(D,1)+'%');}
+  return`<tr><td>${PR[k][0]}<small>${un(k)}</small></td><td class="s">${fv(k,a)}</td>${same?'':`<td class="d">${isFinite(b)?fv(k,b):'above model'}</td><td>${c}</td>`}</tr>`;}).join('');
+ const top=+$('#cR').value,ds=same?[0]:[0,S.dt];
+ chart($('#cF'),{top,ds,col:['var(--isa)','var(--day)'],f:(h,d)=>cv('t',std(h)[0]+d-273.15),xl:'Temperature, '+un('t'),bands:1,mark:H,pick:setH,h:innerWidth<680?380:500});
+ $('#cK').innerHTML=ds.map(d=>keyOf(d,d?'var(--day)':'var(--isa)')).join('');$('#slide').max=top;$('#slide').value=H;};
+function setH(H){let v=ofH(H);v=S.u==='ft'?Math.round(v/100)*100:S.u==='m'?Math.round(v/50)*50:S.u==='FL'?Math.round(v):Math.round(v*20)/20;S.alt=v;$('#alt').value=v;oat();go();}
+const TK=['t','T','P','rho','delta','theta','sigma','a','mu','nu','k','da','ht','Z'];let tRows=[],tHead=[];
+V.table=()=>{const m=$('#tM').value,u=au();$$('#table .r').forEach(e=>e.hidden=m!=='r');$$('#table .l').forEach(e=>e.hidden=m!=='l');$$('#table .r,#table .l').forEach(e=>e.style.display=e.hidden?'none':'');$$('.u').forEach(e=>e.textContent=u);
+ $('#tSub').textContent=`${dn(S.dt)} day, ${S.at==='Z'?'geometric':'geopotential (pressure)'} altitude in ${u}. Change the day or units above.`;
+ let L=[],msg='';if(m==='r'){const a=num('#t0'),b=num('#t1'),s=Math.abs(num('#t2'));if(!(s>0)||!isFinite(a+b))msg='Enter a start, an end and a step above zero.';else{const n=Math.floor(Math.abs(b-a)/s+1e-9)+1;if(n>2000)msg='That makes '+n.toLocaleString()+' rows. Use a larger step to stay under 2,000.';else for(let i=0;i<n;i++)L.push([+(a+Math.sign(b-a||1)*i*s).toPrecision(12),S.dt]);}}
+ else{let bad=0;$('#tL').value.split('\n').forEach(r=>{if(!r.trim())return;const p=r.trim().split(/[\s,;]+/).map(Number);isFinite(p[0])&&(p.length<2||isFinite(p[1]))?L.push([p[0],p.length>1?p[1]:S.dt]):bad++;});if(bad)msg=bad+' line(s) could not be read as numbers and were skipped.';if(L.length>2000){L=L.slice(0,2000);msg='Only the first 2,000 lines are shown.';}}
+ const n0=L.length;L=L.filter(r=>okH(toH(r[0],u)));if(L.length<n0)msg+=` ${n0-L.length} row(s) outside the model (−5,000 m to 84,852 m) were left out.`;
+ $('#tMsg').innerHTML=msg?warn(msg):'';const ks=TK.filter(k=>$('#k_'+k).checked),multi=m==='l'&&L.some(r=>r[1]!==S.dt);
+ tHead=['Altitude ('+u+')'].concat(multi?['Offset (°C)']:[],ks.map(k=>PR[k][0]+(un(k)?' ('+un(k)+')':'')));tRows=[];let html='',pl=null;
+ L.forEach(r=>{const H=toH(r[0],u),A=atm(H,r[1]),i=layI(H);tRows.push([r[0]].concat(multi?[r[1]]:[],ks.map(k=>+cv(k,A[k]).toPrecision(8))));
+  html+=`<tr${pl!==null&&pl!==i&&m==='r'?' class="b"':''}><td>${fa(r[0],u).replace(' '+u,'')}</td>${multi?`<td>${mn(String(r[1]))}</td>`:''}${ks.map(k=>`<td>${fv(k,A[k])}</td>`).join('')}</tr>`;pl=i;});
+ $('#tT').innerHTML=`<tr><th>Altitude<small>${u}</small></th>${multi?'<th>Offset<small>°C</small></th>':''}${ks.map(k=>`<th>${PR[k][0]}<small>${un(k)||'ratio'}</small></th>`).join('')}</tr>`+html;};
+let dRows=[];
+V.days2=()=>{const k=$('#dP').value,p=$('#dV').value==='p',top=+$('#dR').value,ds=S.set;
+ $('#dSet').innerHTML=[...new Set([-30,-20,-15,-10,0,10,15,20,30,35,...ds])].sort((a,b)=>a-b).map(d=>`<button class="chip${d?'':' i'}" data-d="${d}" aria-pressed="${ds.includes(d)}">${dn(d)}</button>`).join('');
+ const f=(H,d)=>{const x=atm(H,d)[k];return p?(k==='t'?NaN:(x/atm(H,0)[k]-1)*100):cv(k,x);};
+ const ft=au()==='ft',st=ft?(top>30000?10000:top>16000?5000:2500):(top>50000?5000:top>30000?2000:1000),uu=ft?FT:1;dRows=[];let h='';
+ for(let v=0;v*uu<=top+1;v+=st){const H=v*uu,r=[v,...ds.map(d=>f(H,d))];dRows.push(r);h+=`<tr><td>${v.toLocaleString('en-US')}</td>${ds.map((d,i)=>`<td class="${d?'':'s'}">${p?(isFinite(r[i+1])?(r[i+1]>5e-4?'+':'')+fx(r[i+1],2):'–'):fv(k,atm(H,d)[k])}</td>`).join('')}</tr>`;}
+ $('#dT').innerHTML=`<tr><th>Altitude<small>${ft?'ft':'m'}</small></th>${ds.map(d=>`<th class="${d?'':'s'}">${dn(d)}<small>${p?'%':un(k)||'ratio'}</small></th>`).join('')}</tr>`+h;
+ const bad=p&&k==='t';const read=H=>$('#dO').innerHTML=`<b>${fa(H/(ft?FT:1000),ft?'ft':'km')}</b>: `+ds.map(d=>`${dn(d)} ${p?fx(f(H,d),2)+'%':fv(k,atm(H,d)[k])+' '+un(k)}`).join(' · ');
+ if(bad)$('#dF').innerHTML=warn('A percentage has no meaning on the °C or °F scale. Choose Absolute temperature.');
+ else chart($('#dF'),{top,ds,f,xl:p?PR[k][0]+', % from ISA':PR[k][0]+(un(k)?', '+un(k):''),log:!p&&LOGK[k],pick:read,hover:read,h:innerWidth<680?400:520});
+ $('#dK').innerHTML=bad?'':ds.map(d=>keyOf(d)).join('')+((k==='P'||k==='delta')?'<span>All days lie on one line: pressure does not depend on the offset.</span>':'');};
+const IK=['t','P','rho','sigma','a','mu','nu','k'];
+const lin=(a,b,f)=>a+(b-a)*f,lgi=(a,b,f)=>a>0&&b>0?a*Math.pow(b/a,f):NaN;
+V.interp=()=>{const u=au()==='ft'?'ft':'m',uu=U[u],sel=$('#iS');if(sel.dataset.u!==u){sel.dataset.u=u;sel.innerHTML=(u==='ft'?[500,1000,2000,5000,10000]:[200,500,1000,2000,5000]).map(v=>`<option value="${v}">${v.toLocaleString('en-US')} ${u}</option>`).join('');sel.value=u==='ft'?5000:1000;}
+ const st=+sel.value,sp=+$('#iD').value,Hc=curH(),x=Hc/uu;let x0=Math.floor(x/st+1e-9)*st,x1=x0+st;if(x1*uu>HMAX){x1=x0;x0-=st;}if(x0*uu<HMIN){x0+=st;x1+=st;}
+ const d=S.dt,d0=Math.floor(d/sp+1e-9)*sp,d1=d0+sp,f=(x-x0)/st,e=(d-d0)/sp,k=$('#iP').value,q=(X,D)=>atm(X*uu,D);
+ $('#iDl').innerHTML=[['Wanted altitude, h',fa(x,u)],['Lower row, h₁',fa(x0,u)],['Upper row, h₂',fa(x1,u)],['Altitude fraction, f = (h − h₁)/(h₂ − h₁)',fx(f,4)],['Wanted day',dn(d)],['Lower day, d₁',dn(d0)],['Upper day, d₂',dn(d1)],['Day fraction, e = (ΔT − d₁)/(d₂ − d₁)',fx(e,4)]].map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
+ const cr=LAY.slice(1).find(l=>l[2]>x0*uu+.5&&l[2]<x1*uu-.5);$('#iW').innerHTML=cr?warn(`These rows straddle the layer boundary at ${fa(Math.round(cr[2]/uu),u)}. Errors are larger here. Use a smaller step, or interpolate only up to the boundary.`):'';if(Math.abs(f*(1-f))<1e-6&&Math.abs(e*(1-e))<1e-6)$('#iW').innerHTML='<div class="note">Your altitude and day are already in the table, so there is nothing to interpolate. <button class="btn" id="iEx" style="margin-top:8px;background:var(--bg)">Try '+(u==='ft'?'17,500 ft':'5,300 m')+' on ISA+8</button></div>';const ib=$('#iEx');if(ib)ib.onclick=()=>{S.alt=+ofH(u==='ft'?17500*FT:5300).toFixed(S.u==='km'?2:0);S.dt=8;$('#alt').value=S.alt;$('#dt').value=8;oat();go();};
+ const c=[[q(x0,d0)[k],q(x1,d0)[k]],[q(x0,d1)[k],q(x1,d1)[k]]],L=LOGK[k]?lgi:lin,r0=L(c[0][0],c[0][1],f),r1=L(c[1][0],c[1][1],f),r=lin(r0,r1,e),ex=atm(Hc,d)[k];
+ $('#iC').innerHTML=`<tr><th>${PR[k][0]}<small>${un(k)||'ratio'}</small></th><th>${fa(x0,u)}</th><th>${fa(x1,u)}</th><th class="d">at ${fa(x,u)}</th></tr>`+[[d0,c[0],r0],[d1,c[1],r1]].map(z=>`<tr><td>${dn(z[0])}</td><td>${fv(k,z[1][0])}</td><td>${fv(k,z[1][1])}</td><td class="d">${fv(k,z[2])}</td></tr>`).join('');
+ const F=v=>fv(k,v),err=(v,z)=>k==='t'?fx((v-z)*(US()?1.8:1),3)+(US()?' °F':' °C'):fx((v/z-1)*100,3)+'%';
+ $('#iE').innerHTML=`<p style="margin-top:12px">Step 1, along altitude (${LOGK[k]?'logarithmic':'straight line'}):</p><div class="eq">${LOGK[k]?`${F(c[0][0])} × (${F(c[0][1])} / ${F(c[0][0])})<sup>${fx(f,4)}</sup> = ${F(r0)}`:`${F(c[0][0])} + ${fx(f,4)} × (${F(c[0][1])} − ${F(c[0][0])}) = ${F(r0)}`}</div><p>Step 2, between the days (straight line):</p><div class="eq">${F(r0)} + ${fx(e,4)} × (${F(r1)} − ${F(r0)}) = <b>${F(r)}</b></div><p>Exact value <b>${F(ex)}</b> ${un(k)}. Error ${err(r,ex)}.</p>`;
+ $('#iT').innerHTML=`<tr><th>Property</th><th>Straight line</th><th>Error</th><th>Logarithmic</th><th>Error</th><th class="s">Exact</th></tr>`+IK.map(k=>{const z=(L)=>lin(L(q(x0,d0)[k],q(x1,d0)[k],f),L(q(x0,d1)[k],q(x1,d1)[k],f),e),a=z(lin),b=k==='t'?NaN:z(lgi),X=atm(Hc,d)[k],E=v=>k==='t'?fx((v-X)*(US()?1.8:1),3)+(US()?' °F':' °C'):fx((v/X-1)*100,3)+'%',g=LOGK[k];return`<tr><td>${PR[k][0]}<small>${un(k)||'ratio'}</small></td><td class="${g?'':'d'}">${fv(k,a)}</td><td class="${g?'':'d'}">${E(a)}</td>`+(k==='t'?'<td>–</td><td>–</td>':`<td class="${g?'d':''}">${fv(k,b)}</td><td class="${g?'d':''}">${E(b)}</td>`)+`<td class="s">${fv(k,X)}</td></tr>`;}).join('')+`<tr><td colspan="6" class="small">Shaded: the rule to use.</td></tr>`;
+ const mx=IK.slice(1).map(k=>{let a=0,b=0,c1=0,c2=0;for(let y=0;(y+st)*uu<=20000+st*uu*.5&&(y+st)*uu<HMAX;y+=st){const A=q(y,0)[k],B=q(y+st,0)[k];for(let i=1;i<40;i++){const X=q(y+st*i/40,0)[k];const p=Math.abs(lin(A,B,i/40)/X-1),z=Math.abs(lgi(A,B,i/40)/X-1);if(y*uu<11000-.5&&(y+st)*uu>11000.5){c1=Math.max(c1,p);c2=Math.max(c2,z);}else{a=Math.max(a,p);b=Math.max(b,z);}}}return[k,a*100,b*100,c1*100,c2*100];});
+ $('#iM').innerHTML=`<tr><th>Property</th><th>Straight line<small>within a layer</small></th><th>Logarithmic<small>within a layer</small></th><th>Straight line<small>row across 11 km</small></th><th>Logarithmic<small>row across 11 km</small></th></tr>`+mx.map(m=>`<tr><td>${PR[m[0]][0]}</td>${m.slice(1).map((v,i)=>`<td class="${i===(LOGK[m[0]]?1:0)?'d':''}">${v?fx(v,3)+'%':'–'}</td>`).join('')}</tr>`).join('');own();};
+function own(){const v={};['ox0','ox1','od0','od1','o00','o10','o01','o11','ox','od'].forEach(i=>v[i]=num('#'+i));const e=$('#oR');if(Object.values(v).some(x=>!isFinite(x))){e.innerHTML=warn('Fill in every box.');return;}if(v.ox0===v.ox1||v.od0===v.od1){e.innerHTML=warn('The two altitudes, and the two days, must differ.');return;}
+ const f=(v.ox-v.ox0)/(v.ox1-v.ox0),g=(v.od-v.od0)/(v.od1-v.od0),b=L=>lin(L(v.o00,v.o10,f),L(v.o01,v.o11,f),g);e.innerHTML=`<p>Fractions f = ${fx(f,4)} and e = ${fx(g,4)}. Straight line: <span class="res">${sig(b(lin))}</span>. Logarithmic in altitude: <b>${sig(b(lgi))}</b>.</p>`+(f<0||f>1||g<0||g>1?warn('The wanted point is outside your values. This is extrapolation, so treat it with care.'):'');}
+const FU={P:{hPa:100,kPa:1000,Pa:1,psi:6894.757,inHg:3386.389,'lbf/ft²':47.880259},rho:{'kg/m³':1,'slug/ft³':515.378818,'lb/ft³':16.018463},sigma:{ratio:1},delta:{ratio:1},t:{'°C':0,K:1,'°F':2}};
+function fUnits(){const k=$('#fK').value;$('#fU').innerHTML=Object.keys(FU[k]).map(x=>`<option>${x}</option>`).join('');$('#fV').value={P:250,rho:.4,sigma:.5,delta:.25,t:-40}[k];}
+const both=H=>`${fx(H/FT,0)} ft (${fx(H,0)} m)`;
+V.find=()=>{const k=$('#fK').value,u=$('#fU').value,v=num('#fV'),out=$('#fR'),d=S.dt;let H=[];
+ if(!isFinite(v)||(k!=='t'&&v<=0))out.innerHTML=warn('Enter a value above zero.');
+ else{if(k==='t'){const T=(u==='°C'?v+273.15:u==='K'?v:(v-32)/1.8+273.15)-d;LAY.forEach((l,i)=>{const t=i<6?LAY[i+1][2]:HMAX,b=i?l[2]:HMIN;if(l[0]){const h=l[2]+(T-l[1])/l[0];if(h>=b-1e-6&&h<=t+1e-6&&!H.some(y=>Array.isArray(y)?h>=y[0]-.5&&h<=y[1]+.5:Math.abs(y-h)<.5))H.push(h);}else if(Math.abs(T-l[1])<.005){H=H.filter(y=>Array.isArray(y)||y<b-.5);H.push([b,t]);}});}
+  else{const x=v*FU[k][u];const h=k==='P'?HofP(x):k==='delta'?HofP(x*P0):HofRho(k==='rho'?x:x*R0,d);if(isFinite(h)&&okH(h))H=[h];}
+  out.innerHTML=!H.length?warn('No altitude in the model has this value on an '+dn(d)+' day.'):`<p>On an ${dn(d)} day:</p>`+H.map(h=>Array.isArray(h)?`<p class="res">${both(h[0])} to ${both(h[1])}</p>`:`<p class="res">${both(h)}</p>`).join('')+`<p class="small">${H.length>1?'Several heights share this temperature. ':''}Geopotential (pressure) altitude.${k==='P'||k==='delta'?' Pressure gives the same answer on every day.':''}</p>`;}
+ const E=num('#gE')*FT,Q=num('#gQ')*100,t=num('#gT');if(!isFinite(E+Q+t)||Q<80000||Q>110000||E<-500||E>9000||t<-90||t>70){$('#gR').innerHTML=`<dt>Check the inputs: elevation up to 29,500 ft, QNH 800 to 1,100 hPa, −90 to 70 °C.</dt><dd></dd>`;return;}
+ const n=g0/(.0065*R),P=P0*Math.pow(Math.pow(Q/P0,1/n)-.0065*E/T0,n),pa=HofP(P),rh=P/(R*(t+273.15)),da=HofRho(rh,0),dd=t+273.15-std(pa)[0];
+ $('#gR').innerHTML=[['Station pressure',fx(P/100,1)+' hPa'],['Pressure altitude',fx(pa/FT,0)+' ft'],['ISA temperature there',fx(std(pa)[0]-273.15,1)+' °C'],['The day is','ISA'+(dd<0?'−':'+')+fx(Math.abs(dd),1)],['Air density',fx(rh,4)+' kg/m³'],['Density altitude',fx(da/FT,0)+' ft']].map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');};
+const qcp=M=>M<=1?Math.pow(1+.2*M*M,3.5)-1:166.9215801*M**7/Math.pow(7*M*M-1,2.5)-1;
+const Mof=q=>{let a=0,b=20;for(let i=0;i<70;i++){const m=(a+b)/2;qcp(m)<q?a=m:b=m;}return(a+b)/2;};
+V.speed=()=>{const k=$('#sK').value,v=num('#sV'),uf={kt:.514444,kmh:1/3.6,ms:1}[$('#sU').value],un1={kt:'kt',kmh:'km/h',ms:'m/s'}[$('#sU').value],Lc=num('#sL'),H=curH(),a0=Math.sqrt(GA*R*T0);
+ $('#sSub').textContent=`${fa(ofH(H,au()))}, ${dn(S.dt)} beside ISA. The value you enter is held the same on both days.`;
+ if(!(v>0)||(k==='M'&&v>10)||(k!=='M'&&v*uf>3000)){$('#sT').innerHTML='<tr><td>Enter a speed above zero, up to Mach 10.</td></tr>';return;}
+ const C=d=>{const A=atm(H,d);let M=k==='M'?v:k==='tas'?v*uf/A.a:k==='eas'?v*uf/Math.sqrt(A.sigma)/A.a:Mof(qcp(v*uf/a0)*P0/A.P);const V=M*A.a;return{M,tas:V,eas:V*Math.sqrt(A.sigma),cas:a0*Mof(qcp(M)*A.P/P0),q:.7*A.P*M*M,Re:V*Lc/A.nu,Tt:A.T*(1+.2*M*M)-273.15,Pt:A.P*Math.pow(1+.2*M*M,3.5)};};
+ const ds=S.dt?[0,S.dt]:[0],c=ds.map(C),sp=x=>fx(x/uf,1);
+ $('#sT').innerHTML=`<tr><th></th>${ds.map((d,i)=>`<th class="${i?'d':'s'}">${dn(d)}</th>`).join('')}</tr>`+[['Mach number','',r=>fx(r.M,4)],['True airspeed',un1,r=>sp(r.tas)],['Calibrated airspeed',un1,r=>sp(r.cas)],['Equivalent airspeed',un1,r=>sp(r.eas)],['Dynamic pressure',US()?'lbf/ft²':'kPa',r=>US()?fx(r.q/47.880259,1):fx(r.q/1000,3)],['Total temperature',un('t'),r=>fv('t',r.Tt)],['Total pressure',un('P'),r=>fv('P',r.Pt)],['Reynolds number',Lc>0?'for '+Lc+' m':'',r=>Lc>0?sig(r.Re,4):'–']].map(r=>`<tr><td>${r[0]}<small>${r[1]}</small></td>${c.map((x,i)=>`<td class="${i?'d':'s'}">${r[2](x)}</td>`).join('')}</tr>`).join('');};
+V.theory=()=>{$('#hL').innerHTML='<tr><th>Layer</th><th>Base H<sub>b</sub><small>m</small></th><th>Base<small>ft</small></th><th>Lapse rate L<small>K/km</small></th><th>Base T<sub>b</sub><small>K</small></th><th>Base P<sub>b</sub><small>Pa</small></th><th>Base ρ<sub>b</sub><small>kg/m³, ISA</small></th></tr>'+[...LAY,[null,LAY[6][1]+LAY[6][0]*(HMAX-71000),HMAX,'Top of model',std(HMAX)[1]]].map(l=>`<tr><td>${l[3]}</td><td>${fx(l[2],0)}</td><td>${fx(l[2]/FT,0)}</td><td>${l[0]===null?'–':fx(l[0]*1000,1)}</td><td>${fx(l[1],2)}</td><td>${sig(l[4],6)}</td><td>${sig(l[4]/R/l[1])}</td></tr>`).join('');
+ $('#hC').innerHTML=[['Sea-level temperature, T₀','288.15 K (15 °C)'],['Sea-level pressure, P₀','101,325 Pa'],['Sea-level density, ρ₀','1.225 kg/m³'],['Standard gravity, g₀','9.80665 m/s²'],['Gas constant of air, R','287.0529 J/(kg·K)'],['Ratio of specific heats, γ','1.4'],['Sutherland coefficient, β','1.458×10⁻⁶ kg/(m·s·K½)'],['Sutherland temperature, S','110.4 K'],['Effective Earth radius, r','6,356,766 m']].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+ $('#hI').innerHTML='<tr><th>Property</th><th style="text-align:left">Along altitude</th><th style="text-align:left">Between days</th></tr>'+[['Temperature','Straight line. Exact within a layer.','Straight line. Exact.'],['Pressure, δ','Logarithmic. Exact where temperature is constant.','No interpolation. It is the same on every day.'],['Density, σ','Logarithmic.','Straight line is close. For the exact value, interpolate T and use ρ = P/(RT).'],['Speed of sound, viscosity μ, conductivity','Straight line.','Straight line is close.'],['Kinematic viscosity ν','Logarithmic.','Straight line is close.']].map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');};
+/* ---------- controls ---------- */
+const TABS=[['calc','At altitude'],['table','Table'],['days2','Compare'],['interp','Interpolate'],['find','Find altitude'],['speed','Airspeed'],['theory','Theory']];
+$('#nav').innerHTML=TABS.map(t=>`<button role="tab" data-t="${t[0]}">${t[1]}</button>`).join('');
+const DAYS=[-30,-20,-15,0,10,15,20,30];$('#days').innerHTML=DAYS.map(d=>`<button class="chip${d?'':' i'}" data-d="${d}">${dn(d)}</button>`).join('');
+const link=()=>`#${S.tab}&alt=${S.alt}&u=${S.u}&at=${S.at}&dt=${S.dt}&sys=${S.sys}`;
+function oat(){$('#oat').value=+(std(curH())[0]-273.15+S.dt).toFixed(2);}
+function go(){$$('#days .chip').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.d===S.dt));$$('#nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===S.tab));$$('main>section').forEach(s=>s.classList.toggle('on',s.id===S.tab));V[S.tab]();try{history.replaceState(null,'',link());localStorage.setItem('stdatm',JSON.stringify(S));}catch(e){}}
+$('#nav').onclick=e=>{const b=e.target.closest('button');if(b){S.tab=b.dataset.t;go();}};
+$('#days').onclick=e=>{const b=e.target.closest('button');if(b){S.dt=+b.dataset.d;$('#dt').value=S.dt;oat();go();}};
+$('#alt').oninput=()=>{const v=num('#alt');if(isFinite(v)){S.alt=v;oat();go();}};
+$('#dt').oninput=()=>{const v=num('#dt');if(isFinite(v)&&Math.abs(v)<=100){S.dt=v;oat();go();}};
+$('#oat').oninput=()=>{const v=num('#oat');if(isFinite(v)&&v>-180&&v<150){S.dt=+(v+273.15-std(curH())[0]).toFixed(4);$('#dt').value=+S.dt.toFixed(2);go();}};
+const rng=()=>{const f=au()==='ft';[$('#t0').value,$('#t1').value,$('#t2').value]=f?[0,50000,1000]:S.u==='km'?[0,20,.5]:[0,20000,500];$('#tL').value=f?'0\n5000\n18000\n36089\n5000, 30\n5000, -20':S.u==='km'?'0\n1.5\n5.5\n11\n1.5, 30\n1.5, -20':'0\n1500\n5500\n11000\n1500, 30\n1500, -20';};
+$('#au').onchange=()=>{const H=toH(S.alt),o=au();S.u=$('#au').value;S.alt=+ofH(H).toFixed(S.u==='km'?4:S.u==='FL'?1:0);$('#alt').value=S.alt;if(au()!==o)rng();go();};
+$('#at').onchange=()=>{S.at=$('#at').value;oat();go();};$('#sys').onchange=()=>{S.sys=$('#sys').value;go();};
+$('#slide').oninput=()=>setH(+$('#slide').value);
+$('#tCk').insertAdjacentHTML('beforeend',TK.map(k=>`<label><input type="checkbox" id="k_${k}"${['t','P','rho','sigma','a','nu','da'].includes(k)?' checked':''}>${PR[k][0]}</label>`).join(''));
+$('#dP').innerHTML=['rho','sigma','t','T','a','P','delta','mu','nu','k','da','ht'].map(k=>`<option value="${k}">${PR[k][0]}</option>`).join('');
+$('#iP').innerHTML=IK.map(k=>`<option value="${k}"${k==='rho'?' selected':''}>${PR[k][0]}</option>`).join('');
+$('#dSet').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=+b.dataset.d;if(S.set.includes(d)){if(S.set.length>1)S.set=S.set.filter(x=>x!==d);}else S.set=[...S.set,d].sort((a,b)=>a-b);go();};
+$('#dA').onclick=()=>{const v=num('#dN');if(isFinite(v)&&Math.abs(v)<=100&&!S.set.includes(v)){S.set=[...S.set,v].sort((a,b)=>a-b);$('#dN').value='';go();}};
+['#cR','#dP','#dV','#dR','#iS','#iD','#iP','#tM','#fU','#sK','#sU'].forEach(s=>$(s).addEventListener('change',()=>{if(s==='#sK'){$('#sV').value=$('#sK').value==='M'?.8:250;}go();}));
+$('#fK').onchange=()=>{fUnits();go();};['#t0','#t1','#t2','#tL','#fV','#gE','#gQ','#gT','#sV','#sL'].forEach(s=>$(s).addEventListener('input',go));$('#tCk').addEventListener('change',go);$$('#oT input,#ox,#od').forEach(i=>i.addEventListener('input',own));
+const csvq=c=>/[",]/.test(c)?`"${c}"`:c;
+function save(name,head,rows,first){const b=new Blob(['\ufeff'+[first,head.map(String).map(csvq).join(','),...rows.map(r=>r.map(x=>typeof x==='number'&&!isFinite(x)?'':x).join(','))].join('\r\n')],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);}
+$('#tC').onclick=()=>save('standard-atmosphere-'+dn(S.dt).replace('−','-')+'.csv',tHead,tRows,`Standard atmosphere ${dn(S.dt).replace('−','-')} ${S.at==='Z'?'geometric':'geopotential'} altitude`);
+$('#dC').onclick=()=>{const k=$('#dP').value,p=$('#dV').value==='p';save('atmosphere-compare-days.csv',['Altitude ('+(au()==='ft'?'ft':'m')+')',...S.set.map(d=>dn(d).replace('−','-'))],dRows,PR[k][0]+(p?' (% from ISA)':un(k)?' ('+un(k)+')':''));};
+async function copy(t,b){const o=b.textContent;try{await navigator.clipboard.writeText(t);b.textContent='Copied';}catch(e){b.textContent='Copy blocked';}setTimeout(()=>b.textContent=o,1500);}
+$('#tP').onclick=()=>copy([tHead,...tRows].map(r=>r.join('\t')).join('\n'),$('#tP'));$('#bLink').onclick=()=>copy(location.href.split('#')[0]+link(),$('#bLink'));$('#tPr').onclick=()=>print();
+$('#themeBtn').onclick=()=>{if(window.SiteTheme)SiteTheme.toggle();else{const r=document.documentElement;r.setAttribute('data-theme',r.getAttribute('data-theme')==='dark'?'light':'dark');}};
+const fs=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{});}catch(e){}};$('#bFs').onclick=fs;
+document.addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea')||e.ctrlKey||e.metaKey||e.altKey)return;if(e.key.toLowerCase()==='f')fs();});
+let rw=innerWidth;addEventListener('resize',()=>{if(innerWidth!==rw){rw=innerWidth;go();}});
+function load(o){if(U[o.u])S.u=o.u;if(o.at==='H'||o.at==='Z')S.at=o.at;if(o.sys==='SI'||o.sys==='US')S.sys=o.sys;if(o.alt!=null&&isFinite(+o.alt))S.alt=+o.alt;if(o.dt!=null&&isFinite(+o.dt)&&Math.abs(o.dt)<=300)S.dt=+o.dt;if(V[o.tab])S.tab=o.tab;if(Array.isArray(o.set)&&o.set.length&&o.set.every(Number.isFinite))S.set=o.set;}
+try{load(JSON.parse(localStorage.getItem('stdatm'))||{});}catch(e){}
+S.tab='calc';if(location.hash.length>1){const p=location.hash.slice(1).split('&'),o={tab:p[0]};p.slice(1).forEach(x=>{const i=x.indexOf('=');o[x.slice(0,i)]=x.slice(i+1);});load(o);}
+$('#alt').value=S.alt;$('#au').value=S.u;$('#at').value=S.at;$('#sys').value=S.sys;$('#dt').value=+S.dt.toFixed(2);$('#tDe').open=innerWidth>1000;rng();fUnits();oat();go();
+window.STDATM={atm,HofP,HofRho,HofZ,ZofH,LAY,Mof,qcp};
+</script>
+</body>
+</html>

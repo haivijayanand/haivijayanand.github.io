@@ -2,10 +2,11 @@
 """
 TOOL:    solidworks/_src/build.py — builds the 42 day pages (Part I days 1–28, Part II days 29–42) and the hub of the SolidWorks Course from _src/week1-6.html
 FAMILY:  solidworks
-VERSION: 1.3.0
-DATE:    2026-11-21
+VERSION: 1.4.0
+DATE:    2026-12-31
 CHAT:    28-day SolidWorks course with interactive HTML on GitHub Pages
-CHANGES: 1.3.0 - every page loads assets/js/site-theme.js (site-wide light / dark)
+CHANGES: 1.4.0 - hub shows the Advanced Workshop (solidworks/advanced/) after Part II
+         1.3.0 - every page loads assets/js/site-theme.js (site-wide light / dark)
          1.2.0 - every page loads assets/js/site-progress.js (sign-in, reading progress, activity log)
          1.1.0 - Part II (Days 29–42, weeks 5–6) added; hub shows Part I and Part II
          1.0.0 - syllabus of 28 days in 4 weeks; wraps day sources with header block, toolbar, hero, contents,
@@ -13,9 +14,9 @@ CHANGES: 1.3.0 - every page loads assets/js/site-theme.js (site-wide light / dar
 STATUS:  working
 """
 import json, re, os, html
-__version__ = "1.3.0"
+__version__ = "1.4.0"
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.dirname(HERE)
-DATE = "2026-11-16"
+DATE = "2026-12-31"
 CHAT = "28-day SolidWorks course with interactive HTML on GitHub Pages"
 WEEKS = {
     1: ("Week 1 · Sketching and basic part modelling", "Interface, sketches, relations, extrude, revolve, fillets and shells, patterns"),
@@ -181,7 +182,7 @@ def hub():
 <body>
 {TOOLBAR.format(extra='')}
 <header class="hero">
-  <div class="series">Free · interactive · Part I 28 days + Part II 14 days</div>
+  <div class="series">Free · interactive · Part I 28 days + Part II 14 days + Advanced Workshop</div>
   <h1>SolidWorks Course</h1>
   <p>From your first sketch to drawings, assemblies, sheet metal, weldments, surfaces and simulation. Every day has a clear goal, step-by-step work to do in SolidWorks, an interactive lab — most of them in 3D — pro tips, a practice part and a quiz. Day 28 ends with a capstone project, a final assessment and a certificate. Part II adds 14 days on automation and documentation, including using an AI assistant safely for macros, change notices, reports, test reports and RFQs.</p>
   <div class="meta"><span>42 days · ≈ 2–3 h each</span><span>42 interactive labs</span><span>200 quiz questions + two final exams</span><span>works offline once loaded</span></div>
@@ -195,6 +196,8 @@ def hub():
 <div class="box"><b class="t">Units and standards</b>Millimetres (MMGS), ISO standards and first-angle projection as used in India — third angle is covered too. Menu paths follow recent SolidWorks releases; older ones may differ slightly.</div>
 </div>
 {weeks}
+<div class="part"><h2>Advanced Workshop · 25 lessons in 3D</h2><p>For after Part I. Each part builds itself step by step beside its feature tree: sweeps and lofts, surfaces, sheet metal, weldments, moulds, top-down design, repairing errors and CSWP practice.</p></div>
+<div class="week"><div class="dgrid"><a class="dcard" href="advanced/"><div class="no">25 lessons</div><b>SolidWorks Advanced Workshop</b><span>🧪 Live 3D builds, check values, repair bench and mass challenge</span></a></div></div>
 <p style="margin-top:30px" class="hint">Your progress, ticks and quiz scores are stored only in this browser. <button class="btn" onclick="SW.resetProgress()">Reset my progress</button></p>
 </div>
 {FOOT}

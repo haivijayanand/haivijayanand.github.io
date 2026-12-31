@@ -1,0 +1,293 @@
+<day n="8">
+<summary>Draw it once, then reuse it. Move, copy, rotate and mirror all work the same way: select, give a base point, say where it goes.</summary>
+<goals><li>Choose a useful base point</li><li>Copy one hole to many places</li><li>Rotate by angle and by reference</li><li>Draw half of a symmetrical part and mirror it</li></goals>
+<content>
+<section><h2>The base point idea</h2>
+<p>The <b>base point</b> is the handle you hold the objects by. Pick a point that matters: the centre of a hole, a corner that must land on another corner. With object snaps on both ends, the move is exact and you never need to know the distance.</p>
+<table><tr><th>Command</th><th>After selecting</th><th>Useful extras</th></tr>
+<tr><td><code>M</code> MOVE</td><td>Base point, second point</td><td>Type <code>25,0</code> as the base and press Enter twice to move by that amount</td></tr>
+<tr><td><code>CO</code> COPY</td><td>Base point, then as many places as you like</td><td><b>A</b> (Array) makes evenly spaced copies in a line</td></tr>
+<tr><td><code>RO</code> ROTATE</td><td>Base point, angle</td><td><b>C</b> keeps the original. <b>R</b> (Reference) turns one direction into another</td></tr>
+<tr><td><code>MI</code> MIRROR</td><td>Two points on the mirror line</td><td>Keep or erase the source. The default is to keep it</td></tr></table>
+<div class="def"><b>Rotate by reference.</b> A plate is lying at some unknown angle and must be level. Rotate, pick a corner as the base, type <code>R</code>, click the two ends of the sloping edge, then type <code>0</code>. No measuring.</div>
+<p>Mirrored text stays readable while <code>MIRRTEXT</code> is 0, which is the default.</p>
+</section>
+<section><h2>Do it in AutoCAD</h2>
+<ol class="steps">
+<li>Draw an 80 × 50 rectangle with a Ø10 hole 12 in from the corner.</li>
+<li>Type <code>CO</code>, pick the hole, press Enter. Base point: its centre. Then <code>@56,0</code>, <code>@0,26</code>, <code>@56,26</code>, Enter.</li>
+<li>Type <code>RO</code>, <code>ALL</code>, Enter, corner of the plate, <code>30</code>.</li>
+<li>Now level it again without typing −30: <code>RO</code>, select all, corner, <code>R</code>, click both ends of the lower edge, <code>0</code>.</li>
+<li>Draw half of the hanger from the lab. Mirror it about its centre line.</li>
+<li>Click a line, then click one of its blue grips and move it. Grips stretch, and Space cycles through move, rotate, scale and mirror.</li>
+</ol></section>
+<section><h2>Lab: reuse the geometry</h2><dwgs>hanger,tilted-plate</dwgs><board>d08a,d08b</board></section>
+<section><h2>Tips and common mistakes</h2>
+<ul>
+<li>In COPY every displacement is measured from the base point, not from the last copy.</li>
+<li>Pick the two mirror points with snaps. A mirror line that is half a degree off gives a part that is one degree off.</li>
+<li>Do not mirror a part that has a left-hand or right-hand thread note without reading the note again.</li>
+<li>For small moves, select the object and use <kbd>Ctrl</kbd> + arrow keys to nudge it.</li>
+</ul></section>
+<section><h2>Practice sheet</h2><p>The outside is one quarter repeated. Draw as little as you can and mirror the rest.</p><dwgs>cross-slot</dwgs></section>
+</content>
+<quiz>[
+{"q":"What is the best base point for moving a hole onto a centre line crossing?","o":["Any point on the screen","The centre of the hole","A quadrant","The origin"],"a":1,"e":"Hold it by the point that must land exactly."},
+{"q":"A plate lies at an unknown angle. How do you level it?","o":["Guess and undo","ROTATE with Reference, then 0","MIRROR","STRETCH"],"a":1,"e":"Reference reads the present angle from two clicks."},
+{"q":"COPY places three copies with @20,0, @40,0 and @60,0. How far apart are they?","o":["20 each","20, 40 and 60 from one another","60 each","They overlap"],"a":0,"e":"All are measured from the same base point."},
+{"q":"MIRROR asks 'Erase source objects?' and you want both halves. Answer…","o":["Yes","No","Undo","Copy"],"a":1,"e":"No keeps the original. It is the default."},
+{"q":"MIRRTEXT is 0. After mirroring, text is…","o":["Erased","Backwards","Readable","Exploded"],"a":2,"e":"Only MIRRTEXT 1 turns text backwards."}
+]</quiz>
+</day>
+<day n="9">
+<summary>Draw long and cut to length. TRIM and EXTEND turn crossing lines and circles into finished outlines.</summary>
+<goals><li>Trim and extend in Quick mode</li><li>Switch from one to the other with Shift</li><li>Break an object at a point</li><li>Join pieces into one polyline</li></goals>
+<content>
+<section><h2>Every object is a knife</h2>
+<p>In recent versions TRIM opens in <b>Quick mode</b>. All objects act as cutting edges, and you click only the parts to remove. In older versions, or in Standard mode, AutoCAD first asks for the cutting edges: press Enter there to accept all of them, then trim as usual.</p>
+<table><tr><th>Command</th><th>What it does</th><th>Note</th></tr>
+<tr><td><code>TR</code> TRIM</td><td>Removes the piece you click, up to the nearest crossing on each side</td><td>Hold <kbd>Shift</kbd> to extend instead. Drag across several to trim them together</td></tr>
+<tr><td><code>EX</code> EXTEND</td><td>Lengthens the end nearest your click to the next object</td><td>Hold <kbd>Shift</kbd> to trim instead</td></tr>
+<tr><td><code>BR</code> BREAK</td><td>Removes the part between two points</td><td>Your selecting click is the first point unless you type <code>F</code></td></tr>
+<tr><td><code>BREAKATPOINT</code></td><td>Splits without a gap</td><td>Useful to change half a line to a hidden line</td></tr>
+<tr><td><code>J</code> JOIN</td><td>Turns touching lines and arcs into one polyline</td><td>The ends must really touch</td></tr></table>
+<div class="note">In Quick mode, an object that crosses nothing is deleted when you click it. That is helpful for leftovers and surprising the first time. <code>U</code> inside the command brings the last piece back. <code>TRIMEXTENDMODE</code> 0 restores the old way.</div>
+</section>
+<section><h2>Do it in AutoCAD</h2>
+<ol class="steps">
+<li>Draw circles of radius 40 and 25 on the same centre, and the keyway lines from the drawing below.</li>
+<li>Type <code>TR</code>. Click the top of the bore between the keyway sides, then each side inside the bore. Press Enter.</li>
+<li>Draw two circles 60 apart and two long lines tangent to them. Trim to a slot.</li>
+<li>Draw a line that stops short of another. Type <code>EX</code> and click near its end.</li>
+<li>In the same command, hold <kbd>Shift</kbd> and click the part past the boundary.</li>
+<li>Type <code>J</code>, select the whole slot, and press Enter. Click it: it is now one object.</li>
+</ol></section>
+<section><h2>Lab: finish the outlines</h2><dwgs>keyway-hub,slot</dwgs><board>d09a,d09b</board></section>
+<section><h2>Tips and common mistakes</h2>
+<ul>
+<li>Click the part you want to <b>lose</b>, not the part you want to keep.</li>
+<li>To shorten a line to a given length use <code>LENGTHEN</code> (<code>LEN</code>) with <b>T</b> for total, rather than trimming by eye.</li>
+<li>If a line will not extend, there is nothing in its path. Turn on the Edge option in Standard mode to extend to where the edge would be.</li>
+<li>JOIN refuses? Zoom in on the corners. FILLET with radius 0 (Day 10) closes small gaps.</li>
+</ul></section>
+<section><h2>Practice</h2><ol><li>Draw the cross-slotted cover from Day 8 again, this time from four slots and TRIM. Which way was faster?</li><li>Draw a 5 × 5 grid of lines at 10 spacing and trim it to spell your initials.</li><li>Open the keyway hub DXF and change the keyway from 14 × 53.8 to 12 × 43.3 for a Ø40 bore.</li></ol></section>
+</content>
+<quiz>[
+{"q":"In TRIM, which part do you click?","o":["The part to keep","The part to remove","The cutting edge only","Any end"],"a":1,"e":"The piece you click goes."},
+{"q":"While trimming you need to extend one line. What is quickest?","o":["End the command and type EX","Hold Shift and click it","Type U","Switch layers"],"a":1,"e":"Shift swaps TRIM and EXTEND."},
+{"q":"In Quick mode you click a line that crosses nothing. What happens?","o":["Nothing","It is deleted","It is extended","AutoCAD asks for an edge"],"a":1,"e":"Type U inside the command if you did not mean it."},
+{"q":"You must show part of a line as hidden. Which command splits it without a gap?","o":["TRIM","BREAKATPOINT","ERASE","OFFSET"],"a":1,"e":"Then move one part to the HIDDEN layer."},
+{"q":"JOIN will not make one polyline. The likely cause is…","o":["Different colours","The ends do not touch","Too many objects","Ortho is on"],"a":1,"e":"Even a tiny gap stops it."}
+]</quiz>
+</day>
+<day n="10">
+<summary>Offset makes parallel copies at an exact distance. Fillet and chamfer finish the corners, and Fillet with radius 0 is the best corner tool there is.</summary>
+<goals><li>Build an outline from offsets</li><li>Fillet lines, arcs and whole polylines</li><li>Close or clean corners with radius 0</li><li>Chamfer by distance and by angle</li></goals>
+<content>
+<section><h2>Three commands, many uses</h2>
+<table><tr><th>Command</th><th>Settings</th><th>Good to know</th></tr>
+<tr><td><code>O</code> OFFSET</td><td>Distance, or <b>T</b> through a point. <b>L</b> puts the copy on the current layer</td><td>Circles get a new radius. Polylines offset as a whole</td></tr>
+<tr><td><code>F</code> FILLET</td><td><b>R</b> radius, <b>P</b> all corners of a polyline, <b>M</b> several in a row, <b>T</b> trim or not</td><td>Hold <kbd>Shift</kbd> on the second pick for radius 0. Two parallel lines get a half circle</td></tr>
+<tr><td><code>CHA</code> CHAMFER</td><td><b>D</b> two distances, <b>A</b> distance and angle, plus P, M and T</td><td>The first distance belongs to the first line you pick</td></tr></table>
+<div class="def"><b>What an offset does to a corner radius.</b> Offset a rounded corner inwards by 10 and R15 becomes R5. Offset outwards by 10 and it becomes R25. When the inward offset is larger than the radius, the corner turns sharp. A wall of even thickness always follows this rule.</div>
+<p>Many drafters lay out a part with offsets: one vertical and one horizontal line, offset to every size on the drawing, then TRIM and FILLET. It is quick, and every distance is exact.</p>
+</section>
+<section><h2>Do it in AutoCAD</h2>
+<ol class="steps">
+<li>Draw a 140 × 90 rectangle with R15 corners. Type <code>O</code>, <code>10</code>, click the rectangle, click inside, press Enter.</li>
+<li>Click the inner one and look at its corner radius in Properties (<kbd>Ctrl</kbd>+<kbd>1</kbd>). It is 5.</li>
+<li>Draw the 80 × 80 × 10 angle section with sharp corners.</li>
+<li>Type <code>F</code>, <code>R</code>, <code>10</code>, then pick the two inside legs near the corner.</li>
+<li>Press Enter, <code>R</code>, <code>5</code>, <code>M</code>, and do both toes in one command.</li>
+<li>Draw two lines that do not meet. Type <code>F</code>, pick the first, hold <kbd>Shift</kbd> and pick the second. A sharp corner.</li>
+<li>Draw a shaft end and chamfer it: <code>CHA</code>, <code>D</code>, <code>3</code>, <code>3</code>.</li>
+</ol></section>
+<section><h2>Lab: frame, angle and shaft end</h2><dwgs>frame,angle-section,shaft-end</dwgs><board>d10a,d10b,d10c</board></section>
+<section><h2>Tips and common mistakes</h2>
+<ul>
+<li>"Radius is too large" means the line is shorter than the fillet needs. Check the radius first, then the part.</li>
+<li>Click each line on the side you want to keep. FILLET keeps the parts you click.</li>
+<li>AutoCAD remembers the last radius and distance. Read the first line of the prompt before you click.</li>
+<li>Need half of an awkward diameter? Type <code>'CAL</code> at the distance prompt, then <code>47.5/2</code>. AutoCAD works it out and uses the answer. In AutoCAD LT use the QuickCalc palette (<code>QC</code>).</li>
+</ul></section>
+<section><h2>Practice sheet</h2><p>Start with two concentric half circles. The R6 blends are fillets.</p><dwgs>pipe-clamp</dwgs></section>
+</content>
+<quiz>[
+{"q":"An R20 rounded corner is offset 8 inwards. The new radius is…","o":["28","20","12","8"],"a":2,"e":"20 − 8."},
+{"q":"How do you make a sharp corner from two lines that do not meet?","o":["FILLET with radius 0, or Shift on the second pick","BREAK","ROTATE","OFFSET 0"],"a":0,"e":"It extends and trims both lines at once."},
+{"q":"How do you round all corners of a polyline together?","o":["FILLET, M","FILLET, P","JOIN","CHAMFER, A"],"a":1,"e":"P for Polyline."},
+{"q":"FILLET on two parallel lines gives…","o":["An error","A half circle joining them","A chamfer","Nothing"],"a":1,"e":"The radius is set from the gap. It is a fast way to draw slots."},
+{"q":"In CHAMFER with distances 2 and 5, which line loses 2?","o":["The longer one","The first one you pick","The second one you pick","Both"],"a":1,"e":"First distance, first line."}
+]</quiz>
+</day>
+<day n="11">
+<summary>Bolt circles, perforated plates and evenly spaced slots come from one object and an array.</summary>
+<goals><li>Make rectangular, polar and path arrays</li><li>Read the pitch and count correctly from a drawing</li><li>Edit an associative array later</li><li>Use the simple COPY Array for a single row</li></goals>
+<content>
+<section><h2>Three kinds of array</h2>
+<table><tr><th>Type</th><th>You give</th><th>Typical part</th></tr>
+<tr><td>Rectangular <code>ARRAYRECT</code></td><td>Columns, rows and the spacing</td><td>Perforated plate, rack holes</td></tr>
+<tr><td>Polar <code>ARRAYPOLAR</code></td><td>Centre, number of items, angle to fill</td><td>Flange holes, spokes, gear blanks</td></tr>
+<tr><td>Path <code>ARRAYPATH</code></td><td>A line, arc or polyline, and the spacing</td><td>Rivets along a curved edge, chain links</td></tr></table>
+<p>AutoCAD shows a preview and a ribbon tab where you change the numbers. By default the result is <b>associative</b>: one object that remembers how it was made. Click it to change the count or spacing. Explode it only when you must edit single items.</p>
+<div class="def"><b>Spacing is from the same point to the same point.</b> Holes 25 apart have a spacing of 25, whatever their diameter. Total length = (count − 1) × spacing. Five holes at 25 cover 100, not 125.</div>
+<p>In a polar array over 360°, the first and last items do not overlap: 6 items are 60° apart. Over any smaller angle both ends are filled: 4 items over 90° are 30° apart.</p>
+<div class="note">The practice board asks for the numbers one after another, the way the older command <code>-ARRAY</code> does. AutoCAD's ribbon asks for the same numbers in boxes.</div>
+</section>
+<section><h2>Do it in AutoCAD</h2>
+<ol class="steps">
+<li>Draw the flange: circles Ø120 and Ø50, a pitch circle Ø90 on CENTRE, and one Ø11 hole at the 3 o'clock position.</li>
+<li>Type <code>AR</code>, pick the hole, Enter, <code>PO</code>, click the centre. Set Items to 6 and Fill to 360 on the ribbon. Close Array.</li>
+<li>Click the array and change Items to 8. All holes move round.</li>
+<li>Draw the perforated plate with one hole. Type <code>AR</code>, pick the hole, <code>R</code>. Set 5 columns and 3 rows, both Between values 25.</li>
+<li>Try <code>CO</code>, pick a hole, base point at its centre, <code>A</code>, <code>5</code>, <code>@25,0</code>. Five separate circles in a row.</li>
+<li>Draw an arc and array a small circle along it with <code>PA</code>.</li>
+</ol></section>
+<section><h2>Lab: holes by the dozen</h2><dwgs>flange,perforated-plate</dwgs><board>d11a,d11b</board></section>
+<section><h2>Tips and common mistakes</h2>
+<ul>
+<li>Bolt holes on a flange usually straddle the centre lines. Draw the first hole at half the pitch angle if the standard asks for it.</li>
+<li>Rows go up and columns go right. Negative spacing goes the other way.</li>
+<li>In a polar array, slots and keyways must turn with the array: keep Rotate Items on.</li>
+<li><code>ARRAYASSOCIATIVITY</code> 0 makes plain copies by default, if you prefer that.</li>
+</ul></section>
+<section><h2>Practice sheet</h2><p>Draw one slot at 90° and array it six times.</p><dwgs>slotted-hub</dwgs></section>
+</content>
+<quiz>[
+{"q":"Seven holes at 30 mm pitch in a row. Distance from the first to the last centre?","o":["210","180","240","150"],"a":1,"e":"(7 − 1) × 30."},
+{"q":"8 items in a full circle are how far apart?","o":["40°","45°","51.4°","60°"],"a":1,"e":"360 / 8."},
+{"q":"4 items fill 90°. Angle between neighbours?","o":["22.5°","30°","45°","90°"],"a":1,"e":"Both ends are used, so 90 / 3."},
+{"q":"You need to change an associative array from 6 to 8 items. How?","o":["Undo and redraw","Click it and change Items","Explode it first","SCALE"],"a":1,"e":"The array remembers its settings."},
+{"q":"Which array follows a curved edge?","o":["Rectangular","Polar","Path","COPY"],"a":2,"e":"ARRAYPATH."}
+]</quiz>
+</day>
+<day n="12">
+<summary>Change a finished drawing without redrawing it: stretch a link, scale a traced sketch to its true size, lengthen a line, or type a new value in Properties.</summary>
+<goals><li>Stretch with a crossing window</li><li>Scale by factor and by reference</li><li>Use LENGTHEN and grips</li><li>Edit values directly in Properties and copy them with MATCHPROP</li></goals>
+<content>
+<section><h2>Which tool changes what</h2>
+<table><tr><th>Command</th><th>Changes</th><th>Keeps</th></tr>
+<tr><td><code>S</code> STRETCH</td><td>One length: ends inside the crossing move</td><td>Hole sizes and everything outside the window</td></tr>
+<tr><td><code>SC</code> SCALE</td><td>Every length by the same factor</td><td>Angles and proportions</td></tr>
+<tr><td><code>LEN</code> LENGTHEN</td><td>One line or arc: delta, percent, total or dynamic</td><td>The other end</td></tr>
+<tr><td>Properties <kbd>Ctrl</kbd>+<kbd>1</kbd></td><td>Any value you can type: radius, layer, text height</td><td>Position</td></tr>
+<tr><td><code>MA</code> MATCHPROP</td><td>Layer and appearance, copied from another object</td><td>Geometry</td></tr></table>
+<div class="def"><b>How STRETCH decides.</b> A line with one end inside the crossing stretches. An object completely inside moves. An object outside stays. A circle moves only if its centre is inside, and it never becomes an ellipse. You must select with a crossing: right to left.</div>
+<p><b>Scale by reference</b> is for sketches, scans and PDFs at an unknown size. Tell AutoCAD what a length measures now and what it should be. You can click the two ends of the known length instead of typing it.</p>
+</section>
+<section><h2>Do it in AutoCAD</h2>
+<ol class="steps">
+<li>Draw the 80 mm link with its two holes. Type <code>S</code> and make a crossing over the right half, from right to left.</li>
+<li>Press Enter, click any base point, and type <code>@40,0</code>. The link is 120 long and the end distance is still 15.</li>
+<li>Draw any rough shape. Type <code>SC</code>, select it, click a corner, <code>R</code>, click the two ends of one edge, then type <code>100</code>.</li>
+<li>Select a circle, press <kbd>Ctrl</kbd>+<kbd>1</kbd>, and change Diameter to 24.</li>
+<li>Type <code>MA</code>, click an object on the CENTRE layer, then click two others. They move to CENTRE.</li>
+<li>Click a line, then its end grip, point along it, and type <code>10</code>. It grows by 10.</li>
+</ol></section>
+<section><h2>Lab: change, do not redraw</h2><dwgs>long-link,scaled-cover</dwgs><board>d12a,d12b</board></section>
+<section><h2>Tips and common mistakes</h2>
+<ul>
+<li>Never scale a part to make it fit a sheet. The part stays full size. The viewport has the scale.</li>
+<li>Stretching the wrong way moves everything? You used a window (left to right), or everything was inside the crossing.</li>
+<li>To convert an inch drawing to millimetres, scale by <code>25.4</code>. To go back, scale by reference from 25.4 to 1.</li>
+<li>Real dimensions follow the stretch. If one does not, its text was typed over by hand. Find it and restore it (Day 17).</li>
+</ul></section>
+<section><h2>Practice</h2><ol><li>Make a family of links from one drawing: 80, 100, 120 and 160 long, stacked 50 apart. Use COPY and STRETCH only.</li><li>Take a photo of a flat part with a ruler beside it, <code>ATTACH</code> it, and scale it by reference to its true size.</li><li>Turn the Day 11 perforated plate into a 6 × 3 pattern: stretch the plate, then edit the array.</li></ol></section>
+</content>
+<quiz>[
+{"q":"STRETCH needs which kind of selection?","o":["Window","Crossing","Fence","ALL"],"a":1,"e":"A crossing decides which ends are inside."},
+{"q":"A hole lies completely inside the crossing. What happens to it?","o":["It becomes an ellipse","It moves","It stays","It is erased"],"a":1,"e":"Circles move as a whole."},
+{"q":"A traced edge measures 62 and should be 155. The quickest way is…","o":["SCALE by 2.5 or Reference 62 to 155","STRETCH","ZOOM","LENGTHEN each line"],"a":0,"e":"155 / 62 = 2.5. Reference saves the arithmetic."},
+{"q":"Your 900 mm part does not fit on A3 at full size. What do you do?","o":["Scale the part","Use a smaller viewport scale","Draw it again","Change the units"],"a":1,"e":"Model space stays 1:1."},
+{"q":"Which command copies the layer and linetype of one object to another?","o":["MATCHPROP","COPY","LIST","MIRROR"],"a":0,"e":"Alias MA."}
+]</quiz>
+</day>
+<day n="13">
+<summary>Arcs join straight edges. Polylines hold a whole outline as one object, which makes it easier to offset, measure, hatch and cut.</summary>
+<goals><li>Draw arcs by three points, by centre and by radius</li><li>Draw an outline with lines and arcs in one PLINE</li><li>Convert loose lines with PEDIT or JOIN</li><li>Know when to use a spline</li></goals>
+<content>
+<section><h2>Arcs run anticlockwise</h2>
+<p>Give an arc its start, end and radius, and AutoCAD draws from start to end <b>anticlockwise</b>. If the arc bulges the wrong way, swap the start and the end, or hold <kbd>Ctrl</kbd> while you pick the end. A negative radius gives the longer arc.</p>
+<table><tr><th>You know</th><th>Use</th></tr>
+<tr><td>Three points on the arc</td><td><code>A</code>, click three points</td></tr>
+<tr><td>Centre and both ends</td><td><code>A</code>, <code>C</code>, centre, start, end</td></tr>
+<tr><td>Both ends and the radius</td><td><code>A</code>, start, <code>E</code>, end, <code>R</code>, radius</td></tr>
+<tr><td>It is tangent to two lines</td><td>FILLET. It is nearly always quicker</td></tr></table>
+<h3>Polylines</h3>
+<div class="cols">
+<div class="box"><b class="t">PLINE</b><code>PL</code>, then switch with <code>A</code> (arc) and <code>L</code> (line). Each arc starts tangent to the segment before it. <code>C</code> or <code>CL</code> closes.</div>
+<div class="box"><b class="t">Why bother</b>One click selects it. OFFSET keeps it together. LIST gives its area and perimeter. CAM software can follow it as one path.</div>
+<div class="box"><b class="t">PEDIT</b><code>PE</code> turns a line into a polyline, then <code>J</code> joins the rest. The fuzz distance closes small gaps. <code>W</code> gives it a width.</div>
+</div>
+<p><code>SPL</code> SPLINE draws a smooth free curve: break lines and cam sketches. Do not use it for arcs that must be machined to a radius.</p>
+</section>
+<section><h2>Do it in AutoCAD</h2>
+<ol class="steps">
+<li>Type <code>PL</code>, <code>0,0</code>, <code>60,0</code>, <code>A</code>, <code>60,30</code>, <code>L</code>, <code>0,30</code>, <code>A</code>, <code>CL</code>.</li>
+<li>Type <code>LI</code> and click it. Read the area and the length.</li>
+<li>Draw the arched opening: three lines, then <code>A</code> from the right end to the left with radius 75.</li>
+<li>Swap the start and end and watch the arc turn over. Undo.</li>
+<li>Type <code>PE</code>, click one of the lines, press Enter to convert it, <code>J</code>, select all, Enter, Enter.</li>
+<li>Type <code>X</code> (EXPLODE) and click the polyline. It falls apart into lines and arcs. Undo.</li>
+</ol></section>
+<section><h2>Lab: tag and arch</h2><dwgs>tag,arch</dwgs><board>d13a,d13b</board></section>
+<section><h2>Tips and common mistakes</h2>
+<ul>
+<li>PLINE has its own <code>U</code>. One wrong corner does not mean starting again.</li>
+<li>If a polyline arc starts in a strange direction, use <code>D</code> (Direction) or <code>S</code> (Second point) inside PLINE.</li>
+<li>Give a laser or waterjet shop closed polylines with no duplicates.</li>
+<li>Exploding a wide polyline loses its width. Exploding a dimension breaks it for good.</li>
+</ul></section>
+<section><h2>Practice sheet</h2><p>The hook is one closed polyline. Start at 0,0 and go round.</p><dwgs>cable-hook</dwgs></section>
+</content>
+<quiz>[
+{"q":"An arc by start, end and radius bulges the wrong way. What do you do?","o":["Use a bigger radius","Swap start and end","Turn on Ortho","Mirror the screen"],"a":1,"e":"Arcs run anticlockwise from start to end."},
+{"q":"What does a negative radius do in Start-End-Radius?","o":["An error","Gives the longer arc","Turns the arc over","Draws a circle"],"a":1,"e":"Positive is the shorter arc."},
+{"q":"Which is a good reason to use a closed polyline?","o":["It prints darker","LIST gives its area at once","It cannot be edited","It needs no layer"],"a":1,"e":"It also offsets and selects as one object."},
+{"q":"How do you turn loose lines into one polyline?","o":["EXPLODE","PEDIT, Join","REGEN","PURGE"],"a":1,"e":"JOIN works too."},
+{"q":"A bend must be machined to R25. Which should you not use?","o":["ARC","FILLET","A spline","PLINE arc"],"a":2,"e":"A spline has no single radius."}
+]</quiz>
+</day>
+<day n="14">
+<summary>A section shows what hidden lines cannot. Learn what to cut, what never to hatch, and how to make AutoCAD find the boundary.</summary>
+<goals><li>Hatch a section with ANSI31 at a sensible scale</li><li>Control islands and associativity</li><li>Find and close gaps in a boundary</li><li>Know which parts are not sectioned</li></goals>
+<content>
+<section><h2>Section lines that say something</h2>
+<table><tr><th>Setting</th><th>Use</th></tr>
+<tr><td>Pattern</td><td><code>ANSI31</code> for general section lines. Many offices use it for every metal and give the material in the title block</td></tr>
+<tr><td>Angle</td><td>Leave at 0 for ANSI31, which is already at 45°. Use 90 for the part next to it so that they lean opposite ways</td></tr>
+<tr><td>Scale</td><td>Lines about 2 to 4 mm apart on paper. All hatching of one part must match</td></tr>
+<tr><td>Associative</td><td>On. The hatch follows when the boundary changes</td></tr>
+<tr><td>Annotative</td><td>Useful when the same section appears at two scales (Day 24)</td></tr></table>
+<div class="def"><b>Do not section</b> shafts, bolts, nuts, washers, keys, pins, rivets, balls and rollers cut along their length, or thin ribs and webs cut flat. Hatching them hides the shape. This is a drawing convention in ISO 128 and IS practice, not a setting in AutoCAD.</div>
+<p>Very thin parts, such as gaskets and sheet, are filled solid. In AutoCAD 2025 HATCH can also draw its own area, without a boundary: useful for a strip of ground or concrete.</p>
+</section>
+<section><h2>Do it in AutoCAD</h2>
+<ol class="steps">
+<li>Open the flanged bush from Day 7 and copy it. Change the bore lines from HIDDEN to OUTLINE.</li>
+<li>Make HATCH the current layer. Type <code>H</code>.</li>
+<li>On the ribbon choose ANSI31. Move the cursor into the upper cut area: AutoCAD previews it. Click, then click the lower area.</li>
+<li>Change the scale until the spacing looks right. Press Enter.</li>
+<li>Click the hatch, then change its angle to 90 and back.</li>
+<li>Stretch the bush 20 longer. The hatch follows.</li>
+<li>Open a corner on purpose and try again. Read the message, find the circle that marks the gap, and close it with FILLET 0.</li>
+</ol></section>
+<section><h2>Lab: hatch settings</h2><p>Try to make each of these happen: a boundary error, a hatch that stays behind, and a hatch that leaves the inner part clear.</p><div class="widget" data-w="hatch"></div></section>
+<section><h2>Tips and common mistakes</h2>
+<ul>
+<li>Hatch appears as a solid block or not at all? The scale is far too small or far too large.</li>
+<li>Slow or failing hatch? Zoom so the whole boundary is on the screen.</li>
+<li>Do not explode a hatch. It turns into thousands of short lines.</li>
+<li>Hatch covers the outline? Select it, right-click ▸ Draw Order ▸ Send to Back, or type <code>HATCHTOBACK</code>.</li>
+<li>Dimensions should not run through hatching. If they must, give the text a background mask.</li>
+</ul></section>
+<section><h2>Practice sheet</h2><p>Full section of the flanged bush, now with four Ø6 holes in the flange.</p><dwgs>bush-section</dwgs></section>
+</content>
+<quiz>[
+{"q":"Which part is normally not hatched when cut along its length?","o":["A bush","A housing","A solid shaft","A flange"],"a":2,"e":"Shafts, bolts, keys and pins are left clear."},
+{"q":"ANSI31 with angle 0 gives lines at…","o":["0°","45°","90°","30°"],"a":1,"e":"The pattern is drawn at 45°. The angle setting is added to that."},
+{"q":"'Boundary Definition Error' usually means…","o":["The wrong layer","A gap in the outline","The scale is too large","A locked viewport"],"a":1,"e":"Close the gap or set a gap tolerance."},
+{"q":"Two parts touch in a section. How do you tell them apart?","o":["Different colours","Hatch lines leaning opposite ways or with other spacing","A thicker outline","Leave one blank"],"a":1,"e":"Colour is lost on a black plot."},
+{"q":"Which setting makes a hatch follow its boundary?","o":["Annotative","Associative","Gap tolerance","Island detection"],"a":1,"e":"Associative links it to the boundary objects."}
+]</quiz>
+</day>

@@ -1,0 +1,105 @@
+@sub How the FFT works, why it can miss an early bearing defect, and how the envelope spectrum finds it
+@outline How the FFT works | Getting a spectrum you can trust | Why an early bearing fault stays hidden | Envelope analysis, step by step | One signal, both methods | Settings, patterns and pitfalls
+@tnotes This talk is about two ways of looking at the same vibration signal. The FFT tells us how much vibration there is at each frequency. The envelope spectrum tells us how often bursts of vibration repeat. We will build both from first principles, apply them to one simulated bearing signal, and see why an early defect can hide in the first and stand out in the second.
+
+2: Two spectra, two questions
+L: Ordinary spectrum (FFT)
+- How much vibration is there at each frequency?
+- Suits steady sources: unbalance, misalignment, gear mesh
+R: Envelope spectrum
+- How often do high-frequency bursts repeat?
+- Suits repeated impacts: bearing defects
+- Same FFT, applied to the outline of the filtered signal
+N: An accelerometer mixes everything into one waveform. The ordinary spectrum separates the sources by frequency, which suits steady ones such as unbalance. A bearing defect behaves differently. Each rolling element hits the spall and makes the structure ring. The information is in the spacing of those bursts. The envelope spectrum is not a new transform. It is the same FFT applied to the outline of the signal.
+
+E: The DFT matches the signal against sine waves | eq1
+W: x[n] = the N samples; k = number of whole cycles in the record. Multiply by a reference wave and add up. A wave that is present adds up; one that is absent cancels.
+N: The discrete Fourier transform is a matching test. We multiply the record by a reference wave that completes exactly k cycles, and add up the products. If that wave is present in the signal, the products reinforce and the sum grows. If it is absent, they cancel. The complex form tests a sine and a cosine together, so we get both size and phase.
+
+E: The FFT splits the work in half, again and again | eq2
+W: E[k] and O[k] are the half-length transforms of the even and odd samples. One multiplication serves two outputs. This pair is called a butterfly.
+N: The fast algorithm, published by Cooley and Tukey in 1965, splits the samples into even and odd halves. Each half is transformed separately and the results are combined in pairs, called butterflies. One multiplication now serves two outputs. Repeat the split until each piece holds a single sample, and the job is done. The answer is exactly the same as the slow method.
+
+T: What the split saves | tab1 | size=20
+N: Here is the saving. For eight samples it hardly matters. For one thousand and twenty-four samples the FFT needs about two hundred times fewer multiplications. For sixty-five thousand samples it is more than eight thousand times fewer. That is why a spectrum can appear live on an analyser.
+
+F: Eight samples by hand, and why we use a window | fig1
+- Bins 1 and 2 read 8 and 4, so the amplitudes are 2 and 1
+- Bins 6 and 7 are mirror images
+- A tone between bins leaks; a Hann window contains it
+N: On the left are eight samples of two added waves. In the middle is their transform. Bins one and two read eight and four, which scale back to amplitudes of two and one, exactly what we put in. On the right is a practical problem. A tone that falls between two bins leaks into the others. Ten bins away, a Hann window brings that leakage down from minus twenty-nine to minus sixty-nine decibels.
+
+B: Four choices behind every spectrum
+- **Sampling rate:** sets the highest frequency; use at least 2.56 × the band of interest
+- **Record length:** sets the resolution, Δf = 1/T
+- **Window:** controls leakage, at the cost of a wider peak
+- **Scaling:** peak or RMS, and a tone between bins reads up to 15 % low with a Hann window
+N: Four choices decide whether a spectrum can be trusted. The sampling rate sets the highest frequency, and anything above half of it folds back as a false line. The record length sets the resolution, so a one second record gives one hertz bins. The window controls leakage. And scaling decides whether you are reading peak or RMS. The first two cannot be corrected after the recording.
+
+E: A repeating burst has no line at its own rate | eq5,eq6
+W: f_c = ringing (carrier) frequency; f_d = fault repetition rate; m = modulation depth. Lines appear at f_c and f_c ± f_d, but not at f_d.
+N: This is the heart of the matter. Model a burst as a high-frequency carrier whose height rises and falls at the fault frequency. Expand the product, and the lines appear at the carrier and on either side of it. There is no line at the fault frequency itself. The eye sees a pattern repeating, but no sine wave of that frequency is present. The FFT is not failing. It is answering a different question.
+
+F: The raw signal hides the fault | fig2
+- RMS changes by only 0.3 %
+- BPFO line: 0.004 g beside a 1.0 g shaft line
+- A low hump near 4200 Hz is the only hint
+N: This is a simulated signal with an outer race defect, so we know the right answer. The waveform looks like shaft and gear vibration. The overall level has changed by only zero point three per cent. In the low-frequency spectrum the ball pass frequency of the outer race, B P F O, is forty-eight decibels below the shaft line, and we cannot see it. The only hint is a low hump near four thousand two hundred hertz.
+
+B: Envelope analysis in five steps
+- **1. Record** the raw waveform, fast enough to capture the ringing
+- **2. Band-pass filter** around a resonance
+- **3. Extract the envelope,** usually with the Hilbert transform
+- **4. Low-pass filter** and reduce the data rate
+- **5. Remove the mean** and take the FFT
+N: Envelope analysis throws away the carrier and keeps its outline. Record the raw waveform. Filter around a resonance, which removes the strong shaft and gear components. Extract the outline. Smooth it and reduce the data rate if you wish. Then remove the mean and take an ordinary FFT. The second step does most of the work.
+
+E: The Hilbert transform traces the outline | eq7
+W: x_b(t) = band-passed signal; H[x_b] = the same signal shifted by 90°. Same idea as sin² + cos² = 1: the fast oscillation disappears and the height remains.
+N: How do we get the outline? The Hilbert transform gives a copy of the signal shifted by ninety degrees. Square both, add them and take the root. It is the same idea as sine squared plus cosine squared equals one. Wherever the carrier is in its cycle, the two together give its full height, so the fast oscillation disappears.
+
+F: Seven bursts in 60 ms: the envelope sees them | fig3
+N: The upper plot is sixty milliseconds of the raw signal. The bursts are in there, but you cannot pick them out. The lower plot is the same section after filtering from three thousand to five thousand four hundred hertz. Now there is one burst every nine point three milliseconds. The thick orange line is the envelope. One divided by nine point three milliseconds is one hundred and seven hertz.
+
+T: Where does 107 Hz come from? | tab2 | size=20 | note=Filtering only selects these lines. Squaring or taking the envelope multiplies them together, and cos a × cos b contains the difference: 4280 − 4173 = 107 Hz.
+N: People often ask how a band from three thousand to five thousand four hundred hertz can give one hundred and seven. The answer is the spacing. Regular impacts produce lines at multiples of one hundred and seven. The envelope step is nonlinear, so it multiplies neighbouring lines together and brings out their difference. Every neighbouring pair gives the same difference, so they build one strong line. An AM radio recovers sound in the same way.
+
+F: The envelope spectrum names the defect | fig4
+- Healthy: nothing
+- Outer race: BPFO 107 Hz and harmonics
+- Inner race: BPFI 163 Hz with ±30 Hz sidebands
+N: These are the envelope spectra for three conditions on the same scale. The healthy bearing shows nothing. The outer race fault shows one hundred and seven hertz and its harmonics, and the line stands thirty-five point five decibels above its local floor, against sixteen in the raw spectrum. The inner race fault shows one hundred and sixty-three hertz, with sidebands at shaft speed, because the defect turns in and out of the load zone.
+
+K: The wrong band hides a real fault | 36 dB → 7 dB | fig5
+- Line height with the band at 4000 Hz, then at 7000 Hz
+- At 7000 Hz and above, faulty looks the same as healthy
+- A clean envelope from an unsuitable band proves nothing
+N: This is the most important practical lesson. The same faulty signal was analysed with the band in different places. At four thousand hertz, on the resonance, the line stands thirty-six decibels above the floor. At seven thousand hertz it is down to seven, which is no more than a healthy bearing gives by chance. So a clean envelope spectrum from an unsuitable band tells you nothing about the bearing.
+
+2: Reading it in practice
+L: Patterns to look for
+- Outer race: BPFO and harmonics
+- Inner race: BPFI with shaft-speed sidebands
+- Rolling element: BSF, often 2 × BSF, with cage sidebands
+- Cage: FTF, the slowest
+R: Pitfalls
+- Gears, rubs and loose parts also repeat
+- Changing speed smears the lines
+- Line height is not defect size
+- At very high speed the bursts merge
+N: When you read a real envelope spectrum, look for the pattern and not just one line. Outer race gives its own frequency and harmonics. Inner race adds shaft-speed sidebands. And be careful. Gears, rubs and loose parts also produce repeating impacts. Changing speed smears the lines. The height of a line does not tell you the size of the defect. And this demonstration is idealised, so expect smaller margins on a real machine.
+
+C: Conclusions
+- The FFT is an exact, fast way to match a signal against sine waves
+- A repeating burst need not show its rate in the ordinary spectrum
+- The envelope brings that rate out: BPFO rose from 16 to 35.5 dB above the floor
+- The demodulation band decides the result
+FW: Working habits
+- Confirm shaft speed first
+- Compare several bands before calling a bearing healthy
+- Require harmonics and the expected sidebands
+- Trend at the same speed, load and band
+N: To conclude. The FFT matches a signal against sine waves, quickly and exactly. A repeating burst need not show its own rate in that spectrum. The envelope brings the rate out as a clear line, provided the band sits on the resonance. So use the two together: the ordinary spectrum for shaft and gear faults, and the envelope for repeating impacts. The Python script behind every figure is free to download with the paper.
+
+REF: 1,2,3,4,5,6,7
+N: These are the sources. The full paper and the Python code are online.

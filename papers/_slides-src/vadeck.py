@@ -2,10 +2,11 @@
 """
 TOOL:    vadeck.py
 FAMILY:  papers-presentations
-VERSION: 1.4.0
-DATE:    2026-12-23
+VERSION: 1.5.0
+DATE:    2027-01-01
 CHAT:    Evolution of today's AI - from levers to learning machines (article)
-CHANGES: 1.4.0 - key_result can carry a native bar chart (chart_ph)
+CHANGES: 1.5.0 - f_c style symbols in slide text become real subscripts
+         1.4.0 - key_result can carry a native bar chart (chart_ph)
          1.3.0 - per-equation scaling inside a group; eq_group_ok and best_table_size helpers
          1.2.0 - wide figures go across the top with the bullets below (smart_fig)
          1.1.0 - equations drawn in dark ink on a transparent ground inside the equation panel; 'where' text >= 14 pt
@@ -13,7 +14,7 @@ CHANGES: 1.4.0 - key_result can carry a native bar chart (chart_ph)
                  text+figure, full figure, equations, native tables (auto-split), key result, conclusions,
                  references, code, thank you; font sizes chosen to fit (body >= 14 pt)
 """
-__version__ = "1.3.0"
+__version__ = "1.5.0"
 import io, math, re
 from pathlib import Path
 from PIL import Image, ImageChops
@@ -396,7 +397,30 @@ class Deck:
         self.title(s, title); self.text(s, 1, line, size=20); self.text(s, 10, contact, size=14)
         return s
 
+    def subscripts(self):
+        """f_c, x_b ... typed in slide text become real subscripts (notes are left alone)."""
+        import copy
+        pat = re.compile(r'(?<![A-Za-z0-9])([A-Za-z])_([A-Za-z])(?![A-Za-z0-9_])')
+        for sl in self.prs.slides:
+            for sh in sl.shapes:
+                if not sh.has_text_frame: continue
+                for para in sh.text_frame.paragraphs:
+                    for r in list(para.runs):
+                        if not pat.search(r.text): continue
+                        bits, pos = [], 0
+                        for m in pat.finditer(r.text):
+                            bits += [(r.text[pos:m.end(1)], False), (m.group(2), True)]; pos = m.end()
+                        bits.append((r.text[pos:], False))
+                        at = r._r
+                        for txt, low in bits:
+                            if not txt: continue
+                            e = copy.deepcopy(r._r); e.find('{http://schemas.openxmlformats.org/drawingml/2006/main}t').text = txt
+                            if low: e.get_or_add_rPr().set('baseline', '-25000')
+                            at.addnext(e); at = e
+                        r._r.getparent().remove(r._r)
+
     def save(self, path):
+        self.subscripts()
         Path(path).parent.mkdir(parents=True, exist_ok=True)
         self.prs.save(path)
 

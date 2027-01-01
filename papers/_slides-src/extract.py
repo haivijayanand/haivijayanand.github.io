@@ -2,17 +2,18 @@
 """
 TOOL:    extract.py
 FAMILY:  papers-presentations
-VERSION: 1.3.1
-DATE:    2026-11-28
-CHAT:    Technical papers - crisp and detailed teaching presentations
-CHANGES: 1.3.1 - figure credit text kept (was dropped), so CC/PD image credits appear on slides
+VERSION: 1.3.2
+DATE:    2027-01-01
+CHAT:    FFT and envelope analysis technical paper
+CHANGES: 1.3.2 - wide equations are snapped whole (the number was cut off)
+         1.3.1 - figure credit text kept (was dropped), so CC/PD image credits appear on slides
          1.3.0 - table captions given as a separate div.tcap are attached to their table; kural transliteration kept
          1.2.0 - inline maths and sub/superscripts kept readable in slide text (TeX to Unicode)
          1.1.0 - also reads content the parser left outside <article>; text equations ending in (n) snapped
          1.0.0 - parses papers/<slug>.html into ordered blocks (headings, paragraphs, lists, figures,
                  equations, tables, worked examples, kurals, references) and snaps equations/SVG figures to PNG
 """
-__version__ = "1.3.1"
+__version__ = "1.3.2"
 import json, re, sys, os, shutil, asyncio
 from pathlib import Path
 from bs4 import BeautifulSoup, NavigableString, Tag
@@ -199,6 +200,7 @@ html,body{background:#fff!important;color:#000!important}
 [data-snap]{background:#fff!important;color:#000!important;padding:6px 10px!important;margin:0!important;max-width:1100px!important}
 math{font-size:1.35em}
 p.eq,p.eqn{font-size:1.3em;text-align:center}
+p.eq[data-snap],p.eqn[data-snap]{width:max-content!important;max-width:none!important;overflow:visible!important}
 """
 
 async def shoot(items):

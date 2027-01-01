@@ -2,10 +2,11 @@
 """
 TOOL:    papers/_build.py
 FAMILY:  papers
-VERSION: 1.14.0
-DATE:    2026-12-29
-CHAT:    Will AI search forever for what does not exist (article)
-CHANGES: 1.14.0 - index: sort by subject / newest first / oldest first, and a "Titles only" view; choices remembered
+VERSION: 1.15.0
+DATE:    2027-01-01
+CHAT:    FFT and envelope analysis technical paper
+CHANGES: 1.15.0 - optional "files" in _papers.json (path, label, note) adds download buttons, e.g. the Python code of a paper
+         1.14.0 - index: sort by subject / newest first / oldest first, and a "Titles only" view; choices remembered
          1.13.0 - links ppt/<slug>-talk-narrated.mp4 (video) and .pptx (voice on every slide) when present
          1.12.0 - new subject heading "AI" on the index
          1.11.0 - each paper page and index card links ppt/<slug>-talk.pptx (20-slide, 15-min talk) and
@@ -46,7 +47,7 @@ Adding a paper:
      Optional "pdf": "supplied" — put your own pdf/<slug>.pdf (e.g. IEEE two-column) and the build will not overwrite it.
   3. run this script, then git add papers/ && git commit && git push
 """
-__version__ = "1.14.0"
+__version__ = "1.15.0"
 
 PAGE_VERSION = "1.8.0"
 PAGE_DATE = "2026-12-24"
@@ -642,6 +643,17 @@ def slides_links(slug, index=False):
     return ("" if index else "\n").join(out) + ("" if index or not out else "\n")
 
 
+def file_links(pp, index=False):
+    """Download links for the extra files of a paper (code, data) listed under "files" in _papers.json."""
+    out = []
+    for f in pp.get("files", []):
+        p = HERE / f["path"]
+        kind = f"{p.suffix[1:].upper()} · {ppt_size(p)}"
+        out.append(f'<a href="{esc(f["path"])}" download>{esc(f["label"])} · {kind}</a>' if index else
+                   f'      <a href="{esc(f["path"])}" download>{esc(f["label"])} ({p.suffix[1:].upper()})<small>{esc(f["note"])} · {ppt_size(p)}</small></a>\n')
+    return "".join(out)
+
+
 def pdf_info(path):
     if not path.exists():
         return "PDF"
@@ -717,7 +729,7 @@ def build(do_pdf=True):
             "URL": f"{SITE}/papers/{pp['slug']}.html", "FONTS": FONTS, "THEME_CSS": THEME_CSS, "THEME_JS": THEME_JS,
             "TOC": toc, "DATE_NICE": nice_date(pp["date"]), "MINUTES": max(1, round(words / 230)),
             "WORDS": f"{words:,}", "TAGS": "".join(f"<span>{esc(t)}</span>" for t in pp["tags"]),
-            "PDF_INFO": pdf_info(PDF_DIR / f"{pp['slug']}.pdf"), "SLIDES": slides_links(pp['slug']), "COUNT": f"{count} paper" + ("" if count == 1 else "s"),
+            "PDF_INFO": pdf_info(PDF_DIR / f"{pp['slug']}.pdf"), "SLIDES": slides_links(pp['slug']) + file_links(pp), "COUNT": f"{count} paper" + ("" if count == 1 else "s"),
             "BODY": body, "PREV": prev, "NEXT": nxt, "YEAR": year,
         })
         (HERE / f"{pp['slug']}.html").write_text(html_out, encoding="utf-8")
@@ -770,7 +782,7 @@ def build(do_pdf=True):
         <div class="meta">{esc(pp['author'])} · {nice_date(pp['date'])} · {max(1, round(w / 230))} min read</div>
         <p>{esc(pp['summary'])}</p>
         <div class="tags">{tags}</div>
-        <div class="links"><a href="{pp['slug']}.html">Read online</a><a class="pdf" href="pdf/{pp['slug']}.pdf" download>Download PDF · A4 · {pdf_info(PDF_DIR / (pp['slug'] + '.pdf'))}</a>{slides_links(pp['slug'], index=True)}</div>
+        <div class="links"><a href="{pp['slug']}.html">Read online</a><a class="pdf" href="pdf/{pp['slug']}.pdf" download>Download PDF · A4 · {pdf_info(PDF_DIR / (pp['slug'] + '.pdf'))}</a>{slides_links(pp['slug'], index=True)}{file_links(pp, index=True)}</div>
       </div>
     </section>""")
           else:

@@ -1,10 +1,11 @@
 /*
 TOOL: site-progress.js — Google sign-in, reading progress, resume, completed ticks and certificates for haivijayanand.github.io
 FAMILY: site-progress
-VERSION: 1.12.0
-DATE: 2026-12-31
+VERSION: 1.13.0
+DATE: 2027-01-01
 CHAT: Login, progress & certificates on GitHub Pages with Firebase
-CHANGES: 1.12.0 — 28-Day AutoCAD Course (/autocad/) added to the tracked series
+CHANGES: 1.13.0 — 30-Day Project Management Course (/project-management/) added to the tracked series
+         1.12.0 — 28-Day AutoCAD Course (/autocad/) added to the tracked series
          1.11.0 — Diploma Mechanical Course (/diploma-mech/) added to the tracked series
          1.10.0 — Eigenvalues & Eigenvectors course (/eigen/) added to the tracked series
          1.9.0 — loads assets/js/contrast-guard.js (text kept at 7 : 1 contrast or better in dark and light themes) on pages that do not load site-theme.js
@@ -21,7 +22,7 @@ CHANGES: 1.12.0 — 28-Day AutoCAD Course (/autocad/) added to the tracked serie
          1.0.0 — first release: Google sign-in, per-page resume, Mark-as-completed, index badges and counts, continue widget, certificate store + PDF reprint, local fallback when signed out
 STATUS: configured for Firebase project haivijayanand-site
 */
-export const SP_VERSION = '1.12.0';
+export const SP_VERSION = '1.13.0';
 
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
@@ -75,6 +76,7 @@ const SITE = {
     'autocad': 'AutoCAD Course',
     'machine-design': 'Machine Design Course',
     'manufacturing': 'Manufacturing Course',
+    'project-management': 'Project Management Course',
     'stock-management': 'Stock Management Course',
     'tally': 'TallyPrime Course',
     'differential-equations': 'Differential Equations Course',

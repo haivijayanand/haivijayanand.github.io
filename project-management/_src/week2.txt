@@ -1,0 +1,305 @@
+TOOL:    project-management/_src/week2.txt — course text, Week 2 (Days 7-12)
+FAMILY:  project-management
+VERSION: 1.0.0
+DATE:    2027-01-01
+CHAT:    Project management course for engineers in GitHub
+CHANGES: 1.0.0 - first version: estimating, network, CPM, Gantt and baseline, PERT and Monte Carlo, crashing
+
+@@ 7
+summary: An estimate is a range with a reason, not a single number with confidence. Learn four ways to estimate, and why adding up likely values gives a date you will usually miss.
+goals: Choose among analogous, parametric, bottom-up and three-point estimates | State the accuracy of an estimate | Separate effort, duration and calendar time | Calculate expected value and standard deviation | Recognise padding and optimism
+## Four methods
+| Method | How | When | Typical accuracy |
+| Analogous | Compare with a past project | Idea stage | −25 % to +75 % |
+| Parametric | Rate × quantity, such as ₹ per kg of frame | Concept stage | −15 % to +30 % |
+| Bottom-up | Estimate each work package and add | After design | −5 % to +10 % |
+| Three-point | Best, likely and worst for each item | Any time with real uncertainty | Gives its own range |
+The ranges are commonly quoted guides. Your own past data is better than any table.
+!eg Scaling from a similar machine
+Cost₂ = Cost₁ × (Size₂ ÷ Size₁)^0.6     (the "six-tenths" rule)
+A 100 kW bench cost ₹ 210 lakh. For 150 kW:
+210 × 1.5^0.6 = 210 × 1.275 = ₹ 268 lakh, before inflation
+
+## Effort is not duration
+A design needs 20 days of **effort**. One engineer who is half on other work needs 40 working days, or eight weeks. Two engineers need more than half of that, because they must also coordinate. And "eight weeks" that include a festival are nine.
+```
+Duration = effort ÷ (people × availability × efficiency)
+40 working days = 20 ÷ (1 × 0.5 × 1.0)
+```
+## Three-point estimate
+Ask for three values: **optimistic** (o, all goes well), **most likely** (m) and **pessimistic** (p, trouble but no disaster).
+```
+Expected value      E = (o + 4m + p) ÷ 6
+Standard deviation  σ = (p − o) ÷ 6
+For a chain:        E adds up;  variances σ² add up (if independent)
+```
+!eg The critical chain of the test bench
+Motor and dynamometer: o = 12, m = 14, p = 20 weeks
+E = (12 + 56 + 20) ÷ 6 = 14.67 weeks,  σ = 8 ÷ 6 = 1.33 weeks
+Whole chain of seven activities: E = 33.5 weeks, σ = 1.77 weeks
+Chance of 32 weeks or less: z = (32 − 33.5) ÷ 1.77 = −0.85 → about 20 %
+
+Look again at the result. Every single estimate of "most likely" was honest, yet the sum has only one chance in five. Delays have a long tail and early finishes a short one, so the average is later than the most likely value.
+## Padding and optimism
+Two opposite errors are common. People who have been punished for lateness add hidden **padding**. People who want the project approved are **optimistic**. Both hide information. Ask for the range openly, keep the reserve in one visible place ([Day 11] and [Day 20]), and compare estimates with results afterwards.
+!rig Who estimates? :: The person who will do the work gives the estimate, and a second person who has done it before challenges it. For the foundation, the design office said five weeks. The contractor said eight, because concrete must cure and the anchor bolts need a template. The plan uses eight.
+## Lab: three-point estimator
+!lab threept :: The table holds the critical chain of the bench. Change the target date and watch the probability. What date would you promise with 80 % confidence?
+## Pro tips
+- Write the basis beside every number: who, from what data, including what.
+- Round honestly. "₹ 268.37 lakh" at concept stage claims knowledge you do not have.
+- Never turn an estimate into a promise in the same meeting.
+## Practice
+1. Estimate a task you will do this week with three points. Record what really happened.
+2. Find o, m, p for a chain of four activities and calculate the 90 % date. (Use E + 1.28 σ.)
+3. Look up one finished project: how far was the first estimate from the final cost?
+? o = 4, m = 6, p = 14 days. The expected value is | 7 days | 6 days | 8 days | 24 days || (4 + 24 + 14) ÷ 6 = 7.
+? Standard deviation for o = 12 and p = 20 weeks is about | 1.33 weeks | 8 weeks | 4 weeks | 16 weeks || (20 − 12) ÷ 6.
+? 10 days of effort by one person who is half available takes | 20 working days | 5 working days | 10 working days | 15 working days || 10 ÷ 0.5.
+? At the idea stage, before any design, you would normally use | An analogous estimate | A bottom-up estimate | A final account | A bill of materials || There is not enough detail for bottom-up.
+? Adding up most-likely durations usually gives | A date that is too early | A date that is too late | The exact date | The 90 % date || Delays have the longer tail.
+
+@@ 8
+summary: Turn work packages into activities, decide what must wait for what, and draw the network. The logic of the project becomes visible, and so do its mistakes.
+goals: Derive activities from work packages | Use the four types of dependency with lead and lag | Draw an activity-on-node network | Find loops and dangling activities | Tell real dependencies from habits
+## From package to activity
+A work package is a thing; an **activity** is the action that makes it. Each activity has a verb, a duration and a clear finish. Our bench has twelve at summary level. A real schedule would divide each further, but twelve are enough to learn on.
+| ID | Activity | Weeks | After |
+| A | Requirements & specification | 3 | – |
+| B | Concept & layout | 4 | A |
+| C | Mechanical detail design | 6 | B |
+| D | Electrical & control design | 5 | B |
+| E | Foundation & utilities | 8 | B |
+| F | Buy motor, dynamometer & drive | 14 | B |
+| G | Make frame & couplings | 7 | C |
+| H | Control panel & data acquisition | 6 | D |
+| I | Assembly & alignment | 4 | E, F, G |
+| J | Wiring & software | 3 | H, I |
+| K | Commissioning | 2 | J |
+| L | Acceptance & handover | 2 | K |
+## Four kinds of link
+| Link | Meaning | Example |
+| Finish-to-start (FS) | B starts after A finishes | Cast, then machine |
+| Start-to-start (SS) | B starts after A starts | Cable laying starts 1 week after tray fixing starts |
+| Finish-to-finish (FF) | B finishes after A finishes | Manual is finished after testing is finished |
+| Start-to-finish (SF) | B finishes after A starts | Old system stops once the new one runs (rare) |
+A **lag** is a forced wait, such as 14 days of curing. A **lead** is an overlap. Use lags only for real physical or contractual waiting. A lag that stands for "somebody checks it" hides an activity nobody owns.
+## Must it wait, or do we just do it that way?
+- **Mandatory:** the nature of the work demands it. You cannot align a motor that has not arrived.
+- **Discretionary:** good practice or habit. Painting before wiring is sensible, but not a law.
+- **External:** someone outside decides, such as an inspection or a power connection.
+When time is short ([Day 12]) the discretionary links are the first place to look.
+!rig A question worth six weeks :: The first network had "order motor" after "mechanical detail design". The electrical lead asked why. Only the power, speed and shaft height were needed, and those were fixed in the concept. Moving F to follow B directly took six weeks out of the plan on the day it was drawn.
+## Three checks
+1. Every activity except the first has a predecessor.
+2. Every activity except the last has a successor. An activity nobody waits for is either unnecessary or wrongly linked.
+3. There are no loops. If A waits for B and B waits for A, neither starts.
+## Lab: network builder
+!lab network :: Break the network on purpose: make A depend on C, or delete a predecessor. The lab explains the fault.
+## Pro tips
+- Draw from the end backwards: "What must be ready just before this can start?" It finds forgotten work.
+- Ask for each link, "What exactly is handed over?" If nothing is, question the link.
+- Split long activities where something useful can be handed over early.
+## Practice
+1. List 10 to 15 activities for a small project and draw the network on paper.
+2. Mark each link as mandatory, discretionary or external.
+3. Enter it in the lab and repair whatever it reports.
+? Concrete must cure 14 days before the frame is mounted. In the network this is | A lag | A lead | A loop | A milestone || A forced wait.
+? An activity without a successor is called | Dangling | Critical | Parallel | Crashed || Nobody waits for it, so its delay goes unnoticed.
+? Which link is mandatory? | Align the motor after it is installed | Paint before wiring | Prepare the report on Monday | Use the same supplier as before || Physics leaves no choice.
+? B may start one week after A starts. This is | Start-to-start with a lag | Finish-to-start with a lead | Finish-to-finish | Start-to-finish || SS + 1 week.
+? A loop in a network means | The logic is impossible | The project repeats each year | There is plenty of float | Two activities run in parallel || Each waits for the other.
+
+@@ 9
+summary: The critical path is the longest chain through the network, and it sets the finish date. Calculate it by hand once and you will read every schedule differently.
+goals: Do the forward pass | Do the backward pass | Calculate total and free float | Identify critical and nearly critical activities | Use float deliberately
+## The idea
+The method was developed in the late 1950s for planning chemical-plant shutdowns. Many chains of work run side by side. The **longest** one decides when the project ends. An activity on it has no spare time: a delay of one week there is a delay of one week for everybody.
+```
+Forward pass:   ES = largest EF of all predecessors    EF = ES + duration
+Backward pass:  LF = smallest LS of all successors     LS = LF − duration
+Total float     TF = LS − ES       (delay allowed without moving the end)
+Free float      FF = smallest ES of successors − EF
+                                   (delay allowed without disturbing anyone)
+```
+Time here counts from 0. ES = 7 means "after seven full weeks".
+## The test bench, calculated
+| ID | Weeks | ES | EF | LS | LF | Total float | Free float |
+| A | 3 | 0 | 3 | 0 | 3 | **0** | 0 |
+| B | 4 | 3 | 7 | 3 | 7 | **0** | 0 |
+| C | 6 | 7 | 13 | 8 | 14 | 1 | 0 |
+| D | 5 | 7 | 12 | 14 | 19 | 7 | 0 |
+| E | 8 | 7 | 15 | 13 | 21 | 6 | 6 |
+| F | 14 | 7 | 21 | 7 | 21 | **0** | 0 |
+| G | 7 | 13 | 20 | 14 | 21 | 1 | 1 |
+| H | 6 | 12 | 18 | 19 | 25 | 7 | 7 |
+| I | 4 | 21 | 25 | 21 | 25 | **0** | 0 |
+| J | 3 | 25 | 28 | 25 | 28 | **0** | 0 |
+| K | 2 | 28 | 30 | 28 | 30 | **0** | 0 |
+| L | 2 | 30 | 32 | 30 | 32 | **0** | 0 |
+!eg Reading the table
+Critical path: A – B – F – I – J – K – L = 3+4+14+4+3+2+2 = 32 weeks
+Second longest: A – B – C – G – I – J – K – L = 31 weeks
+Activity I starts at the largest of E 15, F 21, G 20 → week 21
+
+## What the table tells a manager
+- Buying the motor set (F) decides the date. It is paperwork, not engineering, and it deserves your best people.
+- The C–G chain has only **one week** of float. It is nearly critical, and with normal variation it will often become critical ([Day 11]).
+- D and H share the same seven weeks. If D uses five, H has two left. **Total float belongs to the chain, not to the activity.**
+!warn Float is not free time :: If everyone starts at the latest date, every activity becomes critical on the same day. Start early where it costs nothing, and keep float for trouble.
+!rig Using float well :: The foundation (E) has six weeks. The team does not start it late. It starts on time, so that a monsoon week or a second concrete pour does not matter.
+## Lab: the two passes, step by step
+!lab cpm :: Press Step to build the calculation box by box. Then change G from 7 to 9 weeks. Which path is critical now?
+## Pro tips
+- Recalculate after every update. The critical path moves.
+- Show the three longest paths in your report, not only the first.
+- If a software tool reports 200 critical activities out of 220, look for fixed dates someone typed in.
+## Practice
+1. Calculate by hand: A 2; B 4 after A; C 3 after A; D 5 after B; E 6 after C; F 1 after D and E. (Answer: both paths are 12 and 12 weeks, so everything is critical.)
+2. In the lab, find how long E may take before it becomes critical. (Answer: 14 weeks.)
+3. Find the critical path of a real project and ask the owner of its first activity whether they know.
+? The critical path is | The longest path through the network | The most expensive path | The path with the most activities | The path with most risk || It sets the shortest possible duration.
+? An activity has ES 7, EF 15, LS 13, LF 21. Its total float is | 6 | 8 | 14 | 0 || LS − ES = 13 − 7.
+? When several predecessors join, ES equals | The largest of their EF values | The smallest of their EF values | Their average | Their sum || You must wait for the last one.
+? In the bench project a delay of 3 weeks in G delays the finish by | 2 weeks | 3 weeks | 0 weeks | 1 week || One week of float absorbs the first week.
+? Free float is the delay allowed without | Affecting the start of any successor | Moving the project end | Extra cost | Telling the sponsor || Total float protects the end, free float protects the neighbour.
+
+@@ 10
+summary: The Gantt chart is the picture everyone reads. Learn to draw it from the network, mark milestones, freeze a baseline and show progress without fooling yourself.
+goals: Draw a Gantt chart from CPM dates | Define milestones that can be checked | Freeze and protect a baseline | Update with actual dates and remaining duration | Avoid the 90 % trap
+## Bars against time
+The Gantt chart, popular since the 1910s, shows each activity as a bar. It answers "what is happening in week 16?" at a glance. It does not show well **why** something starts when it does. So use both: the network to think, the Gantt chart to communicate.
+A good chart shows bars, critical activities, float, milestones, baseline, progress and a "time now" line, and nothing else. If it needs more than one page for the sponsor, make a summary.
+## Milestones
+A **milestone** has no duration. It is a fact that is true or not true. "Design about complete" is not a milestone. "Drawings released, list signed" is.
+| Milestone | Week | Proof |
+| M1 Requirements frozen | 3 | Signed specification |
+| M2 Concept approved | 7 | Gate minutes |
+| M3 Motor set ordered | 11 | Order acknowledgement from the supplier |
+| M4 Hardware on site | 21 | Receipt notes for motor, dynamometer, frame |
+| M5 Bench runs under load | 30 | Commissioning record |
+| M6 Accepted | 32 | Signed certificate |
+## The baseline
+When the plan is agreed, save a copy and do not touch it. This is the **baseline**. The working schedule changes every week; the baseline changes only through formal change control. The difference between the two is the most useful information you have.
+!warn The moving baseline :: If the baseline is updated at each delay, the project is always on time until the last week. Keep the old one visible.
+## Measuring progress
+- **0/100:** counts only when finished. Good for short activities.
+- **50/50:** half at the start, half at the end.
+- **Weighted steps:** for example drawing 20 %, checked 60 %, approved 80 %, released 100 %.
+- **Units:** 30 of 80 cables pulled.
+- **Opinion:** "about 90 %." Avoid it.
+Do not ask only for a percentage. Ask two questions: "What is finished?" and "How many working days remain?" The second answer updates the finish date.
+!rig Status at week 16 :: A, B, C and D are finished. The foundation is at 90 %; plan said 100 %. The motor set is at 50 % against 64 % planned. The frame is at 30 % against 43 %. The panel is at 50 % against 67 %. The foundation and panel have float. The motor set does not, so that is where the meeting spends its time.
+## Lab: Gantt chart with progress
+!lab gantt :: The starting state is week 16. Move "time now" and read the list of activities behind plan. Then set F to 16 weeks and look at the finish date against the baseline.
+## Pro tips
+- Update on the same weekday every week, before the meeting, not in it.
+- Put holidays, monsoon and year-end closing in the calendar at the start.
+- Ten honest milestones control a project better than 800 activities that nobody updates.
+## Practice
+1. Draw the Gantt chart of your Day 8 network on squared paper.
+2. Write six milestones for it, each with its proof.
+3. Define weighted steps for one design activity.
+? A milestone has | No duration | A duration of one week | Its own budget | At least two owners || It is an event you can verify.
+? The baseline may be changed | Only through formal change control | Every Monday | Whenever work is late | By any team member || Otherwise it measures nothing.
+? The best question for updating a running activity is | How many working days remain? | Are you nearly done? | Are you working hard? | Is it about 90 %? || The answer gives a new finish date.
+? With the 0/100 rule an activity that is half finished counts as | 0 % | 50 % | 100 % | 90 % || Simple and honest for short tasks.
+? A Gantt chart alone shows poorly | Why activities depend on each other | When activities happen | Which activities overlap | What is planned this week || The network shows the logic.
+
+@@ 11
+summary: One date without a probability is a guess in a suit. Use PERT and Monte Carlo simulation to find out how likely the plan is, and to choose a date you can keep.
+goals: Calculate the chance of a date with PERT | Explain why parallel paths make things later | Read P50, P80 and the criticality index | Set a visible schedule reserve | Present a range to a sponsor
+## PERT
+**PERT** appeared in 1958 in the US Navy's Polaris programme, at about the same time as CPM. It uses the three-point values from [Day 7] along the critical path.
+```
+E(path) = Σ E       σ(path) = √ Σ σ²
+z = (target − E) ÷ σ     then read the probability from the normal curve
+z = −1 → 16 %   0 → 50 %   +0.84 → 80 %   +1.28 → 90 %
+```
+For the bench: E = 33.5 weeks and σ = 1.77 weeks, so the 32-week plan has a 20 % chance. The 90 % date is 33.5 + 1.28 × 1.77 = 35.8 weeks.
+## What PERT misses
+PERT looks at one path. In our network the frame chain is only one week shorter than the motor chain. Assembly waits for the **later** of the two. Suppose two independent chains each have a 50 % chance of being ready by Friday. The chance that both are ready is 25 %. This is **merge bias**. Real schedules have many merges, so PERT is still too optimistic.
+## Monte Carlo simulation
+The computer plays the project thousands of times. In each run it picks a random duration for every activity from its range, calculates the critical path, and records the finish.
+- **P50:** half of the runs finish by this date.
+- **P80:** 80 % finish by this date. Often used for a promise.
+- **Criticality index:** the share of runs in which an activity was critical. It is far more useful than a yes or no.
+!rig What the simulation said :: The motor set is critical in most runs, as expected. But the frame chain is critical in about one run out of three. The team gave the frame maker the same weekly call as the motor supplier, which cost one phone call a week.
+## Reserve, in the open
+Put the **schedule reserve** between the calculated finish and the promised date, give it a name, and let only the project manager release it. Hidden padding in each activity gets used up, because work tends to fill the time it is given. A visible reserve gets defended.
+!eg Talking to the sponsor
+"The work takes 32 weeks if nothing goes wrong.
+ PERT gives that one chance in five; the simulation, one in twenty-five.
+ I can promise a date with 80 % confidence, and I recommend that one.
+ Ordering the motor set two weeks earlier is the best way to improve it."
+
+The estimates are your judgement, and the simulation cannot be wiser than its input. If a risk such as a rejected shaft is not in the ranges, it is not in the answer. [Day 20] adds such events.
+## Lab: simulate the schedule
+!lab monte :: Run it a few times. Then cut the worst case of F from 20 to 16 weeks and look at P80 and at the criticality of C and G.
+## Pro tips
+- Never report a simulated date with decimals to management. "Week 36" is enough.
+- Work on activities with a high criticality index **and** a wide range.
+- Repeat the simulation at each gate. The range should shrink; if it does not, you are not learning.
+## Practice
+1. With E = 20 weeks and σ = 2, find the chance of finishing in 22 weeks. (Answer: z = 1, about 84 %.)
+2. Three independent deliveries each have a 90 % chance of arriving on time. What is the chance for all three? (Answer: 73 %.)
+3. Prepare three sentences that explain P80 to someone who dislikes statistics.
+? E = 33.5 and σ = 1.77 weeks. The chance of 32 weeks or less is about | 20 % | 50 % | 80 % | 95 % || z = −0.85.
+? Two independent chains each have a 50 % chance of being on time. Both on time: | 25 % | 50 % | 100 % | 75 % || 0.5 × 0.5: this is merge bias.
+? P80 means | 80 % of simulated runs finish by that date | The project is 80 % complete | 80 activities are critical | The cost is 80 % spent || A confidence level, not progress.
+? An activity with a criticality index of 40 % | Was critical in 40 % of the runs | Is 40 % complete | Has 40 % float | Costs 40 % of the budget || Watch it, even if CPM says it is not critical.
+? Schedule reserve should be | Visible and held by the project manager | Hidden in each activity | Given to the suppliers | Removed to look efficient || A hidden reserve is silently consumed.
+
+@@ 12
+summary: The date must move forward. Crashing buys time with money; fast-tracking buys it with risk. Do either only where it helps, and stop when it stops paying.
+goals: Calculate the crash cost per week | Shorten the right activities in the right order | See when a second path becomes critical | Find the duration with the lowest total cost | Use fast-tracking with open eyes
+## First, the free options
+Before you spend anything, look for:
+- discretionary links that can be dropped ([Day 8]);
+- lags that are only waiting, such as a week for a signature;
+- work that can be handed over in parts;
+- scope that can be delivered later without harm.
+## Crashing
+**Crashing** adds resources to shorten an activity: overtime, a second shift, air freight, a faster supplier.
+```
+Crash cost per week = (crash cost − normal cost) ÷ (normal weeks − crash weeks)
+```
+1. Consider only **critical** activities. Shortening anything else wastes money.
+2. Choose the one with the lowest cost per week.
+3. Shorten it by one week and recalculate the network.
+4. If two paths are now critical, both must be shortened together.
+5. Stop when the next week costs more than it is worth.
+| Activity | Can save | ₹ lakh per week |
+| J Wiring & software | 1 week | 1.0 |
+| B Concept & layout | 1 week | 1.5 |
+| I Assembly & alignment | 1 week | 2.5 |
+| F Motor set | 3 weeks | 4.0 |
+| G Frame | 2 weeks | 1.2 (not critical at first) |
+!eg Crashing the bench (one week of delay costs ₹ 3 lakh)
+32 → 31  cut J   ₹ 1.0 lakh   total 1.0    worth it
+31 → 30  cut B   ₹ 1.5 lakh   total 2.5    worth it
+30 → 29  cut I   ₹ 2.5 lakh   total 5.0    worth it
+29 → 28  cut F   ₹ 4.0 lakh   total 9.0    costs more than 3: stop
+28 → 27  cut F and G  ₹ 5.2 lakh           the frame chain is now critical too
+Best duration: 29 weeks. Spend 5, save 3 × 3 = 9, net gain ₹ 4 lakh.
+
+The cheapest item in the table, G at ₹ 1.2 lakh, saves nothing at first. This is the most common and most expensive mistake in a panic: pushing every activity instead of the critical ones.
+## Fast-tracking
+**Fast-tracking** overlaps activities that were planned one after another: ordering steel before the drawings are released, writing software before the panel exists. It costs little money but adds **rework risk**. Ask what happens if the early assumption is wrong, and overlap only where the information is already stable.
+!warn More people can make it later :: Adding people to late design or software work first slows it down, because those who know must teach those who do not. Brooks described this for software in 1975. It holds for most knowledge work.
+!rig What Kaveri Gears did :: The sponsor asked for 28 weeks. The team showed the curve: 29 weeks saves money, and each week beyond that loses it. The sponsor chose 29. Without the curve, the discussion would have been about attitude.
+## Lab: crash the schedule
+!lab crash :: Press Step to let the lab choose the cheapest next week. Then reset, set the value of a week to ₹ 5 lakh and find the new best duration.
+## Pro tips
+- Crash early activities first if costs are equal. If it fails, you still have later ones in reserve.
+- Long overtime loses its effect after a few weeks. Plan it as a sprint with an end date.
+- Price the delay before you price the cure.
+## Practice
+1. An activity takes 8 weeks for ₹ 20 lakh, or 5 weeks for ₹ 29 lakh. What is the crash cost per week? (Answer: ₹ 3 lakh.)
+2. In the lab, find the best duration when one week is worth ₹ 1.2 lakh. (Answer: 31 weeks.)
+3. Find two links in a current plan that could overlap, and write what could go wrong.
+? Crashing should start with | The critical activity with the lowest cost per week | The cheapest activity anywhere | The longest activity | All activities equally || Shortening non-critical work does not move the end.
+? Normal: 10 weeks, ₹ 30 lakh. Crash: 7 weeks, ₹ 42 lakh. Cost per week saved: | ₹ 4 lakh | ₹ 12 lakh | ₹ 3 lakh | ₹ 1.2 lakh || 12 ÷ 3.
+? Fast-tracking mainly increases | The risk of rework | The direct cost | The number of documents | The float || Work begins before its input is final.
+? When two parallel paths are both critical, one week is saved by | Shortening both paths | Shortening the longer one | Shortening the cheaper one | Adding float || Otherwise the other path still holds the date.
+? Crashing should stop when | The next week costs more than it is worth | The team is tired | All activities are critical | The budget is used up || That is the point of lowest total cost.

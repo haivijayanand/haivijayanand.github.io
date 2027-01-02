@@ -1,0 +1,296 @@
+@@ 10
+summary: Every task must earn its place. Rank machines by consequence, then choose for each failure the cheapest task that really works: run to failure, replace on time, watch the condition, test, or redesign.
+goals: Rank machines by consequence | Choose a task for each failure mode | Find the economic replacement age | Remove tasks that do no good
+## Not every machine deserves the same care
+Meena has four technicians and about ninety machines. If all get equal attention, the press gets too little and the canteen fan too much. A short scoring session with production, quality and safety settles the order. Score each from 1 to 5:
+| Machine | Safety / environment | Production loss | Quality | No standby | Repair cost | Total |
+| PR-1 press | 5 | 5 | 5 | 5 | 5 | 25 |
+| CP-1 compressor | 2 | 5 | 3 | 3 | 4 | 17 |
+| CWP-1 pump | 2 | 4 | 3 | 1 | 2 | 12 |
+| BM-2 bag maker | 2 | 2 | 3 | 1 | 2 | 10 |
+| Canteen fan | 1 | 1 | 1 | 1 | 1 | 5 |
+Two rules keep the score honest. A safety score of 5 puts a machine in the top class whatever its total. And the score measures **consequence**, not how often the machine annoys people. BM-2 stops far more than PR-1, yet it ranks lower, because three others can do its work.
+## Five kinds of task
+The thinking here comes from **reliability-centred maintenance (RCM)**. It asks what the machine must do, how it can fail to do it, what causes each failure, what follows, and only then which task makes sense.
+!fig tree :: Choosing a task for one failure mode. Start at the top and take the first answer that fits.
+| Task | Use it when | Example at Vaigai Films |
+| Watch the condition | There is a warning, and the net P–F interval allows action | Vibration on slitter bearings |
+| Replace or overhaul on time | Life is known and β is clearly above 1 | Cut-off knives |
+| Test for hidden failure | Nobody would notice that it had failed | Standby pump, over-temperature trip |
+| Redesign | No task works, and the consequence is unacceptable | Interlock with a second sensor |
+| Run to failure | Failure is harmless and cheap to put right | Office lamp, canteen fan |
+Run to failure on purpose is a respectable choice. Run to failure by neglect is not. The difference is that somebody decided, wrote the reason down and keeps the part in stock.
+## When to replace: an honest calculation
+A knife change in a planned stop costs ₹ 4,000. If the knife breaks while running, the jam, scrap and lost time bring it to ₹ 30,000. From [Ch 9], round the life to β = 3 and η = 850 h. Replace early and you throw away good life. Replace late and you pay for breakages. Somewhere between lies a lowest cost per hour:
+```
+Cost per hour = [Cp × R(T) + Cf × (1 − R(T))] / average running time up to T
+
+T  planned replacement age   Cp  planned cost   Cf  cost of failure
+```
+!eg Knife replacement age
+Never replaced in time:    ₹ 39.5 per hour
+Replaced at 200 h:         ₹ 21.8 per hour
+Replaced at 363 h:         ₹ 16.7 per hour   ← lowest
+Replaced at 600 h:         ₹ 21.2 per hour
+Chance of reaching 363 h without breaking: 92.5 %
+
+The saving against waiting is 58 per cent. Notice how flat the curve is near the bottom: anything from 300 to 450 hours is nearly as good. So choose the age that fits the calendar. At about 120 running hours a week, every third week is 360 hours, and the knife change joins the weekend service.
+Now set β = 1 in the lab. The minimum disappears. However cheap the planned change is, replacing early never pays when failures are random.
+## Spring cleaning the schedule
+Old maintenance schedules grow like attics. Every bad day adds a task and nothing ever takes one out. For each line, ask:
+- Which failure mode does this task prevent or find? If nobody knows, stop it and watch.
+- Has it found anything in the last two years?
+- Is the interval shorter than the net P–F interval, or is it just a round number?
+- Does it open something that was running well?
+!note Except where you may not :: Statutory inspections, such as those on lifting equipment and pressure vessels, and tasks that protect people stay on the schedule whatever this arithmetic says. Change them only through the proper authority.
+When Meena did this for PR-1, 64 tasks became 41. Nine had no failure mode, eight were duplicates of operator checks, and six monthly strip-downs turned into vibration readings.
+## Lab: find the economic age
+!lab age :: Change the costs and the shape value. Watch the lowest point move, flatten and vanish.
+## At your machine
+1. Score five machines with a colleague from production. Discuss only the scores that differ by two or more.
+2. Take ten lines of a maintenance schedule and write the failure mode beside each.
+3. Find one part that is replaced on time. What evidence says it wears out?
+!prob In the table above, pump CWP-1 scores 1 for "no standby". What happens to its total, and its care, if the standby pump is removed for repair for a month? || "No standby" rises to 5 and the total from 12 to 16. For that month it deserves extra checks: criticality depends on the present state of the plant.
+!prob A planned change costs ₹ 5,000, a failure costs ₹ 5,500, and β = 3. Is early replacement likely to pay? || Hardly. The failure costs almost the same as the planned change, so little is saved and good life is thrown away. Cf must be well above Cp.
+? Criticality scoring mainly measures | The consequence of failure | The number of failures | The age of the machine | The purchase price || Frequent small trouble is not the same as a serious loss.
+? Time-based replacement makes sense when | The part wears out and failure costs much more than a planned change | The part is expensive | Failures are random | The supplier recommends it || Both conditions are needed.
+? A standby pump that may be dead without anyone noticing needs | A regular functional test | Run to failure | Annual painting | A lower criticality score || The failure is hidden until the day it is needed.
+? Near its minimum the cost curve is flat. This lets you | Choose an age that fits the calendar | Ignore the calculation | Replace every week | Wait for failure || Small departures from the optimum cost little.
+? A task that matches no failure mode should be | Questioned and, unless required by law, removed | Done more often | Given to operators | Done by contractors || It uses time and may introduce faults.
+@@ 11
+summary: Instruments extend the senses. Learn which technique sees which fault, how to read a simple vibration spectrum, how to set an alarm, and why a clever alarm can still be wrong most of the time.
+goals: Match technique to fault | Read the main patterns in a vibration spectrum | Calculate bearing defect frequencies | Set alarm levels from trend and limit | Judge an alarm or an AI model by its false alarms
+## Which instrument for which fault?
+| Technique | Good at | Weak at |
+| Vibration | Unbalance, misalignment, looseness, bearing and gear faults | Very slow shafts; electrical joints |
+| Infrared thermography | Loose electrical joints, blocked coolers, failed steam traps | Anything behind a cover; shiny surfaces mislead |
+| Ultrasound | Air leaks, electrical discharge, dry bearings | Describing **what** is wrong in detail |
+| Oil analysis | Wear metals, water, dirt, wrong oil | Sudden failures; grease-lubricated machines |
+| Motor current | Broken rotor bars, load changes | Small mechanical faults |
+| Process data | Falling flow, rising pressure drop, longer cycles | Needs steady comparison conditions |
+The last line is often forgotten. Flow, pressure, temperature and power are already measured in most plants, for free, every second. A heat exchanger tells you it is fouling long before any special instrument does.
+## Vibration in ten minutes
+Every rotating fault pushes the machine at its own rhythm. A spectrum sorts the vibration by frequency, so the rhythm can be read. The reference is the shaft speed, called 1×.
+| Strong at | Points to | Check |
+| 1×, mostly radial | Unbalance | Dirt on the fan? Lost weight? |
+| 1× and 2×, often axial too | Misalignment | Coupling, soft foot, pipe strain |
+| Many multiples of 1× | Looseness | Bolts, cracked frame, worn fits |
+| Tooth count × speed | Gear mesh | Load, wear, alignment; look at the sidebands |
+| Frequencies that are not whole multiples of 1× | Rolling bearing | Compare with the calculated defect frequencies |
+| Twice mains frequency | Electrical | Cut the power: does it vanish at once? |
+These are patterns, not proofs. Misalignment can show mainly at 1×, and resonance can enlarge anything. Treat the spectrum as one more column in the evidence table of [Ch 8].
+## Bearing frequencies
+A pit in a raceway is struck by each passing roller. From geometry, for a fixed outer ring:
+```
+BPFO = (N/2) × fr × (1 − (d/D) cos φ)     fault on the outer ring
+BPFI = (N/2) × fr × (1 + (d/D) cos φ)     fault on the inner ring
+
+N  rolling elements   d  their diameter   D  pitch diameter   fr  shaft speed, Hz   φ  contact angle
+```
+!eg Bearing 6205 in a fan at 1,480 rpm
+N = 9, d = 7.94 mm, D = 39.04 mm, φ = 0°      fr = 1480 / 60 = 24.67 Hz
+BPFO = 4.5 × 24.67 × (1 − 0.2034) =  88.4 Hz   (3.58 × speed)
+BPFI = 4.5 × 24.67 × (1 + 0.2034) = 133.6 Hz   (5.42 × speed)
+
+!fig spec :: Two simplified spectra for the same fan. Top: unbalance, a single tall line at 1×. Bottom: an outer-ring fault, with a family of lines at 88 Hz and its multiples.
+Real rollers slip a little, so expect the measured line within one or two per cent of the calculated one. In the early stage the impacts are tiny and hide under other vibration. **Envelope analysis** brings them out: it looks at the high-frequency ringing that each impact excites and measures how often the ringing repeats.
+## Limit, trend and alarm
+An absolute limit tells you whether a machine is acceptable. The ISO 20816 series gives such limits. For medium-sized machines on rigid foundations, values widely quoted from part 3 and its predecessor are 1.4, 2.8 and 4.5 mm/s RMS between zones A, B, C and D. Use the current edition and the right machine group.
+A trend tells you whether something is **changing**, and that usually comes first. A bearing that rises from 0.6 to 1.8 mm/s is still in a good zone, yet it has tripled. A sound rule is to set the alert at about the normal average plus three standard deviations, taken from readings in the same state, and the danger level from the absolute limit.
+- Same point, same direction, same speed, same load. Otherwise the trend is fiction.
+- Mark the measuring points on the machine. A stud or a glued disc is better than a pencil cross.
+- One high reading calls for a repeat, not for a spanner.
+## Why good alarms are often false
+Joseph was offered a monitoring system with artificial intelligence that "detects 90 per cent of bearing faults with only 5 per cent false alarms". It sounds excellent. Meena did the sum.
+!eg 200 bearings in one month
+Truly failing:               2       detected at 90 %:      1.8
+Healthy:                   198       falsely flagged, 5 %:  9.9
+Alarms in total:          11.7
+Chance that an alarm is real:  1.8 / 11.7 = 15 %
+
+Six of seven alarms are false, not because the system is bad but because real faults are **rare**. After a month of wasted visits people will silence it. The cure is not to throw it out. Demand a second, independent check before acting. If the second check is equally good and truly independent, the chance that a double alarm is real rises to 77 per cent.
+## What machine learning can add
+Software can learn the normal pattern of many signals together and point out days that do not fit. That is useful as a first filter. Keep four questions ready for any seller, and for yourself:
+1. How many **real failures** of this type were in the training data? Many plants have three.
+2. Was it tested on a **different machine** and a later period than it was trained on?
+3. What happens at a new product, speed or season?
+4. Who acts on the alarm, with what part, within what time?
+Connecting machines to networks also opens a door for attackers. Keep control systems apart from office networks, give vendors access only when needed, and bring in the people responsible for security before the purchase, not after it.
+## Lab: read the spectrum
+!lab spec :: Choose a fault and a speed. The lab draws a simplified spectrum and marks the calculated frequencies. Switch to "mystery machine" and name the fault before you reveal it.
+## At your machine
+1. Pick one machine and list the process readings you already have. Which would show trouble first?
+2. Mark three vibration points, take a reading each week for two months at the same load, and calculate mean plus three standard deviations.
+3. Count last month's alarms on one system. How many led to useful work?
+!prob A fan runs at 1,440 rpm. Its bearing has BPFO = 3.58 × speed. At what frequency do you look? || 1,440/60 = 24 Hz; 24 × 3.58 = 85.9 Hz, and its multiples.
+!prob Normal vibration averages 1.1 mm/s with a standard deviation of 0.15. Where is the alert level? || 1.1 + 3 × 0.15 = 1.55 mm/s.
+? A tall line at 1× running speed, mostly radial, first suggests | Unbalance | A bearing pit | Gear wear | An air leak || Bearing faults usually fall between the multiples of speed.
+? Vibration rises from 0.6 to 1.8 mm/s, still inside a good zone. You should | Investigate, because it has tripled | Do nothing until the limit is reached | Stop the plant | Change the limit || Change usually appears before the limit is reached.
+? An alarm is right only 15 % of the time mainly because | Real faults are rare among many healthy machines | The sensors are broken | The detection rate is too low | The operators ignore it || Even a small false-alarm rate on 198 healthy bearings swamps two real faults.
+? Which technique finds a loose electrical joint best? | Infrared thermography | Oil analysis | Vibration | Motor balancing || Resistance makes heat, and the camera sees it from a safe distance.
+? A model trained and tested on the same machine and month | May fail on another machine or season | Is fully proven | Needs no alarm limits | Cannot give false alarms || Test on data the model has never met.
+@@ 12
+summary: Good diagnosis is wasted if the part is missing or the job has no slot. This chapter covers the weekly rhythm of planning, the arithmetic of spare parts, and records that stay useful.
+goals: Move a job from tag to closed record | Measure the backlog | Decide how many spares to hold | Calculate a reorder point and order quantity | Return a machine to service properly
+## Planned work is quicker work
+Watch an unplanned repair. The technician walks to the machine, walks back for a drawing, walks to the store, finds the seal is the wrong size, and waits for an electrician. The repair may take one hour of skill and four hours of clock. Planning moves the walking and waiting to **before** the machine stops.
+!fig flow :: The path of a job. The planner's work is everything between "approved" and "ready": a job does not go on the schedule until all its parts, people and permits are in hand.
+!tpl
+WORK ORDER            No. ______      Machine: SL-1       Priority: B
+Problem              : Drive-end bearing 17 °C hotter than non-drive end
+Scope                : Replace bearing, check shaft, set belt tension to new value
+Parts (all in kit?)  : [ ] bearing  [ ] seal  [ ] grease type ____  [ ] belt
+Tools                : Induction heater, puller, belt-tension gauge, torque wrench
+People / hours       : 2 technicians, 3 h each
+Safety               : Isolation sheet SL-1/02     Permit: [ ] none  [ ] hot work  [ ] other
+Settings to record   : Belt tension before ____ after ____   Shaft run-out ____
+Test after work      : 30 min at speed; both ends within 5 °C; vibration ____ mm/s
+Found / cause        : ______________________________________________
+Returned to service  : maintenance ________   operator ________   time ____
+!end
+## The weekly rhythm
+- **Wednesday:** production and maintenance agree next week's stops, in one short meeting.
+- **Thursday:** the planner checks kits. A job without all its parts is taken off the list.
+- **Friday:** the schedule is fixed. Fill about 80 per cent of the hours, since something will break.
+- **Each morning:** ten minutes at the board: yesterday, today, obstacles.
+- **Monday:** what was not done, and why? The reasons are more useful than the percentage.
+A single number shows whether the team is keeping up: the **backlog** in weeks.
+!eg Meena's backlog
+Approved work waiting: 470 h
+Capacity: 4 technicians × 48 h × 70 % available for planned work = 134 h per week
+Backlog = 470 / 134 = 3.5 weeks
+
+Roughly two to four weeks is comfortable for many plants. Less than one means people wait for work, or faults are not being reported. More than six means tags grow old, and priorities stop meaning anything.
+## Spare parts: two different problems
+**Fast movers** such as belts, filters and knives are used every week. **Insurance spares** such as a press main motor may never be used. One formula cannot serve both.
+For fast movers, ask when to order and how much:
+```
+Reorder point = daily use × lead time + safety stock
+Economic order quantity = √(2 × yearly use × cost per order / yearly holding cost per piece)
+```
+!eg Knife sets
+Use 120 sets a year over 300 working days = 0.4 a day; lead time 15 working days
+Safety stock 4 sets → reorder point = 0.4 × 15 + 4 = 10 sets
+Order cost ₹ 600; a set costs ₹ 450; holding cost 20 % a year = ₹ 90
+Order quantity = √(2 × 120 × 600 / 90) = 40 sets, three orders a year
+
+For slow movers, ask how likely you are to be caught without one. If demands are rare and random, they follow the **Poisson** pattern. Suppose a drive card fails four times a year across the plant and takes 60 days to arrive. During one lead time the average demand is 4 × 60/365 = 0.66.
+| Cards on the shelf | Chance that all demands during the lead time are met |
+| 0 | 52 % |
+| 1 | 86 % |
+| 2 | 97 % |
+| 3 | 99.5 % |
+Is a second card worth its price? That depends on what an hour of waiting costs, which brings us back to [Ch 1]. For a true insurance spare, ask three questions: how long is the delivery, how large is the loss, and can anybody lend or repair one?
+!warn Spares age too :: Rubber hardens, grease separates, and bearings can be damaged on a shelf by vibration and damp. Rotate by date, turn long shafts, keep bearings in their wrapping, and write a use-by date on seals.
+## Back into service
+Trouble often follows maintenance, as [Ch 9] showed. A disciplined hand-back takes five minutes:
+1. Count tools, rags and old parts. Anything missing is inside the machine until proved otherwise.
+2. Refit every guard and test every interlock that was touched.
+3. Put settings back to recorded values, and confirm valves and direction of rotation.
+4. Run unloaded, then loaded, and measure: temperature, vibration, leaks.
+5. Hand over to the operator in person, and both sign. In food, pharma and film for food contact, add cleaning and line clearance before the first saleable product.
+## Records worth keeping
+A maintenance computer system is only as good as the sentence the technician types at the end of a shift. "Done" and "OK" are worthless in two years. Ask for three short entries: **what was found, why it happened, what was changed**. Use a short pick-list for failure modes, and keep free text for the story. Entries should be made by the person who did the work, at the time of the work, and corrected openly with the original still readable.
+## Lab: how many on the shelf?
+!lab spares :: Enter the demand, the lead time and the cost of being without the part. The lab shows the chance of a stock-out for each stock level and the level with the lowest yearly cost.
+## At your machine
+1. Take the last ten jobs. In how many were all parts ready before the machine stopped?
+2. Calculate your backlog in weeks.
+3. Read twenty old work-order notes. How many would help somebody today?
+!prob Three technicians work 40 h a week, with 65 % available for planned work. The backlog is 312 h. How many weeks is that? || Capacity 78 h per week, so 312/78 = 4 weeks.
+!prob A filter is used twice a day, the lead time is 20 days and the safety stock is 15. Find the reorder point. || 2 × 20 + 15 = 55 filters.
+? A job should enter the weekly schedule when | All parts, people and permits are ready | The tag is written | The machine has stopped | The manager remembers it || Otherwise the waiting happens while the machine stands.
+? The backlog is 470 h and the weekly capacity 134 h. The backlog is | 3.5 weeks | 2 weeks | 0.3 weeks | 6 weeks || 470/134 = 3.5.
+? For rare, random demand of a critical spare, use | The Poisson pattern | The economic order quantity | The bathtub curve | A fixed monthly order || EOQ balances order and holding cost for steady use, not for rare events.
+? After a repair, a torch is missing. You should | Not start until it is found or proved to be outside | Start slowly and listen | Note it in the log | Start, and search later || Assume it is inside the machine.
+? The most useful closing note is | Seal cut by loose guard; guard refitted with lock nuts; seal replaced | Done | Repaired, OK | Seal || Found, why and what was changed.
+@@ 13
+summary: Three short investigations and one 90-day programme bring the whole book together. Then the final assessment, and your certificate.
+goals: Solve three cases from evidence | Build a 90-day plan for one machine | Judge whether an improvement is real | Complete the final assessment
+## How to use the cases
+Cover the "What they found" paragraph. Write your own list of causes, and the one measurement you would make first. Only then read on. All three cases are invented, like the plant.
+## Case 1: the compressor that hated afternoons
+Compressor CP-1 trips on high temperature, nearly always between two and five in the afternoon, and always from March onwards. The technician has replaced the temperature sensor twice. The log shows outlet temperature 96 °C in the morning and the trip at 110 °C. The hall reaches 41 °C. The oil is in date. CP-2, standing beside it, does not trip.
+**Think:** the sensor is accused because it gives the message. But would a bad sensor know the time of day? And what differs between the twins?
+!eg What they found
+CP-2 cooler fins: clean         CP-1 cooler fins: felted with film dust
+CP-1 stands beside the film-trim suction outlet, which blows dust at it
+Fins cleaned with a vacuum and brush: afternoon outlet temperature 98 °C, no trip
+
+**Root cause:** the trim outlet points at the cooler intake. **Action that lasts:** a duct that turns the outlet away. Cleaning alone would have been step 1 of [Ch 6] without step 2. Hot weather was not the cause; it used up the last of a margin that dust had already eaten.
+## Case 2: worse after the repair
+The motor of slitter SL-2 was replaced on Sunday. On Monday vibration reads 6.8 mm/s, against 1.9 before. The spectrum shows strong lines at 1× and 2×, with high axial readings. The supplier is asked to take the "bad motor" back.
+**Think:** what changed on Sunday besides the motor?
+!eg What they found
+Motor run alone, uncoupled: 0.9 mm/s                → the motor is healthy
+One foot lifts 0.25 mm when its bolt is loosened    → soft foot, frame twisted
+Old shims left behind on the workbench
+Shimmed and aligned: 1.6 mm/s
+
+**Root cause:** the work order listed the motor but no alignment step and no target value. **Action that lasts:** alignment and soft-foot check, with limits, on every coupled-machine work card, and a vibration reading before hand-back. One uncoupled run cost twenty minutes and saved a wrong claim.
+## Case 3: the standby that was not
+Cooling pump CWP-1 stops with a burnt contactor. CWP-2 starts on command, the motor turns, the lamp is lit, and no water flows. The extruder overheats and stands for nine hours.
+**Think:** what did everyone believe about CWP-2, and how did they know?
+!eg What they found
+CWP-2 was last run under load 14 months earlier
+Its discharge check valve was stuck shut with scale
+The monthly "test" was: start the motor, see the lamp, stop
+
+**Root cause:** the test did not test the function. The function is *flow*, not rotation. **Action that lasts:** change over the two pumps on the first of every month, and record flow. The earlier sum of 99 per cent from two pumps of 90 per cent was never true here.
+## Ninety days on one machine
+Joseph gives the team one quarter to show what the methods can do on press PR-1. Their plan fits on one page.
+!fig plan :: A 90-day plan for one machine. The bars overlap because seeing, caring and deciding feed each other.
+| Days | Work | Proof that it is done |
+| 1–10 | Baseline: stops, minutes, OEE definitions, isolation sheet | One page agreed by production and maintenance |
+| 8–25 | First cleaning, tags, match marks, banded gauges | Every tag has a priority and an answer |
+| 20–45 | Remove dirt sources, write the care standard | Sheet done in the allowed time |
+| 30–60 | Evidence tables for the top two losses | A test that could have disproved each cause |
+| 40–75 | Review the schedule by failure mode; kits for the top five jobs | Every task names a failure mode |
+| 60–85 | Condition readings on the critical bearings | Alert levels set from real data |
+| 80–90 | Compare with baseline, decide on the next machine | Results shown with their uncertainty |
+## Was it real?
+!eg PR-1, before and after
+                      Quarter before    Quarter after
+Planned hours              1,500            1,500
+Breakdowns                    24               14
+Breakdown hours               96               42
+Availability              93.6 %           97.2 %
+MTBF                      58.5 h          104.1 h
+MTTR                       4.0 h            3.0 h
+Gain: 54 h × ₹ 9,000 = ₹ 4.86 lakh     Cost of the work: ₹ 1.90 lakh
+
+It looks splendid, and most of it probably is. But Meena adds a line to the report. Breakdown counts scatter by chance: for counts of 24 and 14, the scatter of the difference is about √(24 + 14) = 6, so a fall of 10 is about 1.6 times the scatter. Chance alone could produce a fall that large in roughly one comparison in twenty, if nothing had improved. The repair time and the tags tell the same story, which strengthens it. The team reports the gain, keeps the measures running for another quarter and does not promise Joseph the same again.
+That is the tone to aim for: confident about the work, modest about the number.
+## Seven sentences to keep
+- A machine speaks before it stops. Arrange for somebody to be listening.
+- Make normal visible, and abnormal becomes obvious.
+- Prove dead before you touch.
+- Remove the source of dirt, not just the dirt.
+- Count minutes before percentages, and consequences before counts.
+- Let evidence remove causes. Do not vote.
+- Do the task that the failure needs, and no other.
+## Lab: your own 90-day plan
+!lab plan :: Describe one machine and its losses. The lab estimates the value at stake and writes a one-page plan that you can copy.
+## Final assessment
+!exam
+!cert
+? Which word describes a machine that runs but cannot meet the needed output? | Failed | Abnormal but healthy | Broken down | Standby || Failure is judged against the function.
+? Early repair of the leaking seal was 23 times cheaper mainly because | Production was not lost | Seals became cheaper | Labour was free | The gearbox was new || Lost contribution dominated the late cost.
+? P–F interval 40 days, preparation 12 days. To have at least two chances, inspect every | 14 days | 20 days | 28 days | 40 days || Net 28 days, divided by two.
+? One inspection finds a fault 60 % of the time. Three independent ones find it | 93.6 % | 60 % | 100 % | 78 % || 1 − 0.4³ = 0.936.
+? Seven operators give seven answers about a normal oil level. First | Mark the normal range on the glass | Train them in tribology | Change the oil | Fit a sensor || Make normal visible.
+? The isolation step that catches a forgotten second supply is | Proving dead | Hanging the tag | Telling the operator | Pressing stop || Trying to start and measuring reveals what the list missed.
+? Top-up grease for D = 90 mm, B = 23 mm is about | 10 g | 1 g | 50 g | 100 g || 0.005 × 90 × 23 = 10.4 g.
+? Oil on a thread, with the torque unchanged, makes the preload | Higher | Lower | The same | Impossible to change || Less torque is lost in friction.
+? Cleaning time has not fallen after six months. Which step was skipped? | Removing the sources of dirt | General inspection | The final audit | Workplace order || Step 2.
+? Availability 90 %, performance 80 %, quality 95 %. OEE is | 68.4 % | 88.3 % | 80 % | 72 % || 0.9 × 0.8 × 0.95.
+? 900 h of running, 6 failures, 18 h of repair. MTBF and MTTR are | 150 h and 3 h | 153 h and 3 h | 50 h and 6 h | 150 h and 18 h || 900/6 and 18/6.
+? In an evidence table, the best cause is the one with | No contradictions, after a test that tried to disprove it | The most supporters | The highest RPN | The simplest story || Contradictions remove causes.
+? Weibull β = 0.7 suggests you look at | Installation and early quality | Replacement at a fixed age | Retirement of the machine | Random shocks only || The rate falls with age: trouble when new.
+? Ten stations in series at 99 % each give about | 90.4 % | 99 % | 89 % | 99.9 % || 0.99¹⁰ = 0.904.
+? Early replacement pays when | β is well above 1 and failure costs far more than a planned change | β is 1 | The part is cheap | The store is full || Both conditions are required.
+? Lines at 3.58× speed and its multiples point to | An outer-ring bearing fault | Unbalance | Misalignment | Loose bolts || Not a whole multiple of speed; it matches BPFO.
+? Rare faults and a 5 % false-alarm rate usually mean | Most alarms are false | Most alarms are true | No alarms at all | The detection rate is zero || Healthy machines far outnumber faulty ones.
+? Use 3 a day, lead time 10 days, safety stock 8. The reorder point is | 38 | 30 | 24 | 110 || 3 × 10 + 8.
+? The monthly test of a standby pump should confirm | Flow under load | That the lamp lights | That the motor hums | That the paint is clean || Test the function.
+? Breakdowns fall from 9 to 6. The fair comment is | Encouraging, but chance could explain it | Proven success | Proven failure | The data are false || The scatter of the difference is about √15 ≈ 4.

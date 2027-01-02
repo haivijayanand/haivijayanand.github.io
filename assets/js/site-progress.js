@@ -1,10 +1,11 @@
 /*
 TOOL: site-progress.js — Google sign-in, reading progress, resume, completed ticks and certificates for haivijayanand.github.io
 FAMILY: site-progress
-VERSION: 1.13.0
-DATE: 2027-01-01
+VERSION: 1.14.0
+DATE: 2027-01-02
 CHAT: Login, progress & certificates on GitHub Pages with Firebase
-CHANGES: 1.13.0 — 30-Day Project Management Course (/project-management/) added to the tracked series
+CHANGES: 1.14.0 — book Care Before Repair (/machine-care/) added to the tracked series
+         1.13.0 — 30-Day Project Management Course (/project-management/) added to the tracked series
          1.12.0 — 28-Day AutoCAD Course (/autocad/) added to the tracked series
          1.11.0 — Diploma Mechanical Course (/diploma-mech/) added to the tracked series
          1.10.0 — Eigenvalues & Eigenvectors course (/eigen/) added to the tracked series
@@ -22,7 +23,7 @@ CHANGES: 1.13.0 — 30-Day Project Management Course (/project-management/) adde
          1.0.0 — first release: Google sign-in, per-page resume, Mark-as-completed, index badges and counts, continue widget, certificate store + PDF reprint, local fallback when signed out
 STATUS: configured for Firebase project haivijayanand-site
 */
-export const SP_VERSION = '1.13.0';
+export const SP_VERSION = '1.14.0';
 
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
@@ -77,6 +78,7 @@ const SITE = {
     'machine-design': 'Machine Design Course',
     'manufacturing': 'Manufacturing Course',
     'project-management': 'Project Management Course',
+    'machine-care': 'Care Before Repair',
     'stock-management': 'Stock Management Course',
     'tally': 'TallyPrime Course',
     'differential-equations': 'Differential Equations Course',
